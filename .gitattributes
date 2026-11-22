@@ -1,0 +1,3 @@
+# No line-ending conversion anywhere: the vendored skills under .agents/skills
+# are pinned by content hash in skills-lock.json and must keep their exact bytes.
+* -text

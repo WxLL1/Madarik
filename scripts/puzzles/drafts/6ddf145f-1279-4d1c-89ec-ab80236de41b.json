@@ -1,0 +1,26 @@
+{
+  "id": "6ddf145f-1279-4d1c-89ec-ab80236de41b",
+  "type": "word_connections",
+  "groups": [
+    {
+      "label": "أدوات في واجهة المستخدم",
+      "difficulty": 1,
+      "words": ["نافذة", "قائمة", "زر", "شريط"]
+    },
+    {
+      "label": "بروتوكولات في الإنترنت",
+      "difficulty": 2,
+      "words": ["http", "ftp", "smtp", "dns"]
+    },
+    {
+      "label": "أنواع عناوين في الشبكة",
+      "difficulty": 3,
+      "words": ["ip", "mac", "url", "domain"]
+    },
+    {
+      "label": "مفاهيم في أمن المعلومات",
+      "difficulty": 4,
+      "words": ["تشفير", "جدار", "مصادقة", "اختراق"]
+    }
+  ]
+}

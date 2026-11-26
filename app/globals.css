@@ -1,0 +1,230 @@
+/* Hallmark · v2.0.0 · locked system: docs/design.md (moon-sand base, indigo
+   accent, sunset difficulty ramp) · genre: playful · job: play the daily challenge
+   nav: mast — orbit mark + wordmark link, no other chrome (no routes exist yet)
+   footer: mast — wordmark over the verbatim PRD disclaimer
+   hero: banner — start-aligned brand lockup, the difficulty ramp above the fold
+   signature: the difficulty ramp — four solid chips, the game's shared color language
+   Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V4 · weakest: S, an M1 shell can
+   only host the brand while the game surfaces wait for M6; the ramp carries it */
+
+/* Hallmark · dismissed 77 · /daily is a game screen, not a landing page: its content is the daily puzzle states, and padding the route to six sections would be invented filler (Hallmark flow, App screens). */
+/* Hallmark · dismissed F18 · shadcn/Radix data-slot styling hooks sit on sub-40px text elements, so the media-slot heuristic re-fired on the 46x20px status badge at 375px and 1440px; the one real media slot, empty-icon, is 48px. */
+/* Hallmark · waive 39b · 76px board tiles at every width, control band 44-52px targets marketing CTAs · the tiles are the game board sized by docs/design.md (~76px at 360px), not toolbar controls; PRD §10 requires 44px minimum targets and 76px satisfies it. */
+/* Hallmark · waive 59 · 101px between the game surface and the shared footer at 1440px · the gap is content-dependent on a single-surface app screen; padding to 120px would spend vertical rhythm on phones where the board must stay compact. */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is([data-scheme="dark"] *));
+
+/*
+ * Madarik design tokens — see docs/design.md for the full direction.
+ *
+ * Base: "moon sand" — a barely warm white surface with deep indigo ink,
+ * so the four difficulty colors carry all color meaning.
+ *
+ * Difficulty ramp (PRD §5.1): gold → jade → dusk blue → night violet,
+ * the same progression users share as 🟨🟩🟦🟪.
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans), system-ui, Tahoma, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Difficulty ramp: strong color, text on strong color, soft tint.
+   * Soft tints always carry the base ink (foreground), never a per-difficulty text color. */
+  --color-d1: var(--d1);
+  --color-d1-foreground: var(--d1-foreground);
+  --color-d1-soft: var(--d1-soft);
+  --color-d2: var(--d2);
+  --color-d2-foreground: var(--d2-foreground);
+  --color-d2-soft: var(--d2-soft);
+  --color-d3: var(--d3);
+  --color-d3-foreground: var(--d3-foreground);
+  --color-d3-soft: var(--d3-soft);
+  --color-d4: var(--d4);
+  --color-d4-foreground: var(--d4-foreground);
+  --color-d4-soft: var(--d4-soft);
+}
+
+:root {
+  /* Base — moon sand surface, night-ink text. */
+  --background: oklch(0.985 0.005 90);
+  --foreground: oklch(0.27 0.02 265);
+  --card: oklch(0.995 0.005 90);
+  --card-foreground: oklch(0.27 0.02 265);
+  --popover: oklch(0.995 0.005 90);
+  --popover-foreground: oklch(0.27 0.02 265);
+  --primary: oklch(0.42 0.1 275);
+  --primary-foreground: oklch(0.985 0.005 90);
+  --secondary: oklch(0.94 0.01 90);
+  --secondary-foreground: oklch(0.27 0.02 265);
+  --muted: oklch(0.945 0.008 90);
+  --muted-foreground: oklch(0.46 0.02 265);
+  --accent: oklch(0.93 0.012 90);
+  --accent-foreground: oklch(0.27 0.02 265);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.9 0.012 90);
+  --input: oklch(0.9 0.012 90);
+  --ring: oklch(0.42 0.1 275);
+
+  /* Difficulty ramp — sunset progression, easy → hard. */
+  --d1: oklch(0.82 0.14 90);
+  --d1-foreground: oklch(0.28 0.06 85);
+  --d1-soft: oklch(0.95 0.05 90);
+  --d2: oklch(0.5 0.11 155);
+  --d2-foreground: oklch(0.98 0.005 155);
+  --d2-soft: oklch(0.92 0.04 155);
+  --d3: oklch(0.52 0.13 245);
+  --d3-foreground: oklch(0.98 0.005 245);
+  --d3-soft: oklch(0.92 0.045 245);
+  --d4: oklch(0.52 0.19 305);
+  --d4-foreground: oklch(0.98 0.005 305);
+  --d4-soft: oklch(0.92 0.05 305);
+
+  /* Charts reuse the difficulty ramp plus the brand accent. */
+  --chart-1: var(--d1);
+  --chart-2: var(--d2);
+  --chart-3: var(--d3);
+  --chart-4: var(--d4);
+  --chart-5: var(--primary);
+
+  --radius: 0.75rem;
+  --sidebar: oklch(0.97 0.008 90);
+  --sidebar-foreground: oklch(0.27 0.02 265);
+  --sidebar-primary: oklch(0.42 0.1 275);
+  --sidebar-primary-foreground: oklch(0.985 0.005 90);
+  --sidebar-accent: oklch(0.93 0.012 90);
+  --sidebar-accent-foreground: oklch(0.27 0.02 265);
+  --sidebar-border: oklch(0.9 0.012 90);
+  --sidebar-ring: oklch(0.42 0.1 275);
+}
+
+[data-scheme="dark"] {
+  /* Base — night sky surface, moonlight text. */
+  --background: oklch(0.21 0.02 270);
+  --foreground: oklch(0.93 0.01 90);
+  --card: oklch(0.25 0.02 270);
+  --card-foreground: oklch(0.93 0.01 90);
+  --popover: oklch(0.25 0.02 270);
+  --popover-foreground: oklch(0.93 0.01 90);
+  --primary: oklch(0.72 0.09 275);
+  --primary-foreground: oklch(0.2 0.03 275);
+  --secondary: oklch(0.29 0.02 270);
+  --secondary-foreground: oklch(0.93 0.01 90);
+  --muted: oklch(0.29 0.02 270);
+  --muted-foreground: oklch(0.7 0.02 265);
+  --accent: oklch(0.31 0.02 270);
+  --accent-foreground: oklch(0.93 0.01 90);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.93 0.01 90 / 10%);
+  --input: oklch(0.93 0.01 90 / 15%);
+  --ring: oklch(0.72 0.09 275);
+
+  /* Difficulty ramp stays deep so text on it keeps AA contrast;
+   * only the gold stays light with dark text. */
+  --d1: oklch(0.75 0.12 90);
+  --d1-foreground: oklch(0.3 0.05 85);
+  --d1-soft: oklch(0.3 0.05 90);
+  --d2: oklch(0.53 0.12 155);
+  --d2-foreground: oklch(0.98 0.005 155);
+  --d2-soft: oklch(0.3 0.05 155);
+  --d3: oklch(0.53 0.13 245);
+  --d3-foreground: oklch(0.98 0.005 245);
+  --d3-soft: oklch(0.3 0.05 245);
+  --d4: oklch(0.53 0.19 305);
+  --d4-foreground: oklch(0.98 0.005 305);
+  --d4-soft: oklch(0.3 0.06 305);
+
+  --chart-1: var(--d1);
+  --chart-2: var(--d2);
+  --chart-3: var(--d3);
+  --chart-4: var(--d4);
+  --chart-5: var(--primary);
+
+  --sidebar: oklch(0.25 0.02 270);
+  --sidebar-foreground: oklch(0.93 0.01 90);
+  --sidebar-primary: oklch(0.72 0.09 275);
+  --sidebar-primary-foreground: oklch(0.2 0.03 275);
+  --sidebar-accent: oklch(0.31 0.02 270);
+  --sidebar-accent-foreground: oklch(0.93 0.01 90);
+  --sidebar-border: oklch(0.93 0.01 90 / 10%);
+  --sidebar-ring: oklch(0.72 0.09 275);
+}
+
+/*
+ * Safe-area helpers for notched devices (PRD §10: mobile-first, ≥ 320px).
+ * Only vertical insets: horizontal ones only matter in landscape.
+ */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    scrollbar-color: var(--border) transparent;
+  }
+  [data-scheme="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.6;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
+  }
+}

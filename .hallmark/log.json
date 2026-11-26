@@ -1,0 +1,117 @@
+[
+ {
+  "shape": "game surface shell: one centered max-w-md column of matrix states, a11y-hardened",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp",
+  "nav": "mast: orbit mark + wordmark link, shared app shell",
+  "footer": "mast: wordmark over the verbatim PRD disclaimer, shared app shell",
+  "hero": "the complete practice loop, playable by keyboard end to end",
+  "sections": "single-surface game screen: HUD, outcome banner, board, counter, game-over state",
+  "signature": "positional tile labels («الصف، العمود») and focus that waits on the first tile of every input board",
+  "imagery": "none: the grid renderer itself is the material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo attention accent; every cue carries shape or text",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi",
+   "motion": "one gated movement total; the reveal boundary stays instant under every setting",
+   "density": "one centered max-w-md column, gap-6"
+  },
+  "photos": [],
+  "entry": "M7.7+7.8 persistence verification, reduced-motion inventory, positional labels, autoFocus, Lighthouse 100",
+  "fingerprint": "matrix-a11y-v1",
+  "waived": "none: render sweep clean for /matrix; Lighthouse a11y 100",
+  "prompt": "M7.7: persist best level + plays, reduced-motion alternative; M7.8: labels, keyboard play, no color-only cues",
+  "date": "2026-11-26",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of matrix states, start to game over",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp",
+  "nav": "mast: orbit mark + wordmark link, shared app shell",
+  "footer": "mast: wordmark over the verbatim PRD disclaimer, shared app shell",
+  "hero": "the complete practice loop: hearts, level and best line, reveal, input, game over",
+  "sections": "single-surface game screen: HUD, outcome banner, board, counter, game-over state",
+  "signature": "three hearts that dim one by one, and the best-level badge that only appears when beaten",
+  "imagery": "none: the grid renderer itself is the material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo attention accent; destructive tint for loss states only",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi",
+   "motion": "none added: game-over is high-frequency, states render instantly",
+   "density": "one centered max-w-md column, gap-6"
+  },
+  "photos": [],
+  "entry": "M7.5+7.6 hearts HUD with best-level display, full game over with recorded best and plays",
+  "fingerprint": "matrix-gameover-v1",
+  "waived": "none: render sweep clean for /matrix",
+  "prompt": "M7.5: lives, level indicator, best level display; M7.6: game over with level, best, replay, plays increment",
+  "date": "2026-11-26",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of matrix play states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp",
+  "nav": "mast: orbit mark + wordmark link, shared app shell",
+  "footer": "mast: wordmark over the verbatim PRD disclaimer, shared app shell",
+  "hero": "the play loop itself: reveal board, input board, lives and level line",
+  "sections": "single-surface game screen: HUD line, outcome banner, board, selection counter",
+  "signature": "the lit pattern on indigo — on for exactly two seconds, then the board goes silent",
+  "imagery": "none: the grid renderer itself is the material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo attention accent, destructive tint only for the wrong banner",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi",
+   "motion": "press feedback and color state only, reduced-motion drops movement; the reveal boundary stays instant",
+   "density": "one centered max-w-md column, gap-6"
+  },
+  "photos": [],
+  "entry": "M7.3+7.4 the matrix play loop: 2s reveal, anonymous input tiles, auto-submit at count, lives, minimal game over",
+  "fingerprint": "matrix-play-v1",
+  "waived": "none: render sweep clean for /matrix; review-animations verdict approve",
+  "prompt": "M7.3: reveal phase with cleanup on unmount; M7.4: input phase, auto-submit at count, correct/wrong paths",
+  "date": "2026-11-26",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of matrix states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp",
+  "nav": "mast: orbit mark + wordmark link, shared app shell",
+  "footer": "mast: wordmark over the verbatim PRD disclaimer, shared app shell",
+  "hero": "the start state itself: h1, one-sentence pitch, the demo grid lit in the level-1 shape",
+  "sections": "single-surface game screen: h1, pitch, local stats, demo grid, seven numbered rules, start CTA",
+  "signature": "the lit demo grid — indigo attention color on moon sand, index-true in RTL",
+  "imagery": "none: the grid renderer itself is the material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo attention accent, no difficulty color borrowed",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi",
+   "motion": "none yet: reveal timing is 7.3 and will be reduced-motion guarded",
+   "density": "one centered max-w-md column, gap-6"
+  },
+  "photos": [],
+  "entry": "M7.1+7.2 /matrix route, Arabic rules/start screen, index-based grid renderer 3x3-6x6",
+  "fingerprint": "matrix-start-v1",
+  "waived": "none: render sweep clean for /matrix",
+  "prompt": "M7.1: /matrix route + Arabic rules/start screen; M7.2: grid renderer 3x3-6x6, responsive, index-based",
+  "date": "2026-11-26",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of daily states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp",
+  "nav": "mast: orbit mark + wordmark link, shared app shell",
+  "footer": "mast: wordmark over the verbatim PRD disclaimer, shared app shell",
+  "hero": "the daily states themselves: loading skeleton, alert, empty panel, finished summary, playable board",
+  "sections": "single-surface game screen: h1 plus status area (loading/error/empty/already-played/playable)",
+  "signature": "the four difficulty chips (gold-jade-dusk-violet), the only meaning-bearing color on a warm white page",
+  "imagery": "none: words are the material; skeleton mirrors the board",
+  "axes": {
+   "color": "neutral moon-sand surface; the difficulty ramp is the only meaning-bearing color",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi",
+   "motion": "answers actions only (M6.4+), reduced-motion guarded on every animated primitive",
+   "density": "one centered max-w-md column, gap-6, fills exactly one screen"
+  },
+  "photos": [],
+  "entry": "M6.1 /daily page shell with five states, real Supabase schedule behind it",
+  "fingerprint": "daily-shell-v1",
+  "waived": "77 dismissed (game screen, not a landing page); F18 x2 dismissed (shadcn data-slot styling hooks on sub-40px text elements)",
+  "prompt": "M6.1: /daily page shell with loading, error, empty, already-played states",
+  "date": "2026-11-23",
+  "mode": "build"
+ }
+]

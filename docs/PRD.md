@@ -97,7 +97,7 @@ Identified by random `anon_id` (UUID in localStorage). No PII, no cookies beyond
 
 ## 6. Content Pipeline
 
-- Generation: offline script calls Claude API to produce puzzle JSON (batches of 10).
+- Generation: offline script calls the OpenRouter API with a DeepSeek model to produce puzzle JSON (batches of 10).
 - Validation: zod schema check, then automated checks: 16 unique words, exactly 4 groups of 4, no word in two groups, no duplicates after Arabic normalization (strip tashkeel, unify أ/إ/آ→ا, ى→ي, ة/ه).
 - Human review (founder), checklist per puzzle:
   1. Modern Standard Arabic, no dialect-only words.

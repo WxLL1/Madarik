@@ -1,0 +1,12 @@
+node_modules
+.next
+package-lock.json
+tsconfig.tsbuildinfo
+
+# Docs and agent configuration are prose, not code — leave them untouched.
+*.md
+.agents
+.opencode
+.hallmark
+docs
+supabase/migrations

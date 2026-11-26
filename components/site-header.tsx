@@ -1,0 +1,19 @@
+import Link from "next/link";
+
+import { MadarikMark } from "@/components/madarik-mark";
+
+export function SiteHeader() {
+  return (
+    <header className="pt-safe border-b border-border/70">
+      <div className="mx-auto flex h-14 w-full max-w-3xl items-center px-4">
+        <Link
+          href="/"
+          className="flex items-center gap-2 rounded-md py-3 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <MadarikMark className="size-6" />
+          <span className="text-lg font-bold leading-snug">مدارك</span>
+        </Link>
+      </div>
+    </header>
+  );
+}

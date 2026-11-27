@@ -1,8 +1,8 @@
-import { MadarikMark } from "@/components/madarik-mark";
+import { MADARIK_DISCLAIMER } from "@/lib/disclaimer";
 
-/** Required disclaimer, PRD §2 — must stay byte-identical. */
-const DISCLAIMER =
-  "مدارك تحدٍّ ذهني ترفيهي وليس أداة علاجية أو طبية، ولا يَعِد بتحسين الذاكرة أو التركيز.";
+import Link from "next/link";
+
+import { MadarikMark } from "@/components/madarik-mark";
 
 export function SiteFooter() {
   return (
@@ -13,8 +13,14 @@ export function SiteFooter() {
           <span className="text-base font-semibold leading-snug">مدارك</span>
         </div>
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-          {DISCLAIMER}
+          {MADARIK_DISCLAIMER}
         </p>
+        <Link
+          href="/about"
+          className="-mx-2 w-fit rounded-md px-2 py-3 text-sm text-muted-foreground underline-offset-4 outline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          عن مدارك
+        </Link>
       </div>
     </footer>
   );

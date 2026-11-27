@@ -12,6 +12,7 @@ import {
   type MatrixGameState,
 } from "@/lib/game/matrix";
 import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
+import { trackMatrixPlayed } from "@/lib/analytics/track-analytics-event";
 import { MatrixGameOverState } from "./matrix-game-over-state";
 import { MatrixGrid } from "./matrix-grid";
 import { MatrixStartState } from "./matrix-start-state";
@@ -58,10 +59,7 @@ export function MatrixScreen() {
     if (game === null || game.status !== "playing" || phase !== "reveal") {
       return;
     }
-    const timer = window.setTimeout(
-      () => setPhase("input"),
-      MATRIX_REVEAL_DURATION_MS,
-    );
+    const timer = window.setTimeout(() => setPhase("input"), MATRIX_REVEAL_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [game, phase]);
 
@@ -96,6 +94,10 @@ export function MatrixScreen() {
       const bestBefore = useMadarikStore.getState().matrix.bestLevel;
       setNewBest(next.level > bestBefore);
       useMadarikStore.getState().actions.recordMatrixPlay(next.level);
+      /* The same once-per-game tap that commits the local record also
+       * reports the completed practice game, scored by the highest level
+       * reached this session. */
+      trackMatrixPlayed(next.level);
     }
 
     setGame(next);

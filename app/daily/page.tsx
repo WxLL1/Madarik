@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { DailyScreen } from "@/components/daily/daily-screen";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
   "لغز ربط الكلمات اليومي المشترك: 16 كلمة في أربع مجموعات خفية، ومحاولة واحدة كل يوم.";
@@ -8,11 +9,11 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: "لغز اليوم",
   description: DESCRIPTION,
-  openGraph: {
+  openGraph: pageOpenGraph({
     title: "لغز اليوم",
-    url: "/daily",
     description: DESCRIPTION,
-  },
+    url: "/daily",
+  }),
 };
 
 export default function DailyPage() {

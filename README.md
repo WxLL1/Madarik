@@ -1,8 +1,14 @@
 # Madarik — مدارك
 
 A free, Arabic-only platform for short daily mental challenges: a shared daily
-word-connections puzzle and a visual matrix memory game. Entertainment, not
-therapy. No sign-up, no accounts.
+word-connections puzzle, a visual matrix memory game, mini sudoku, logic grid
+puzzles, N-Back, reverse sequence recall, and a 90-second weekend speed blitz.
+Entertainment, not therapy. Guests can play every game instantly; free
+accounts (Better Auth) save progress, XP, ranks, streaks, achievements, and
+leaderboard entries in the database — localStorage never holds progress data.
+
+Phase 2 (accounts, progression systems, and the five new games) is being
+implemented — [`tasks.md`](tasks.md) carries the live milestone plan (P0–P9).
 
 The full product requirements live in [`docs/PRD.md`](docs/PRD.md). The
 aesthetic direction and token conventions live in
@@ -18,7 +24,7 @@ aesthetic direction and token conventions live in
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in values; Supabase keys are only needed from M4
+cp .env.example .env.local   # fill in values; Supabase keys from M4, auth keys from P1
 npm run dev
 ```
 
@@ -50,6 +56,12 @@ See [`.env.example`](.env.example):
 - `NEXT_PUBLIC_SITE_URL` — public site origin, used for metadata.
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` —
   server-only Supabase credentials (required from milestone M4).
+- `AUTH_DATABASE_URL` — Better Auth's direct Postgres connection
+  (the Supabase connection pooler URI), required from milestone P1.
+- `BETTER_AUTH_SECRET` — auth signing secret, required from milestone P1.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`,
+  `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — optional social providers;
+  each is enabled only when both of its values exist.
 - `MADARIK_LAUNCH_DATE` — the date of puzzle #1, `YYYY-MM-DD` in
   Asia/Riyadh.
 - `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` — local puzzle-generation credentials

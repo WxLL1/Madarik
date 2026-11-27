@@ -5,7 +5,10 @@ import { cn } from "cn";
  * Shared /matrix container: the game-surface measure from docs/design.md
  * (max-w-md with px-4 gutters), stretched between the app header and footer.
  */
-export function MatrixSurface({ className, ...props }: React.ComponentProps<"section">) {
+export function MatrixSurface({
+  className,
+  ...props
+}: React.ComponentProps<"section">) {
   return (
     <section
       className={cn(

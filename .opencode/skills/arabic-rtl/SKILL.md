@@ -30,7 +30,9 @@ import { DirectionProvider } from "@radix-ui/react-direction";
 - The only legitimate `dir="ltr"` is an isolated input whose content is Latin by
   nature (URL, hex color, code). Scope it to that element, never to a container
   that holds Arabic text.
-- Locale is `ar`, timezone is `Asia/Riyadh`. Never read the visitor's timezone.
+- Locale is `ar`; game dates always use `Asia/Riyadh` — never the visitor's
+  timezone. The profile timezone (PRD §5.6) is captured once and used only
+  for display copy, never for game logic.
 
 ## 2. Tailwind: logical utilities only
 
@@ -130,12 +132,16 @@ the original spelling from the puzzle payload.
 - Forbidden, in any phrasing: treat/cure, improves memory, boosts
   concentration, ADHD, "scientifically proven" — and their Arabic equivalents
   (`علاج`, `شفاء`, `يحسّن الذاكرة`, `يزيد التركيز`, `مثبت علميًا`).
-- Required disclaimer, verbatim, in the footer and on About:
+- Pinned platform description (PRD §2), verbatim, as the one shared constant
+  used by the footer and About:
 
-  «مدارك تحدٍّ ذهني ترفيهي وليس أداة علاجية أو طبية، ولا يَعِد بتحسين الذاكرة أو التركيز.»
+  «مدارك منصّة عربية مجانية للتحدّي الذهني اليومي القصير»
 
-- Progress is only ever described as in-game performance: streak, best level,
-  solve time, mistakes. Never as a benefit to the person.
+- Retired strings — never ship them anywhere again (PRD §2): the old
+  disclaimer sentence («مدارك تحدٍّ ذهني ترفيهي وليس أداة علاجية…») and every
+  «بلا تسجيل» claim (accounts exist; guests play without saving).
+- Progress is only ever described as in-game performance: streak, XP, rank,
+  best level, solve time, score, mistakes. Never as a benefit to the person.
 - Arabic punctuation: `،` `؛` `؟` and « » for quotes. Do not ship `,` or `?`
   inside Arabic sentences.
 
@@ -163,7 +169,8 @@ Run before marking any UI task done:
 
 3. Keyboard-only pass, then `prefers-reduced-motion` pass.
 4. Arabic diacritics not clipped; body line-height >= 1.6.
-5. Copy audit: no forbidden claim, disclaimer byte-identical, no dialect.
+5. Copy audit: no forbidden claim, pinned description byte-identical, no
+   dialect, no retired strings (old disclaimer, «بلا تسجيل»).
 6. Share string pasted into a real chat app once per release.
 
 ## 10. Red flags — stop and fix

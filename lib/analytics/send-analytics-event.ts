@@ -1,4 +1,4 @@
-import type { AnalyticsEvent } from "@/lib/api/events";
+import type { AnalyticsEvent } from "@/lib/api/event-schemas";
 
 export interface SendAnalyticsEventOptions {
   /** Defaults to the global fetch; injectable for tests. */

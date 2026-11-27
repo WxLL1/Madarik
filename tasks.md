@@ -1,7 +1,11 @@
-# Madarik — Tasks (MVP / Phase 1)
+# Madarik — Tasks
 
-Order: M1 → M10. Phase 2–4 out of scope.
-Rule: pure logic in `lib/game/` is written and tested before the UI that consumes it.
+Order: Phase 2 = P0 → P9 (below). Phase 1 (M1–M10) is complete and kept as
+history at the end of this file.
+Rule: pure logic in `lib/` is written and tested before the UI that consumes it.
+Rule: the database and authenticated accounts are the source of truth for all
+user progress; localStorage holds only the analytics anon ID and non-essential
+UI preferences — never progress, achievements, scores, or account data.
 
 ## Skills
 
@@ -14,15 +18,22 @@ Rule: pure logic in `lib/game/` is written and tested before the UI that consume
 
 | Skill | Use it for |
 |---|---|
-| `shadcn` | every component/registry change (1.2, M6–M9) |
-| `supabase-postgres-best-practices` | M4 schema, migrations, RLS |
-| `vercel-react-best-practices` | 10.3 perf pass, data fetching, bundles |
-| `vitest` | M2, 3.6, 4.8, 5.8 |
-| `core-web-vitals` | 10.3 LCP/INP/CLS measurement |
+| `shadcn` | every component/registry change (P1.5, P5–P8; Phase 1: 1.2, M6–M9) |
+| `supabase-postgres-best-practices` | P1.3 schema/migrations, P2.2 SQL, P4 banks; Phase 1: M4 |
+| `vercel-react-best-practices` | P2.4/P5/P6 data fetching + bundles; Phase 1: 10.3 |
+| `vitest` | P2, P4, P9; Phase 1: M2, 3.6, 4.8, 5.8 |
+| `core-web-vitals` | P9.4 perf; Phase 1: 10.3 |
 | `find-skills` | only when looking for a new skill |
-| `hallmark` | new surfaces only — 1.6 shell, M9 pages |
-| `impeccable` | refining an existing surface — default for M6–M10 |
+| `hallmark` | new surfaces only — P1.5 auth, P5 game pages, P6 home area, P8 profile |
+| `impeccable` | refining an existing surface — default for P3, P6, P7 |
 | `frontend-design` | aesthetic direction only (palette, type, layout) |
+| `better-auth-best-practices` | P1.1–P1.4 Better Auth server/client, adapters, sessions, env |
+| `better-auth-security-best-practices` | P1.4 session/route guards, trusted origins, rate limits; P2.3 |
+| `email-and-password-best-practices` | P1.2/P1.5 email + password sign-up/sign-in flows |
+| `tanstack-query-best-practices` | P2.4 client data hooks; P6/P8 server-state reads |
+| `accessibility` | P5 game-page a11y gates, P9.4 mobile RTL/a11y sweep |
+| `code-review` | P9.1 final standards/spec review of the Phase 2 diff |
+| `systematic-debugging` | any failing test/bug during P2/P9 before proposing fixes |
 
 **Design precedence — resolve every overlap this way:**
 
@@ -38,7 +49,8 @@ of whichever one you pick.
 **Explicit-only** — sets `disable-model-invocation: true`, never auto-loads, call
 it with the `skill` tool:
 
-- `review-animations` — invoke before marking 6.4, 6.8, 7.3 done.
+- `review-animations` — invoke before marking any motion-bearing task done
+  (Phase 1: 6.4, 6.8, 7.3; Phase 2: the P5 timer/reveal/score animations).
 
 **Blocked** in `.opencode/opencode.json` (global skills irrelevant here):
 `anatomy`, `frontend-slides`, `nevermind-slides`, `research-to-motion-slides`,
@@ -48,6 +60,246 @@ Adding or updating a CLI skill: `npx skills add <owner/repo> -s <skill> -y`,
 then commit `skills-lock.json` in the same commit.
 
 ---
+
+# Phase 2 — Accounts, progression systems & new games (P0–P9)
+
+Mandate: Better Auth accounts; the database is the single source of truth for
+user progress (localStorage keeps only the analytics anon ID and non-essential
+UI preferences); XP, ranks, server streaks, adaptive difficulty, daily
+challenges, leaderboards, achievements; five new games (Mini Sudoku, Logic Grid
+Puzzles, N-Back, Reverse Sequence Recall, Weekend Speed Blitz with a 90-second
+run, combo, and a weekly DB leaderboard); every game on the home page as an
+individual card; a leaderboard section in the Brain Challenge area; and the
+pinned copy replacements of PRD §2/§5.18.
+
+Founder decisions (locked 2026-11-26):
+
+- Guests play every game without an account; saving, XP, streaks, and
+  leaderboards require sign-in.
+- Sign-in = email + password plus Google and GitHub social providers, each
+  enabled only when its credentials exist in the environment.
+- Weekend Speed Blitz is always playable; its weekly window is Sunday 00:00 →
+  Saturday 24:00 Asia/Riyadh (the week ends with the Fri–Sat weekend; the
+  reset is implicit via `week_start`, and personal bests are preserved
+  forever).
+- Mini Sudoku: 4×4 → 6×6 → 9×9, classic rectangular regions.
+
+Canonical rules live in the PRD (§5.6–§5.11 systems, §5.12–§5.18 games and
+surfaces). Dependency order: P0 → P1 → P2 → (P3 ∥ P4) → P5 → P6 → P7 → P8 →
+P9. P7 may start once the P3/P5/P6 surfaces exist. A milestone starts only
+after its dependency's exit criteria are met.
+
+## P0 — Planning & documentation (no code changes)
+
+- [x] P0.1 Write the Phase 2 plan into tasks.md: order, dependencies, subtasks,
+      completion criteria — before any implementation.
+- [x] P0.2 Rewrite docs/PRD.md: positioning + pinned copy, Phase 2 scope,
+      accounts/data ownership, XP/ranks/streaks/daily-challenges/adaptive
+      difficulty/leaderboards/achievements rules, all seven game specs, content
+      pipeline for the three new banks, data model, endpoints, architecture,
+      localStorage schema v2.
+
+> P0.2 notes: §1–§4 and §9–§12 keep their numbers so cross-references from
+> design.md and the arabic-rtl skill survive; new functional requirements land
+> as §5.6–§5.18 and the systems rules as §5.4/§5.7–§5.11. The retired
+> disclaimer and «بلا تسجيل» are pinned as banned strings in §2. The daily
+> puzzle keeps its Wordle-style client-solution accepted risk; sudoku, logic,
+> and blitz solutions/answers stay server-side.
+- [x] P0.3 Update AGENTS.md: principles (accounts + DB source of truth), stack
+      (+ Better Auth/Kysely/pg), Phase 2 scope, game logic rules, persistence
+      rules, backend/security, content validation for the new banks.
+
+> P0.3 notes: the Next.js agent-rules block is preserved byte-for-byte; the
+> persistence rules now forbid any progress data in localStorage and define
+> the one-time first-sign-in import.
+- [x] P0.4 Update README.md, .env.example, docs/design.md (Phase 2 surfaces),
+      models.md (Phase 2 assignments), and the arabic-rtl skill's copy rules
+      (the pinned description replaces the retired disclaimer).
+
+> P0.4 notes: README no longer claims «no sign-up, no accounts» and documents
+> the new env vars; design.md gains the Phase 2 surfaces section (locked
+> tokens, accent-forward blitz card, no medal colors); models.md gains the
+> P0–P9 assignment table; the arabic-rtl skill now pins the new description
+> and bans the retired strings, and its timezone rule points at PRD §5.6.
+
+**Exit:** plan + docs fully consistent; zero changes under app/, components/,
+lib/, supabase/, scripts/. — **Met (2026-11-26).**
+
+## P1 — Authentication foundation (Better Auth)
+
+- [ ] P1.1 Dependencies: better-auth, kysely, pg (+@types/pg); extend
+      lib/env.server.ts (AUTH_DATABASE_URL, BETTER_AUTH_SECRET,
+      GOOGLE_CLIENT_ID/SECRET, GITHUB_CLIENT_ID/SECRET) + .env.example + tests.
+- [ ] P1.2 lib/auth.ts (Better Auth instance: Kysely Postgres dialect over the
+      Supabase connection, email + password, social providers only when their
+      keys exist, trustedOrigins from the site URL) + lib/auth-client.ts +
+      app/api/auth/[...all]/route.ts.
+      **Skill:** better-auth-best-practices + email-and-password-best-practices.
+- [ ] P1.3 Migrations (supabase/migrations): Better Auth tables (CLI-generate,
+      reviewed), profiles, game_progress, game_results,
+      daily_challenge_completions, user_milestones, achievements,
+      user_achievements, sudoku_puzzles, logic_puzzles, blitz_questions,
+      blitz_runs — with indexes, UNIQUE constraints (incl.
+      (user_id, platform_day)), and RLS deny-all; extend
+      scripts/verify-supabase-rls.mjs to every new table.
+      **Skill:** supabase-postgres-best-practices.
+- [ ] P1.4 Server session helpers (cookie session via next/headers; requireUser
+      for every data route; zod-validated outputs) + route contract tests.
+      **Skill:** better-auth-security-best-practices.
+- [ ] P1.5 Auth UI: /signin + /signup (email + password, Arabic provider
+      buttons when enabled), header account menu (guest: دخول / إنشاء حساب;
+      user: الملف الشخصي / تسجيل الخروج), /profile shell.
+      **Skill:** hallmark (new surface) + arabic-rtl.
+
+**Exit:** live sign-up/sign-in/sign-out against the real database; providers
+activate with keys; guests use the app anonymously; verify:rls passes for every
+new table; auth UI is Arabic/RTL clean.
+
+## P2 — Progression systems & user data layer (server)
+
+- [ ] P2.1 Pure progression logic in lib/progression: XP table + 1,000/day cap,
+      rank ladder, streak recompute from result days, daily-challenge rotation
+      resolver (Riyadh weekday), adaptive rules (Sudoku unlocks, N-Back
+      promotion, Reverse-recall length), Blitz score/combo/tier rules + vitest.
+- [ ] P2.2 Atomic SQL function `record_game_result`: validate + insert the
+      result, award XP within the daily cap, update game_progress
+      bests/unlocks, recompute the streak, grant streak milestones, detect and
+      credit the daily challenge (unique per user per day), unlock
+      achievements — one service-role rpc call.
+- [ ] P2.3 Routes: GET /api/me, GET /api/leaderboards, POST /api/games/[game]
+      endpoints (zod-validated, session-guarded, all writes through rpc).
+- [ ] P2.4 Client data hooks (session, me, leaderboards) on TanStack Query;
+      hydration-safe; guest fallbacks. **Skill:** tanstack-query-best-practices.
+
+**Exit:** XP/rank/streak/challenge/achievement transitions unit-tested incl.
+same-day idempotency, cap boundaries, and month/year rollovers; routes
+contract-tested; one real account verified end-to-end live.
+
+## P3 — Daily puzzle migration & localStorage reduction
+
+- [ ] P3.1 Daily result/streak/already-played served by the database for
+      signed-in users; guests play with in-memory state only; one attempt per
+      day enforced server-side; in-progress draft synced server-side so
+      restore survives a reload without localStorage.
+- [ ] P3.2 One-time import: at first sign-in, when the server has no progress
+      and the device holds Phase 1 local data, import it (best streak, matrix
+      best, daily records ≤ 90 days) — zod-validated, once per device.
+- [ ] P3.3 Store schema v2: prefs + anonId only; remove the streak/daily/
+      matrix slices and rewire every consumer to server hooks; update the
+      M3-era store tests.
+
+**Exit:** a signed-in user's progress survives clearing localStorage and
+appears on a second device; guests leave no persisted progress; a QA script
+proves localStorage holds no progress data; suite green.
+
+## P4 — Game engines & content banks (pure logic first)
+
+- [ ] P4.1 Sudoku: offline generator + solver-verified unique solutions
+      (4×4/6×6/9×9), validation CLI, import/review/approve scripts;
+      lib/game/sudoku.ts (givens vs editable, live conflict checks, completion
+      check) + tests. **Skill:** vitest.
+- [ ] P4.2 Logic Grid: payload schema (categories, items, MSA clues, unique
+      solution), constraint-checker (every clue holds; solution unique),
+      authoring + validation + import scripts; lib/game/logic-grid.ts + tests.
+- [ ] P4.3 Speed Blitz bank: question types (arithmetic, sequences,
+      odd-one-out, patterns) with difficulty tiers; a validation script that
+      recomputes each answer independently; lib/game/speed-blitz.ts (scoring,
+      combo, tier ladder, 90s window) + tests.
+- [ ] P4.4 N-Back engine: seeded symbol sequences (~25% targets), per-step
+      match/no-match, session accuracy, 2→3 promotion + tests.
+- [ ] P4.5 Reverse-recall engine: display/hide timing model, reverse-input
+      check, length progression, 3 lives + tests.
+- [ ] P4.6 Seed approved content: ≥ 20 sudoku puzzles per size, ≥ 10 logic
+      puzzles, ≥ 120 blitz questions (≥ 40 per tier) — human review mandatory
+      (PRD §6); never generated during gameplay.
+
+**Exit:** every engine covered by tests; banks validated and approved; the
+checker rejects any bank item whose clues/answers cannot be proven.
+
+## P5 — Game pages
+
+- [ ] P5.1 /sudoku: size gating from server unlocks; fixed vs editable cells
+      (shape/weight distinction, never color-only); live conflict feedback;
+      server-side final validation + result.
+- [ ] P5.2 /logic-grid: puzzle picker; interactive association tables with
+      tri-state cells, fully editable before submit; clue-violation hints;
+      server-side acceptance.
+- [ ] P5.3 /n-back: sequential symbols, timed match/no-match controls, session
+      end + accuracy result.
+- [ ] P5.4 /reverse-recall: display → hide → reverse keypad input; length
+      growth; lives; result.
+- [ ] P5.5 /speed-blitz: dedicated page for the home card — 90s timer,
+      continuous questions, per-answer ack with live score + combo, end screen
+      with rewards + weekly leaderboard + personal best.
+- [ ] P5.6 Per-game leaderboard views (DB-backed) on each game page. Motion
+      tasks invoke review-animations. **Skill:** accessibility (a11y gate).
+
+**Exit:** all five games playable end-to-end signed-in (recorded, XP awarded,
+visible on the profile) and as guests (nothing persisted); loading/error/empty
+states; RTL/mobile/a11y gates pass.
+
+## P6 — Home & Brain Challenge area
+
+- [ ] P6.1 Game-card grid: seven individual cards (لغز اليوم، ذاكرة المصفوفة،
+      سودوكو، ألغاز منطقية، N-Back، الاستدعاء العكسي، التحدّي السريع), each
+      linking to its page; dedicated Weekend Speed Blitz card styling.
+- [ ] P6.2 Leaderboard section in the Brain Challenge area: Speed Blitz weekly
+      + category tabs, genuine DB data only; guests see sign-in prompts.
+- [ ] P6.3 Streak/profile strip server-driven.
+
+**Exit:** every card navigates correctly; leaderboards verified against seeded
+accounts (no mock or static entries); RTL/overflow clean.
+
+## P7 — Copy pass (pinned replacements)
+
+- [ ] P7.1 Home hero → «تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى».
+- [ ] P7.2 lib/disclaimer.ts → «مدارك منصّة عربية مجانية للتحدّي الذهني اليومي
+      القصير»; footer + About consume the shared constant; remove every
+      occurrence of the retired disclaimer sentence (incl. the copy-audit test
+      pin and the arabic-rtl skill doc).
+- [ ] P7.3 Remove/revise every «بلا تسجيل» claim (root/daily/matrix/about
+      metadata + About body); rewrite About's data section for accounts, DB
+      sync, and privacy.
+- [ ] P7.4 copy-audit test rewrite: claim vocabulary becomes zero-tolerance
+      (there is no carrier line anymore), the new description is pinned
+      byte-for-byte, and the shared constant stays mandatory on footer/About.
+
+**Exit:** greps for the retired strings return zero; the pinned strings are
+byte-exact; suite green.
+
+## P8 — Profile & achievements UI
+
+- [ ] P8.1 /profile full page: rank + progress to the next rank, XP, current/
+      best streak, per-game bests, achievements grid, sign out.
+- [ ] P8.2 Header menu polish; achievements verified live by triggering their
+      unlock conditions; guests see sign-in prompts wherever data is saved.
+
+**Exit:** verified with a real account incl. live achievement unlocks.
+
+## P9 — QA & verification
+
+- [ ] P9.1 Full gates: vitest, route tests, typecheck, eslint, prettier, build.
+      **Skill:** code-review (final standards/spec pass over the Phase 2 diff).
+- [ ] P9.2 verify:rls extended: every new table rejects anonymous reads/writes.
+- [ ] P9.3 Live browser verification: auth flows, all seven games, daily
+      challenge credit, XP/rank updates, leaderboards (incl. a simulated week
+      rollover), guest behavior, two-browser cross-device sync.
+      **Skill:** load the harness `browser` skill before any browser automation.
+- [ ] P9.4 Mobile RTL sweep + failure-state QA (offline, API errors, corrupt
+      auth state) + a reduced-motion pass on all new motion.
+      **Skill:** accessibility + systematic-debugging.
+- [ ] P9.5 Final docs/implementation consistency read (PRD, AGENTS, README).
+
+**Exit:** everything green; tasks.md reflects reality; no placeholders, mocks,
+or dead code anywhere.
+
+---
+
+## Phase 1 history — complete and superseded
+
+> Every M-section below is the finished Phase 1 record. Its scope (anonymous
+> play, local-only progress, no accounts) was superseded by Phase 2 (P0–P9
+> above). Where the history disagrees with the PRD, the PRD wins.
 
 ## M1 — Foundation
 
@@ -482,24 +734,381 @@ then commit `skills-lock.json` in the same commit.
 
 ## M9 — Pages & analytics
 
-- [ ] 9.1 Home: hero, today's puzzle card (number, status), streak, matrix entry, CTA.
-- [ ] 9.2 About: concept, verbatim disclaimer, local-only streak note, analytics disclosure.
-- [ ] 9.3 Copy audit: no treat/cure/memory-boost/ADHD/"proven" claims; MSA only.
-- [ ] 9.4 Analytics client: fire-and-forget, `anonId` only, silent failure, no PII.
-- [ ] 9.5 Wire `first_visit` (once per anonId), `daily_started`, `daily_finished` (result, mistakes, time), `share_clicked`, `matrix_played` (level).
-- [ ] 9.6 Shared event prop schemas (client + server) in one module.
-- [ ] 9.7 D7 cohort SQL (exact and ±1 day windows); validate against seeded events.
-- [ ] 9.8 Metadata, OG image, favicon, robots, sitemap.
+- [x] 9.1 Home: hero, today's puzzle card (number, status), streak, matrix entry, CTA.
+
+> 9.1 notes: the home page kept its hero and gained two client islands and one
+> shared hook. The puzzle card (components/today-puzzle-card.tsx) derives its
+> whole state through a pure resolver (lib/home/puzzle-card-state.ts, 10
+> tests): the local record decides the status line and action as soon as the
+> store has hydrated («لغز اليوم جاهز.»/«متابعة اللعب»/«عرض النتيجة»), the
+> same cached /api/daily query the daily screen uses contributes only the
+> number («لغز اليوم <bdi>#4</bdi>», tabular-nums), and a fetch error surfaces
+> with the tested /daily copy plus a 44px retry only while the day is fresh —
+> a started or finished attempt keeps its own action with the number omitted.
+> The matrix entry card (components/matrix-entry-card.tsx) is one full-card
+> link (≥44px by construction) with the gated-hover pattern from the tiles,
+> an rtl:-scale-x-100 chevron, and a hydration-gated «أفضل مستوى وصلتَ إليه»
+> line once plays exist. The Riyadh-date snapshot moved from an inline pattern
+> in daily-screen to lib/daily/use-riyadh-today.ts (second consumer); the
+> daily screen now uses the hook with zero behavior change. Verified live:
+> fresh → «العب لغز اليوم» navigates to /daily (which starts the attempt),
+> returning home shows the in-progress state «متابعة اللعب»; seeded won +
+> streak {3,5} + matrix {5,2} → «أنهيت لغز اليوم.»/«عرض النتيجة» → the real
+> result screen (الوقت 2:14، الأخطاء 1 من 4), «سلسلتك الحالية: 3»، and the
+> matrix best line; seeded lost → «انتهت محاولتك لليوم.». Zero console errors
+> across every state. Puppeteer sweep: no horizontal overflow at
+> 320/360/768/1280 (doc and element level). House detector over the changed
+> files: clean. Live keypress delivery stayed unavailable in the unfocused
+> automation window (the 7.4 precedent); every home target is a native
+> link/button, so keyboard focusability rests on native semantics and the
+> full keyboard-only pass stays owed to 10.2.
+- [x] 9.2 About: concept, verbatim disclaimer, local-only streak note, analytics disclosure.
+
+> 9.2 notes: /about (app/about/page.tsx) is a reading page in the reserved
+> max-w-prose measure (docs/design.md), built through hallmark in the locked
+> system — no new theme, no new color. Sections: the concept (free Arabic
+> daily challenge, two games, no sign-up, 2–5 minutes), the daily rules (one
+> shared puzzle, one attempt, Riyadh midnight, offline share emoji without
+> spoiling), the local-only data note carrying the PRD §5.4 requirement that
+> clearing site data loses the streak/best/attempt, the §5.5 analytics
+> disclosure (random on-device anon id, simple events, no PII, no cookies),
+> and the verbatim §2 disclaimer in one boxed statement. The disclaimer
+> extracted to lib/disclaimer.ts as the single source; footer and About now
+> import it, and live DOM checks confirmed byte-identical text on both
+> surfaces. Discoverability: an «عن مدارك» link in the header (end side) and
+> the footer, both ≥44px targets with the shared focus ring. Hallmark sweep:
+> sloplint --render ran the static + 5-screenshot tier; the 26a FAIL was
+> dismissed on the record after verifying 12 compiled :focus-visible rules
+> ship (the ring lives in the shared Button), 26b/44c/59/77/78 dismissed as
+> landing-page gates on an in-app reading page (stamp block). No motion added;
+> overflow sweep PASS at 320/360/768/1280; zero console errors; typecheck,
+> lint, 519/519 tests, and the house detector clean. Logged to
+> .hallmark/log.json as about-reading-v1.
+- [x] 9.3 Copy audit: no treat/cure/memory-boost/ADHD/"proven" claims; MSA only.
+
+> 9.3 notes: two halves — an inventory pass and a durable guard. Inventory:
+> greps over app/, components/, and lib/ for the PRD §2 vocabulary and its
+> Arabic cognates (علاج/يعالج/شفاء/يحسّن/تحسين/يعزّز/تعزيز/يزيد/تنشيط/
+> علمي/مثبت/فرط الحركة/ADHD/فائدة) find exactly one hit in the whole
+> codebase — the mandated negating disclaimer, now a single string in
+> lib/disclaimer.ts consumed by the footer and About. «ذاكرة» and «التركيز»
+> appear only as the practice game's own name and inside that disclaimer.
+> Latin , ; ? never touch Arabic letters anywhere (the ASCII period stays —
+> Arabic sentences end with it); zero Arabic-Indic digits; every reviewed
+> surface (home, about, all seven daily states, all matrix states, header,
+> footer, streak, toasts, metadata descriptions, fetch/event error copy) is
+> Modern Standard Arabic with «» quoting and Western digits in <bdi>.
+> Guard: lib/copy/copy-audit.test.ts (purity.test.ts's file-scanning
+> pattern) — claim vocabulary is legal only on lines carrying the verbatim
+> disclaimer, Latin punctuation adjacency and Arabic-Indic digits are
+> zero-tolerance, and the disclaimer constant is pinned byte-for-byte
+> against the PRD §2 string with footer/About required to import the shared
+> constant. Mutation-verified: a planted «يحسّن الذاكرة ويزيد التركيز» line
+> failed the suite with a file:line report and was removed. MSA-only wording
+> cannot be automated; it was reviewed manually per surface. Suite 523/523,
+> typecheck and eslint clean.
+- [x] 9.4 Analytics client: fire-and-forget, `anonId` only, silent failure, no PII.
+
+> 9.4 notes: the client layer now sits on top of the 8.6 sender as the one
+> door every event walks through (lib/analytics/track-analytics-event.ts,
+> client-only via the store import). Five typed constructors —
+> trackFirstVisit, trackDailyStarted, trackDailyFinished({puzzleDate,
+> result, mistakes, timeMs}), trackShareClicked, trackMatrixPlayed(level) —
+> build candidates typed as the union minus `anonId` (distributive omit), so
+> a call site can never supply an identity of its own; the anonymous id is
+> read imperatively from the persisted store snapshot (tracking runs in
+> event handlers, never render) and defaults are injectable (getAnonId +
+> fetchImplementation) for tests. Before sending, the candidate is parsed
+> against the same discriminated union the route validates: a bad UUID, an
+> out-of-range metric, or any property beyond the five pinned shapes is
+> dropped client-side — the no-PII guarantee made structural by
+> strictObject, and delivery stays fire-and-forget with sync and async
+> failures swallowed (PRD §5.5). Unit: 10 track tests — exact serialized
+> body per event (JSON-parsed equality), id attachment asserted via the
+> injected getter, contract-violating drops never call fetch, sync/async
+> transport failures throw nothing; suite 533/533, typecheck, eslint,
+> prettier, and the production build green. No surface wiring yet by
+> design: the existing 8.6 share_clicked call site and the remaining events
+> move onto this client in 9.5.
+- [x] 9.5 Wire `first_visit` (once per anonId), `daily_started`, `daily_finished` (result, mistakes, time), `share_clicked`, `matrix_played` (level).
+
+> 9.5 notes: all five events live on the 9.4 track client. first_visit: the
+> once-per-anonId decision settled on a dedicated localStorage marker
+> (madarik:v1:first-visit, holding the anonId it was sent for) over a store
+> schema change — the store stays pinned to game progress (AGENTS.md §6) and
+> keying by anonId gives exactly the right semantics: the store's reset()
+> keeps the identity (no re-fire) while cleared storage generates a new anonId
+> (an honestly new first visit). The gate lives in lib/analytics/first-visit.ts
+> (pure resolver + injectable-Storage read/mark, silent through every storage
+> failure, 9 tests) behind a headless FirstVisitTracker mounted once in the
+> root layout; the marker doubles as the StrictMode double-effect guard.
+> daily_started fires from the board's start effect only when the store has no
+> record for the date — attempt creation, never a resumed session; the same
+> store existence check that makes startDaily idempotent makes the event
+> once-per-attempt (and outlives StrictMode remounts). daily_finished fires in
+> the submit handler beside finishDaily with the same timeMs (the real
+> first-interaction delta). share_clicked migrated off the 8.6 raw sender in
+> daily-result-state (the anonId selector there became unnecessary).
+> matrix_played fires on the same once-per-game tap that commits
+> recordMatrixPlay. Verified end-to-end against the live events table (the
+> browser network log does not capture keepalive POSTs — the DB is the
+> observer): fresh visitor → exactly one first_visit (props {}, no
+> puzzle_date); reload → still one; store-key wipe → new anonId → one new
+> first_visit; a full-database check shows zero anonIds with more than one
+> first_visit row. /daily mount → one daily_started (puzzle_date 2026-11-26);
+> resumed reload added nothing. Played the daily to a loss through real
+> clicks: daily_finished {result: "lost", timeMs: 1588, mistakes: 4};
+> شارك النتيجة → share_clicked. Matrix played to نفدت الأرواح through the
+> deterministic reveal-capture (lit tiles read in reveal phase, non-lit
+> picked at input — the earlier batched-click attempts were an automation
+> artifact: handleTileToggle reads selection from the render closure, so
+> same-task batched clicks overwrite each other; real taps are separate
+> tasks, no product bug): matrix_played {level: 2} at the game-over tap.
+> Full journey in one anonId, in order, zero console errors. Suite 543/543,
+> typecheck, lint, prettier, production build, house detector clean.
+
+- [x] 9.6 Shared event prop schemas (client + server) in one module.
+
+> 9.6 notes: the five event schemas, the discriminated union, and the
+> AnalyticsEvent type moved verbatim into lib/api/event-schemas.ts — the
+> house shared-contract location (lib/api/daily.ts precedent) — so the track
+> client and the events route validate against one definition with no
+> re-exports keeping two paths alive. lib/api/events.ts now holds only server
+> concerns (rate-limit constants, toEventInsert + Database insert type, error
+> code/response schemas and Response builders); its zod import and the
+> rate-limit constants survived the extraction (a two-step edit briefly
+> dropped both, visible as transient dev-server HMR compile errors that the
+> final state and all gates clear). Import sites updated: route.ts,
+> route.test.ts, track-analytics-event.ts, send-analytics-event.ts(+test).
+> Zero behavior change: same schemas byte-for-byte, 533/533 tests green
+> immediately after the move (now 543 with 9.5's), route validation
+> re-verified live by every wired event in 9.5 passing the shared union.
+- [x] 9.7 D7 cohort SQL (exact and ±1 day windows); validate against seeded events.
+
+> 9.7 notes: the artifact is supabase/queries/d7-retention.sql — one
+> read-only statement (per-cohort-date rows plus an overall rollup via
+> GROUPING SETS; the cohort_date NULL row is the total). Definitions exactly
+> per PRD §7: cohort = first first_visit civil date per anon_id, computed as
+> (created_at at time zone 'Asia/Riyadh')::date (puzzle_date deliberately
+> unused — first_visit has none and the cohort is a calendar fact); returned
+> = any event by the same anon_id on day +7 (exact) or days +6..+8 (±1);
+> right-censored rate denominators (day +7 ≤ today for exact, day +8 ≤ today
+> for ±1) so partial cohorts show their size but stay out of the math. The
+> decision rule (D7 ≥ 15% continue / 8–15% iterate / < 8% stop) is in the
+> header. Validated live on project uezfyzfiosxexmadgzvg two ways: (1) as-is
+> against the real events table — today's 7 first_visit anonIds form one
+> 2026-11-26 cohort, +7 = 2026-12-03 is future, so observables 0 and rates
+> NULL (right-censoring verified on real data); (2) the committed fixture
+> supabase/queries/d7-retention-check.sql — a session-scoped TEMP table
+> named events shadows public.events (Postgres resolves pg_temp first, so
+> production is never written; like ... including defaults including
+> identity, dropped at the end) seeding controlled relative dates: a fully
+> observable T-9 cohort (day +7, +6-only, +8-only, silent, day+5-only),
+> a T-7 cohort observable for exact only (day +8 still future), and an
+> unobservable today cohort. EXCEPT set-difference both directions = 0/0:
+> exact and ±1 window boundaries, both censoring points, and the rollup all
+> match expected counts exactly (20%/60%, 50%/NULL, NULL, 28.57%/60%).
+> Two earlier attempts failed for fixture-only reasons (missing today-cohort
+> anon; FULL JOIN with IS NOT DISTINCT FROM unsupported) — production data
+> untouched throughout (16 rows before and after).
+- [x] 9.8 Metadata, OG image, favicon, robots, sitemap.
+
+> 9.8 notes: built under hallmark in the locked system (entry
+> og-favicon-brand-v1). OG image: app-root share card was first made as the
+> opengraph-image file convention, then moved to public/opengraph-image.png —
+> a live <head> check found the shallow-merge rule (generate-metadata docs
+> §Merging): a child page defining openGraph replaces the root's object
+> wholesale, so /daily /matrix /about dropped og:image, og:site_name,
+> og:locale and og:type. The fix follows the docs' own shared-fields pattern:
+> lib/open-graph.ts single-sources the OG base (type/site_name/locale), the
+> image entry (1200x630 with dimensions) and the alt text
+> («مدارك: أربع بلاطات بألوان مستويات التحدّي الأربعة، مع شعار المنصة
+> وجملة التعريف.»), behind pageOpenGraph() used by the root layout and all
+> three pages — verified live: all four pages now carry per-page
+> og:title/description/url plus the shared image/alt/site_name/locale/type,
+> and twitter:card=summary_large_image auto-maps twitter:title/description/
+> image/alt from openGraph (docs have no automatic fallback note; rendered
+> head confirmed it). The card itself (four difficulty tiles over the
+> مدارك wordmark and the verbatim site-description sentence, moon-sand
+> background, all colors token-driven) was rendered from an HTML template
+> with local glyph-subset IBM Plex Sans Arabic (Google Fonts text= subset,
+> 400/500/700) through headless Chrome at exactly 1200x630 — Arabic shaping
+> pixel-perfect, RTL tile order correct (gold first from the right).
+> Favicon: the scaffold's Next.js triangle favicon.ico was replaced by a
+> Madarik mark — indigo disc with the wordmark's own م in moon-sand,
+> chosen over an orbit-ring mark after a rendered size ladder review
+> (512/180/64/32, light+dark): the ring+moon dies at 32px, the م stays
+> crisp. Shipped app/icon.png (512), app/apple-icon.png (180) and a
+> legacy app/favicon.ico (32, PNG-entry ICO container written by hand after
+> System.Drawing's HICON path corrupted colors; verified rendering in
+> Chrome — System.Drawing itself cannot parse PNG-entry ICOs, GDI+ limit).
+> PowerShell gotcha worth remembering: Get-Content/Out-File mojibake'd UTF-8
+> Arabic (read as Windows-1256) once — templates are written with the write
+> tool or explicit UTF8 no-BOM now. app/robots.ts: allow all, disallow
+> /api/, Sitemap from publicEnv; app/sitemap.ts: the four pages with
+> changeFrequency/priority and deliberately no lastModified (pages are
+> static per deploy but /daily changes content daily without one, so a
+> build-time date would understate it). Verified live: robots.txt body,
+> sitemap.xml (4 URLs), /opengraph-image.png 28627 bytes, /icon.png 17006,
+> /apple-icon.png 7154, /favicon.ico 200 (was 404 with the scaffold icon —
+> that file was the Next.js triangle, confirmed visually before replacing).
+> Production build: robots.txt/sitemap.xml/icon.png/apple-icon.png all
+> statically prerendered (the opengraph-image route left the route table
+> when the image moved to public/). Suite 543/543, typecheck, lint,
+> prettier, RTL grep clean (sole match is the shadcn skill's showcase
+> asset, not shipped code), house detector clean, copy-audit suite covers
+> lib/open-graph.ts (scans all of app/components/lib). A full-tree prettier
+> check (wider than the house per-task gate) surfaced pre-existing drift in
+> lib/game/matrix.test.ts (committed unformatted in 5093304) — formatted,
+> tests still 543/543.
 
 **Exit:** events land in Supabase with valid props; D7 query returns expected counts.
 
 ## M10 — QA & launch
 
 - [ ] 10.1 RTL QA at 360px on iOS Safari + Android Chrome: overflow, dialogs, toasts, share.
-- [ ] 10.2 A11y pass: targets, focus, keyboard-only play, labels, contrast, reduced motion.
+
+> 10.1 notes: automated pass built and green — scripts/qa/mobile-rtl-sweep.mjs
+> (puppeteer-core + system Chrome, fresh incognito contexts per flow so
+> localStorage cannot leak between flows; scripts/qa/probe.mjs was a throwaway
+> and is deleted). Static gate: 24/24 route×width passes with zero doc- and
+> element-level horizontal overflow at 320/360/375/390/412 under iOS Safari and
+> Android Chrome UAs (isMobile, hasTouch, DPR 2–3), console clean (the 429s on
+> POST /api/events are the IP rate limiter doing its job; the fire-and-forget
+> sender swallows them by design). Live flows at 360: /daily wrong submit →
+> mistake counter «الأخطاء 1 من 4» + one-away banner «قريب جدًا» (PRD §5.1
+> evaluates it on the 4-tile submission, per the reviewed engine tests — it
+> shows after the wrong submit and clears on the next selection change),
+> correct group reveal, shuffle; /daily won result → share fallback toasts
+> «نُسِخت نتيجتك.» and «تعذّر نسخ النتيجة. حاول مرة أخرى.» render within the
+> viewport at 360 and 320 (headless navigator.share never resolves, so the
+> harness forces the clipboard path — the native share sheet itself is
+> real-device only); /matrix full loop to game over «انتهى التدريب»; RTL
+> greps clean (physical utilities, tracking-*, dir="ltr", Arabic-Indic
+> digits). One real defect found and fixed: MatrixGrid carried both w-full and
+> -mx-2, so the negative margins shifted the grid 8px toward the RTL start
+> edge instead of widening it (41.3px tiles at 320px on 6×6). w-full removed
+> from the grid roots (flex stretch + negative margins widen correctly); the
+> start-screen demo keeps w-full max-w-56. 6×6 tiles now 44×44px at 320 and
+> 51px at 360, gutters symmetric. Remaining for this task: the literal
+> real-device pass (iOS Safari + Android Chrome: overflow, toast placement,
+> native share sheet, share string pasted into a real chat app showing
+> «مدارك #N» first with RLM-correct row order) — checklist handed to the
+> product owner; screenshots in .next/qa-screens.
+- [x] 10.2 A11y pass: targets, focus, keyboard-only play, labels, contrast, reduced motion.
+
+> 10.2 notes: same sweep script covers the automatable gate. Touch targets:
+> every control ≥ 44px on all routes at 360, and the 6×6 worst case is exactly
+> 44px at 320 after the 10.1 grid fix (was 41.3). Labels: zero unnamed
+> buttons/links/inputs on any route. Keyboard-only play: Space toggles daily
+> tiles and matrix tiles (aria-pressed flips, aria-labels «بلاطة، الصف N،
+> العمود M» verified in 7.4), Enter activates the focused submit and lands the
+> group band; :focus-visible matches and the ring/outline is computed-visible
+> at every stop; full /about Tab walk = 4 stops, all focus-visible — the
+> 5th dev-only stop is the NEXTJS-PORTAL dev-tools overlay, absent from
+> production builds (bisected in a probe to avoid mis-fixing real markup).
+> Reduced motion: prefers-reduced-motion emulated — zero confetti canvases on
+> the won result (the effect checks matchMedia before import), playable board
+> renders with no overflow. Contrast: Lighthouse accessibility 100 on /, /daily,
+> /matrix, /about (best-practices 100, SEO 100, zero failures each).
+> House gates after the fix: suite 543/543, typecheck, lint (clean after
+> deleting the throwaway probe), prettier clean — three files with pre-existing
+> drift formatted (matrix-game-over-state, matrix-surface, streak-summary),
+> RTL greps clean. scripts/qa/mobile-rtl-sweep.mjs stays as the reusable QA
+> gate for 10.4/10.5.
 - [ ] 10.3 Perf pass: LCP < 2.5s on 4G, home JS < 150 KB gz, font loading, bundle analysis.
-- [ ] 10.4 Failure-state QA: corrupt storage, offline, API error, missing/future puzzle, double submit.
-- [ ] 10.5 Timer QA: background-tab throttling in matrix reveal.
+
+> 10.3 notes: measured on a production `next start` server (dev numbers are
+> not representative) via scripts/qa/perf-lab.mjs — puppeteer-core + CDP:
+> pass 1 reads compressed first-load JS per route from Resource Timing
+> (script + modulepreload entries; RSC prefetch payloads excluded) plus a font
+> audit; pass 2 applies Lighthouse's Slow 4G (150ms RTT, 1.6Mbps down /
+> 750Kbps up) and 4x CPU, then records TTFB, LCP with its element, and CLS.
+> LCP: /daily measured 3096ms — the prerendered shell was skeleton-only with
+> zero text, so LCP waited for hydration plus the puzzle fetch. Two fixes:
+> the loading state now renders the real static header, and that header is a
+> persistent subtree in DailyScreen — remounting it on the playable swap made
+> React register a new, slightly larger LCP candidate under the loaded font
+> (6993 vs 6426 px·ms) and supersede the early paint. /daily LCP now 972ms;
+> all routes 932–1004ms. CLS: /about measured 0.108 — the reserved measure
+> `max-w-prose` (65ch) re-measures on font swap because `ch` depends on the
+> font's zero glyph; the two woff2 subsets arrived at 1263/1339ms and shifted
+> the centered column twice. The About measure is now `max-w-[32.5rem]` (the
+> rendered 65ch width at IBM Plex Sans Arabic, fixed in rem; design.md
+> updated). /about CLS 0.018; all routes ≤ 0.041. Fonts: self-hosted via
+> next/font, same-origin, `font-display: swap` confirmed in the shipped CSS,
+> files start fetching at ~188ms (React hoists the RSC `HL` hints; preload
+> link tags are lifecycle-dependent — Resource Timing is the source of
+> truth). Home JS: 292,891 bytes compressed vs the 150 KB budget — FAIL.
+> Attribution (signature grep over chunks, dev-server module paths): react-dom
+> + Next router ≈ 117 KB floor; a 53 KB shared app chunk carrying Motion
+> (only /daily's board imports it — Turbopack merges it into the home+daily
+> chunk); 37 KB home/daily/matrix components with zustand; TanStack Query on
+> home is mandated (the puzzle card shares the daily query); zod is required
+> client-side for persisted-state and payload validation. The Toaster moved
+> from the root layout to app/daily/layout.tsx (the only toast producer),
+> ~11 KB off home/matrix/about. The remaining ~143 KB gap is structural: the
+> budget is unreachable with the mandated stack without product decisions —
+> dropping the board's Motion layout animation, moving home off the shared
+> daily query, or Turbopack splitChunks tuning — flagged for the founder.
+> House gates: suite 544/544, typecheck, lint, prettier, RTL greps clean.
+- [x] 10.4 Failure-state QA: corrupt storage, offline, API error, missing/future puzzle, double submit.
+
+> 10.4 notes: scripts/qa/failure-states.mjs against the production server,
+> fresh incognito contexts per scenario. Corrupt storage: five variants
+> (invalid JSON, unsupported version 99, schema violation best < current,
+> envelope missing state, state missing required fields) all recover and
+> render / and /daily with zero page errors — one REAL defect found and fixed:
+> an unsupported stored version bricked the shell. zustand's persist error
+> path calls the rehydrate callback but never sets hasHydrated, so every
+> hydration-gated consumer waited on the loading screen forever, with no
+> console error; the existing unit test missed it because it never asserted
+> hasHydrated (live-reproduced and bisected with a probe before fixing). Fix:
+> the store's migrate wrapper catches the unsupported-version RangeError,
+> discards the incompatible value, and migrates to a fresh valid state while
+> keeping the persisted anonymous ID when it is still schema-valid; new unit
+> test asserts hasHydrated completes and the anon ID survives. Storage
+> unavailable (getItem/setItem throw): the game plays end-to-end with the
+> submission recorded in memory, no crash. Offline: with the shell loaded,
+> a failing API and offline actions crash nothing and the fire-and-forget
+> analytics failure is swallowed; the board recovers when connectivity
+> returns. Offline FIRST load fails at the browser level — there is no
+> service worker, and PWA is explicitly Phase 2 (PRD) — documented, not an
+> app defect. API error: an intercepted 500 with the API error shape renders
+> the exact INTERNAL_ERROR copy and retry recovers once unblocked. Missing
+> puzzle: a 404 DAILY_PUZZLE_NOT_FOUND renders the empty-state copy and
+> /api/daily is requested exactly once (query retry=false for NOT_FOUND —
+> no refetch spam). Future puzzle: a won record for tomorrow's Riyadh date
+> is ignored — playable today, home shows a fresh card. Double submit: two
+> synchronous clicks on إرسال with a full selection record exactly one guess
+> (mistakes +1 once, verified in the persisted record) — React's discrete
+> event flush makes the second click a no-op on the disabled submit. House
+> gates: suite 544/544, typecheck, lint, prettier clean. Both QA scripts
+> (failure-states.mjs, perf-lab.mjs) stay as reusable gate tooling beside
+> the M10.1 RTL sweep.
+- [x] 10.5 Timer QA: background-tab throttling in matrix reveal.
+
+> 10.5 notes: scripts/qa/matrix-timer.mjs against the production server.
+> The 7.3 contract under test: a background tab may fire the reveal timeout
+> LATE — the reveal never ends early, and the level completes correctly
+> afterwards. Instrumentation installs a setTimeout/clearTimeout wrapper plus
+> a MutationObserver on the grid roles before app code, so timer schedules,
+> fires, clears, and phase flips carry exact timestamps. Pass 1 (natural):
+> three correct levels produced three reveals, three single fires, every fire
+> >= 2000ms (2000–2005ms), first input flip at 3035ms, no double fires and no
+> early fire. Pass 2 (late-fire simulation, the throttled-hidden-tab
+> analogue): the reveal timer forced +3s late — the lit pattern stayed on
+> display the whole time (screenshot matrix-late-reveal-holding.png), the
+> input phase arrived at 6023ms (late, never early), and the level still
+> completed correctly after the late flip. Pass 3 (real lifecycle freeze):
+> CDP Page.setWebLifecycleState frozen ~400ms into the reveal, held 3s,
+> reactivated — the timer fired at 3426ms, input at 4432ms, and the level
+> completed; freeze semantics match the contract (pausing can only delay the
+> flip). Note: an explicit clearTimeout was never observed across three
+> levels because each timer fires before its effect re-runs — the cleanup
+> path exists for unmount and pattern changes, neither reachable mid-reveal
+> in this flow. House gates: lint + prettier clean; the script stays as
+> reusable gate tooling beside the M10.1 sweep and the M10.3/10.4 suites.
 - [ ] 10.6 Deploy to Vercel: env vars, preview + prod, domain, cache headers verified.
 - [ ] 10.7 Launch checklist: 60 puzzles live, disclaimer present, analytics flowing, share tested on real devices.
 - [ ] 10.8 Seed pilot in communities; monitor errors.

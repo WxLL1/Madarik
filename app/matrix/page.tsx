@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { MatrixScreen } from "@/components/matrix/matrix-screen";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
   "تدريب بصري ترفيهي قصير: راقب البلاطات المضيئة ثم أعد إنتاجها من ذاكرتك، بلا تسجيل.";
@@ -8,11 +9,11 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: "ذاكرة المصفوفة",
   description: DESCRIPTION,
-  openGraph: {
+  openGraph: pageOpenGraph({
     title: "ذاكرة المصفوفة",
-    url: "/matrix",
     description: DESCRIPTION,
-  },
+    url: "/matrix",
+  }),
 };
 
 export default function MatrixPage() {

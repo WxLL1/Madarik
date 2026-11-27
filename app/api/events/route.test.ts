@@ -5,9 +5,9 @@ import { POST } from "@/app/api/events/route";
 import {
   EVENT_RATE_LIMIT_MAX_REQUESTS,
   eventErrorResponseSchema,
-  type AnalyticsEvent,
   type EventInsert,
 } from "@/lib/api/events";
+import { type AnalyticsEvent } from "@/lib/api/event-schemas";
 import type { Database } from "@/lib/supabase/database.types";
 
 const mocks = vi.hoisted(() => ({

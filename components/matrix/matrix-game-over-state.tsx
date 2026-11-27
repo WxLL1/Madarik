@@ -36,8 +36,8 @@ export function MatrixGameOverState({
         </Badge>
       </div>
       <p className="leading-relaxed text-muted-foreground">
-        وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>، وأفضل
-        مستوى سُجّل لك: <bdi className="tabular-nums font-semibold">{bestLevel}</bdi>.
+        وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>، وأفضل مستوى سُجّل
+        لك: <bdi className="tabular-nums font-semibold">{bestLevel}</bdi>.
       </p>
       {isNewBest && (
         <Badge variant="secondary" className="h-7 px-3 text-sm">
@@ -46,12 +46,7 @@ export function MatrixGameOverState({
         </Badge>
       )}
       <div className="flex justify-center gap-2">
-        <Button
-          type="button"
-          size="lg"
-          className="h-11 min-w-32"
-          onClick={onReplay}
-        >
+        <Button type="button" size="lg" className="h-11 min-w-32" onClick={onReplay}>
           <RotateCcwIcon data-icon="inline-start" />
           العب مجددًا
         </Button>

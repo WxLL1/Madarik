@@ -379,7 +379,9 @@ describe("matrix production thresholds", () => {
     expect(MATRIX_GRID_THRESHOLDS.fiveByFiveStartLevel).toBeLessThanOrEqual(14);
     expect(MATRIX_GRID_THRESHOLDS.sixBySixStartLevel).toBeLessThanOrEqual(23);
     expect(MATRIX_MAX_LEVEL).toBe(34);
-    expect(getMatrixLevelConfig(MATRIX_MAX_LEVEL, MATRIX_GRID_THRESHOLDS)).toMatchObject({
+    expect(
+      getMatrixLevelConfig(MATRIX_MAX_LEVEL, MATRIX_GRID_THRESHOLDS),
+    ).toMatchObject({
       gridSize: 6,
       tileCount: 36,
       litCount: 36,
@@ -461,7 +463,11 @@ describe("capped matrix submission", () => {
       () => ALMOST_ONE,
     );
 
-    expect(next).toMatchObject({ status: "playing", level: MATRIX_MAX_LEVEL, lives: 1 });
+    expect(next).toMatchObject({
+      status: "playing",
+      level: MATRIX_MAX_LEVEL,
+      lives: 1,
+    });
   });
 
   it("ignores submissions after game over without consuming RNG", () => {

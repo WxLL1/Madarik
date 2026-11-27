@@ -13,6 +13,12 @@ export function SiteHeader() {
           <MadarikMark className="size-6" />
           <span className="text-lg font-bold leading-snug">مدارك</span>
         </Link>
+        <Link
+          href="/about"
+          className="ms-auto rounded-md py-3 text-sm text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          عن مدارك
+        </Link>
       </div>
     </header>
   );

@@ -3,11 +3,11 @@ import { connection } from "next/server";
 import {
   EVENT_RATE_LIMIT_MAX_REQUESTS,
   EVENT_RATE_LIMIT_WINDOW_MS,
-  analyticsEventSchema,
   createEventErrorResponse,
   createEventSuccessResponse,
   toEventInsert,
 } from "@/lib/api/events";
+import { analyticsEventSchema } from "@/lib/api/event-schemas";
 import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 

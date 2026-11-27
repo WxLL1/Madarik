@@ -1,62 +1,11 @@
 import { z } from "zod";
 
-import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
+import type { AnalyticsEvent } from "@/lib/api/event-schemas";
 import type { Database } from "@/lib/supabase/database.types";
 
 export const EVENT_RATE_LIMIT_MAX_REQUESTS = 30;
 export const EVENT_RATE_LIMIT_WINDOW_MS = 60_000;
 
-const puzzleDateSchema = z.iso.date();
-const emptyPropsSchema = z.strictObject({});
-
-const firstVisitEventSchema = z.strictObject({
-  anonId: z.uuid(),
-  event: z.literal("first_visit"),
-  props: emptyPropsSchema,
-});
-
-const dailyStartedEventSchema = z.strictObject({
-  anonId: z.uuid(),
-  event: z.literal("daily_started"),
-  props: emptyPropsSchema,
-  puzzleDate: puzzleDateSchema,
-});
-
-const dailyFinishedEventSchema = z.strictObject({
-  anonId: z.uuid(),
-  event: z.literal("daily_finished"),
-  props: z.strictObject({
-    result: z.enum(["won", "lost"]),
-    mistakes: z.number().int().nonnegative().max(MAX_DAILY_MISTAKES),
-    timeMs: z.number().refine(Number.isFinite, "Must be a finite number").nonnegative(),
-  }),
-  puzzleDate: puzzleDateSchema,
-});
-
-const shareClickedEventSchema = z.strictObject({
-  anonId: z.uuid(),
-  event: z.literal("share_clicked"),
-  props: emptyPropsSchema,
-  puzzleDate: puzzleDateSchema,
-});
-
-const matrixPlayedEventSchema = z.strictObject({
-  anonId: z.uuid(),
-  event: z.literal("matrix_played"),
-  props: z.strictObject({
-    level: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  }),
-});
-
-export const analyticsEventSchema = z.discriminatedUnion("event", [
-  firstVisitEventSchema,
-  dailyStartedEventSchema,
-  dailyFinishedEventSchema,
-  shareClickedEventSchema,
-  matrixPlayedEventSchema,
-]);
-
-export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
 export type EventInsert = Database["public"]["Tables"]["events"]["Insert"];
 
 export function toEventInsert(event: AnalyticsEvent): EventInsert {

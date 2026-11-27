@@ -20,8 +20,8 @@ export function StreakSummary({ streak }: StreakSummaryProps) {
 
   return (
     <p className="text-sm leading-relaxed text-muted-foreground">
-      سلسلتك الحالية: <bdi className="tabular-nums">{streak.current}</bdi>، وأفضل
-      سلسلة: <bdi className="tabular-nums">{streak.best}</bdi>.
+      سلسلتك الحالية: <bdi className="tabular-nums">{streak.current}</bdi>، وأفضل سلسلة:{" "}
+      <bdi className="tabular-nums">{streak.best}</bdi>.
     </p>
   );
 }

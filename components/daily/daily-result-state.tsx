@@ -9,7 +9,7 @@ import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StreakSummary } from "@/components/streak-summary";
-import { sendAnalyticsEvent } from "@/lib/analytics/send-analytics-event";
+import { trackShareClicked } from "@/lib/analytics/track-analytics-event";
 import { publicEnv } from "@/lib/env";
 import { formatCountdown } from "@/lib/daily/countdown";
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
@@ -78,7 +78,6 @@ export function DailyResultState({
   payload,
 }: DailyResultStateProps) {
   const streak = useMadarikStore((state) => state.streak);
-  const anonId = useMadarikStore((state) => state.anonId);
   const won = record.status === "won";
   const [nextPuzzleInMs, setNextPuzzleInMs] = useState(() => {
     const now = new Date();
@@ -130,12 +129,7 @@ export function DailyResultState({
 
     // One event per share intent, before any share path can bail out —
     // a cancelled sheet is still an intent (PRD §5.5).
-    sendAnalyticsEvent({
-      anonId,
-      event: "share_clicked",
-      props: {},
-      puzzleDate,
-    });
+    trackShareClicked(puzzleDate);
 
     const text = buildDailyShareText({
       puzzleNumber: payload.number,

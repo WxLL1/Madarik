@@ -25,8 +25,8 @@ export function MatrixStartState({ bestLevel, plays, onStart }: MatrixStartState
 
       {plays > 0 && (
         <p className="leading-relaxed text-muted-foreground">
-          أفضل مستوى وصلتَ إليه: <bdi className="tabular-nums">{bestLevel}</bdi>،
-          وعدد الجولات المكتملة: <bdi className="tabular-nums">{plays}</bdi>.
+          أفضل مستوى وصلتَ إليه: <bdi className="tabular-nums">{bestLevel}</bdi>، وعدد
+          الجولات المكتملة: <bdi className="tabular-nums">{plays}</bdi>.
         </p>
       )}
 
@@ -35,7 +35,7 @@ export function MatrixStartState({ bestLevel, plays, onStart }: MatrixStartState
           mode="reveal"
           gridSize={3}
           litIndices={DEMO_PATTERN}
-          className="max-w-56"
+          className="w-full max-w-56"
           aria-hidden="true"
         />
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -50,12 +50,11 @@ export function MatrixStartState({ bestLevel, plays, onStart }: MatrixStartState
         <li>تبقى البلاطات ظاهرة لثانيتين ثم تُخفى جميعها.</li>
         <li>انقر على البلاطات التي تتذكر مواضعها، ثم أرسل إجابتك.</li>
         <li>
-          الإجابة الصحيحة تنقلك إلى المستوى التالي وتضيف بلاطة مضيئة جديدة،
-          فتتوسع الشبكة تدريجيًا حتى <bdi>6×6</bdi>.
+          الإجابة الصحيحة تنقلك إلى المستوى التالي وتضيف بلاطة مضيئة جديدة، فتتوسع
+          الشبكة تدريجيًا حتى <bdi>6×6</bdi>.
         </li>
         <li>
-          الإجابة الخاطئة تخسرك واحدة من ثلاث أرواح، ويعاد المستوى نفسه بنمط
-          جديد.
+          الإجابة الخاطئة تخسرك واحدة من ثلاث أرواح، ويعاد المستوى نفسه بنمط جديد.
         </li>
         <li>عند نفاد الأرواح ينتهي التدريب، وتكون نتيجتك أعلى مستوى وصلت إليه.</li>
         <li>يُحفظ أفضل مستوى على جهازك فقط.</li>

@@ -9,6 +9,7 @@ import type { CivilDate } from "@/lib/game/riyadh-date";
 import { updateMatrixBestLevel } from "@/lib/game/matrix";
 import { updateStreak } from "@/lib/game/streak";
 import { generateAnonId } from "./anon-id";
+import { anonIdSchema } from "./anon-id";
 import {
   MADARIK_STORAGE_KEY,
   createMadarikPersistence,
@@ -103,6 +104,13 @@ function areDailyRecordsEqual(
     left.timeMs === right.timeMs &&
     areGuessesEqual(left.guesses, right.guesses)
   );
+}
+
+function recoverAnonId(persistedState: unknown): string {
+  const anonId = anonIdSchema.safeParse(
+    (persistedState as { anonId?: unknown } | null)?.anonId,
+  );
+  return anonId.success ? anonId.data : generateAnonId();
 }
 
 export function createMadarikStore({
@@ -235,7 +243,22 @@ export function createMadarikStore({
         version: MADARIK_STATE_VERSION,
         storage: persistence?.storage,
         partialize: selectPersistedState,
-        migrate: migrateMadarikState,
+        /* migrateMadarikState throws for an unsupported stored version, but
+         * zustand's hydration error path never sets hasHydrated, so a rejection
+         * here would leave every consumer gated on hydration forever (M10.4:
+         * a wrong-version value bricked the shell on the loading screen). An
+         * incompatible version therefore migrates to a fresh valid state,
+         * keeping the persisted anonymous identity when it is still valid. */
+        migrate: (persistedState, version) => {
+          try {
+            return migrateMadarikState(persistedState, version);
+          } catch {
+            if (storage) {
+              discardMadarikStorageValue(storage);
+            }
+            return createInitialMadarikState(recoverAnonId(persistedState));
+          }
+        },
         merge: (persistedState, currentState) => {
           if (persistedState === undefined) {
             return currentState;

@@ -1,6 +1,8 @@
 import { DifficultyLegend } from "@/components/difficulty-legend";
 import { MadarikMark } from "@/components/madarik-mark";
+import { MatrixEntryCard } from "@/components/matrix-entry-card";
 import { StreakCard } from "@/components/streak-card";
+import { TodayPuzzleCard } from "@/components/today-puzzle-card";
 
 export default function Home() {
   return (
@@ -12,7 +14,11 @@ export default function Home() {
           تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى، بلا تسجيل.
         </p>
       </div>
-      <StreakCard />
+      <div className="flex flex-col gap-4">
+        <TodayPuzzleCard />
+        <StreakCard />
+        <MatrixEntryCard />
+      </div>
       <DifficultyLegend />
     </div>
   );

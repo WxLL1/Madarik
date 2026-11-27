@@ -183,6 +183,20 @@ describe("Madarik store persistence", () => {
     );
   });
 
+  it("completes hydration for an unsupported stored version and keeps the anon ID", () => {
+    const storage = new MemoryStorage();
+    seedStorage(storage, createValidState(), 99);
+
+    const store = createTestStore(storage);
+
+    /* zustand's persist error path never sets hasHydrated, so an incompatible
+     * version must migrate to a fresh valid state instead of rejecting —
+     * otherwise every hydration-gated consumer waits forever (M10.4). */
+    expect(store.persist.hasHydrated()).toBe(true);
+    expect(getPersistedState(store)).toEqual(createInitialMadarikState(TEST_ANON_ID));
+    expect(readStoredEnvelope(storage).version).toBe(1);
+  });
+
   it("does not discard or overwrite data after a transient storage read failure", () => {
     const storage = new MemoryStorage();
     seedStorage(storage, createValidState());

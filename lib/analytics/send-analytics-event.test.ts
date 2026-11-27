@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { AnalyticsEvent } from "@/lib/api/events";
+import type { AnalyticsEvent } from "@/lib/api/event-schemas";
 import { sendAnalyticsEvent } from "./send-analytics-event";
 
 const shareClickedEvent: AnalyticsEvent = {

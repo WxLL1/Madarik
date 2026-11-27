@@ -4,16 +4,26 @@ Instructions for AI coding agents working in the Madarik repository.
 
 ## 1. Project Overview
 
-Madarik (مدارك) is a free, Arabic-only mental challenge platform focused on short daily games.
+Madarik (مدارك) is a free, Arabic-only mental challenge platform focused on
+short daily games, with accounts and a progression loop.
 
 **Product principles:**
 - Arabic-first, Modern Standard Arabic, RTL everywhere.
 - Mobile-first, fast, accessible, and lightweight.
-- Instant play without registration.
-- Entertainment only, not a medical or therapeutic product.
-- Daily engagement through shared puzzles, streaks, and social sharing.
+- Guests may play every game instantly; saving progress requires sign-in
+  (Better Auth: email + password, plus Google/GitHub when configured).
+- The database and authenticated accounts are the primary source of truth for
+  user progress; localStorage holds only the analytics anon ID and
+  non-essential UI preferences.
+- Entertainment only. Progress is described only as in-game performance
+  (streak, XP, rank, best level, score) — never as a benefit to the person.
+- Daily engagement through shared puzzles, streaks, XP/ranks, daily
+  challenges, and leaderboards.
 
-**Source of truth:** The PRD defines all product requirements, game mechanics, business rules, and scope. If this file conflicts with the PRD, the PRD wins. Never invent product behavior to resolve ambiguity.
+**Source of truth:** The PRD defines all product requirements, game
+mechanics, business rules, progression formulas, and scope. If this file
+conflicts with the PRD, the PRD wins. Never invent product behavior to
+resolve ambiguity.
 
 ## 2. Development Rules
 
@@ -49,54 +59,57 @@ Use the following technologies:
 | Icons | Lucide |
 | Animations | Motion |
 | Game Effects | canvas-confetti |
-| Global State | Zustand + Persist |
+| Authentication | Better Auth (+ Kysely + pg over the project's Postgres) |
+| Global State | Zustand + Persist (UI preferences + anon ID only) |
 | Server Data | TanStack Query |
 | Validation | Zod |
 | Backend / Database | Supabase + PostgreSQL |
 | Testing | Vitest |
 | Hosting | Vercel |
 
-Do not introduce alternative libraries for functionality already covered by this stack without a clear technical justification.
+Do not introduce alternative libraries for functionality already covered by
+this stack without a clear technical justification. Better Auth, Kysely, and
+pg are the mandated auth integration path for this Supabase Postgres setup.
 
-## 4. MVP Scope
+## 4. Scope (Phase 2 — current)
 
-Implement only the following features:
+Implement the following:
 
-1. Home page.
-2. Daily Word Connections puzzle.
-3. Visual Matrix Memory practice game.
-4. Emoji-based result sharing.
-5. Local streak tracking.
-6. About page and required disclaimer.
-7. Anonymous analytics.
+1. Accounts & authentication via Better Auth; guest play without saving.
+2. Database-backed progress for every game (no localStorage progress).
+3. XP, cognitive ranks, server streaks, adaptive difficulty, daily
+   challenges, leaderboards, and the pinned achievement set.
+4. New games: Mini Sudoku (4×4 → 6×6 → 9×9), Logic Grid Puzzles, N-Back
+   (2-Back → 3-Back), Reverse Sequence Recall, Weekend Speed Blitz (90 s,
+   combo, weekly DB leaderboard with automatic weekly reset and preserved
+   personal bests).
+5. Home page: all games as individual cards + a leaderboard section in the
+   Brain Challenge area.
+6. Pinned copy replacements (PRD §2, §5.18) and removal of every retired
+   string.
 
-**Explicitly excluded from MVP:**
-- User accounts and authentication.
-- Leaderboards and competitive rankings.
-- Badges and achievement systems.
-- Hints and in-game currencies.
-- Cognitive Radar.
-- Ads, subscriptions, and payments.
-- English UI or dialect support.
-- Native mobile applications.
+**Still excluded:** Cognitive Radar, hints/in-game currencies, badges beyond
+the pinned achievement set, ads/subscriptions/payments, English UI, dialect
+support, native apps, PWA/offline mode.
 
-Do not prematurely implement Phase 2, 3, or 4 functionality.
+Do not implement excluded or later-phase functionality.
 
 ## 5. Game Logic Requirements
 
-Game logic must be implemented as pure, independently testable functions inside `lib/game/`.
+Game logic must be implemented as pure, independently testable functions
+inside `lib/` (game engines in `lib/game/`, progression rules in
+`lib/progression/`).
 
 ### Daily Word Connections
-
 - Exactly 16 unique words divided into 4 groups of 4.
 - Difficulty levels range from 1 to 4.
 - Maximum 4 mistakes.
 - Selecting more than 4 tiles is prohibited.
-- Detect the one-away condition when exactly 3 selected tiles belong to the same group.
+- Detect the one-away condition when exactly 3 selected tiles belong to the
+  same group.
 - Correct submissions reveal and remove the corresponding group.
 - Failed games reveal all solutions.
-- Persist in-progress games locally.
-- Allow only one daily attempt.
+- One attempt per day, enforced server-side for signed-in users.
 - All users receive the same daily puzzle.
 - Daily rollover follows `Asia/Riyadh` timezone.
 - Puzzle numbering starts from the configured launch date.
@@ -104,34 +117,98 @@ Game logic must be implemented as pure, independently testable functions inside 
 Never calculate the daily puzzle date using the visitor's local timezone.
 
 ### Visual Matrix Memory
-
 - Start with a 3×3 grid and 3 illuminated tiles.
 - Display the pattern for 2 seconds.
-- Increase difficulty progressively.
-- Support 3 lives.
-- Wrong answers reduce lives and generate a new pattern for the repeated level.
-- Store the best achieved level locally.
+- Grid grows 3×3 → 4×4 → 5×5 → 6×6 at levels 4/9/14.
+- Support 3 lives; wrong answers reduce lives and repeat the level with a
+  new pattern.
+- The best level is stored server-side.
 
 Patterns must be generated client-side.
 
+### Mini Sudoku
+- 4×4 (2×2 boxes) → 6×6 (2×3 boxes) → 9×9 (3×3 boxes); classic rectangular
+  regions only.
+- Unlock 6×6 after 3 solved 4×4; 9×9 after 3 solved 6×6 (server-enforced).
+- Puzzles come from the approved DB bank; the stored solution never reaches
+  the client.
+- Enforce sudoku rules live (duplicates in row/column/region) and validate
+  the completed solution server-side before any reward.
+- Visually distinguish fixed (given) cells from editable cells — never
+  color-only.
+
+### Logic Grid Puzzles
+- Sets of people/attributes (cities, colors, hobbies, pets…), 3–4 categories
+  × 3–4 items, MSA clues, and a unique solution stored server-side.
+- Interactive association tables with tri-state cells (unknown/yes/no),
+  fully editable before submitting.
+- Accept a submission only when the mapping satisfies every clue —
+  implemented as equality with the stored unique solution; the bank's
+  constraint-checker proves that uniqueness offline.
+
+### N-Back
+- Fixed 24-step sessions of Arabic letters/shapes; per-step match/no-match
+  within a response window.
+- ~25–30% targets; accuracy = (hits + correct rejections) / decisions.
+- Start at 2-Back; three sessions at ≥ 80% accuracy promote to 3-Back
+  (server-enforced; 3-Back is the ceiling).
+
+### Reverse Sequence Recall
+- Show a digit sequence (length starts at 3), hide it after
+  600 ms/digit (minimum 1.5 s), require the sequence in reverse order.
+- +1 length per success (cap 9); a mistake costs 1 of 3 lives and repeats
+  the length with a new sequence.
+
+### Weekend Speed Blitz
+- Always available; fixed 90-second runs over a continuous stream of
+  questions from the approved DB bank.
+- The server issues the questions without answers and records the issued IDs.
+- Per-answer posts are validated server-side (issued ID + window) and acked
+  instantly — real-time score and combo never trust the client.
+- Combo: consecutive correct answers; +1 bonus point after the 3rd
+  consecutive; difficulty tier follows the live combo.
+- Weekly leaderboard window: Sunday 00:00 → Saturday 24:00 Asia/Riyadh,
+  resolved by `week_start`; personal bests are preserved forever.
+- Maximum 12 runs per user per day (server-enforced).
+
+### Progression rules (XP, ranks, streaks, challenges)
+- XP is computed server-side only, inside the atomic `record_game_result`
+  SQL function, within a 1,000/day cap. The client never sends XP.
+- Ranks are a pure ladder over total XP (10 named ranks — PRD §5.8).
+- The streak is recomputed from result days in Asia/Riyadh on every
+  submission; a day counts when any qualifying result lands; it can never
+  double-count.
+- Daily challenges rotate deterministically by Riyadh weekday and are
+  credited server-side once per user per day.
+- Leaderboards use fixed-condition categories; all data comes from the
+  database — never from hardcoded, mock, or static entries.
+
 ### Important
 
-Never put game rules directly inside React components. Components should handle presentation and user interaction; game functions should handle calculations, validation, progression, and scoring.
+Never put game rules directly inside React components. Components should
+handle presentation and user interaction; game functions should handle
+calculations, validation, progression, and scoring.
 
 ## 6. State Management & Persistence
 
-Use Zustand with the persist middleware.
+**The database and authenticated accounts are the primary source of truth**
+for progress, achievements, scores, streaks, XP, ranks, and account data.
+
+- Use TanStack Query for all server data (`GET /api/daily`, `GET /api/me`,
+  leaderboards, game payloads), with optimistic UI confirmed by the server.
+- Zustand with the persist middleware remains **only** for the anonymous
+  analytics `anonId` and non-essential UI preferences.
 
 Storage key:
 
-`madarik:v1`
+`madarik:v1` (schema version 2)
 
 Persist:
-- Anonymous UUID.
-- Current and best streak.
-- Last completed puzzle date.
-- Daily puzzle progress and results.
-- Matrix Memory best level and play count.
+- Anonymous UUID (analytics only).
+- Non-essential UI preferences. Nothing else.
+
+**Never persist to localStorage:** user progress, in-progress attempts,
+streaks, scores, achievements, XP/rank, daily records, or account data.
 
 Requirements:
 - Validate persisted state with Zod when loading.
@@ -140,18 +217,36 @@ Requirements:
 - Keep the schema versioned.
 - Avoid unnecessary localStorage writes.
 - Do not store sensitive personal information.
-
-Use TanStack Query for server-side data fetching, particularly `GET /api/daily`.
+- Signed-in users' refresh-safe in-progress state is synced server-side, not
+  locally. Guests keep in-memory state only.
+- At first sign-in, import existing Phase 1 local data once (best streak,
+  matrix best, daily records ≤ 90 days) — Zod-validated, one device, one
+  time.
 
 ## 7. Backend & Security
 
-Use Next.js Route Handlers as the server-side boundary between the frontend and Supabase.
+Use Next.js Route Handlers as the server-side boundary between the frontend
+and Supabase.
+
+**Authentication (Better Auth):**
+- Server instance in `lib/auth.ts` (server-only), client in
+  `lib/auth-client.ts`, catch-all route at `app/api/auth/[...all]/route.ts`.
+- Connect via `AUTH_DATABASE_URL` (Supabase connection pooler) with Kysely's
+  Postgres dialect; remember transaction-mode pooling disables prepared
+  statements — use the session pooler or disable prepared statements.
+- Social providers (Google, GitHub) are configured only when their
+  credentials exist in the environment.
+- Every user-data route verifies the session server-side before touching the
+  database.
 
 **Database access:**
-- Supabase server-side client only.
+- Supabase server-side client only for app data; the auth connection is the
+  single exception.
 - Never expose the service-role key to the browser.
 - Never access private database tables directly from client components.
 - Validate API inputs and outputs using Zod.
+- All progression writes go through the atomic `record_game_result` rpc
+  (service-role client).
 
 **API requirements:**
 
@@ -167,25 +262,40 @@ Use Next.js Route Handlers as the server-side boundary between the frontend and 
 - Insert events through the server-side service-role client.
 - Reject unexpected event types and malformed properties.
 
+User-data routes (`/api/me`, `/api/leaderboards`, `/api/games/*`):
+- Session-guarded; Zod-validated inputs and outputs.
+- Reject locked adaptive states (`ADAPTIVE_LOCKED`), expired or unissued
+  blitz question IDs, and out-of-window submissions.
+- Guests receive honest "not saved" responses, never fabricated data.
+
 **Supabase security:**
-- No public SELECT access to puzzles.
+- No public SELECT access to puzzles or any new table.
 - No public access to analytics events.
 - Analytics insertion only through the server API.
-- Apply appropriate RLS policies.
+- Every table — including all Phase 2 tables — has RLS enabled with no
+  public policies (deny-by-default).
+- Extend and pass the RLS verification script whenever tables are added.
 
 Treat all client-provided data as untrusted.
 
-## 8. Puzzle Content & Validation
+## 8. Puzzle & Content Validation
 
-Daily puzzles must be generated offline and reviewed before publication.
+Daily puzzles keep the existing pipeline (offline generation, Zod
+validation, founder review, `approved` only). The three new banks follow the
+same discipline:
 
-Requirements:
-- Validate puzzle structure using Zod.
-- Exactly 4 groups with 4 unique words each.
-- No duplicate words after Arabic normalization.
-- No word can belong to multiple groups.
-- Only `approved` puzzles can be published.
-- Never publish unreviewed content.
+**Requirements (all banks):**
+- Validate structure using Zod.
+- Only `approved` items can be published; never publish unreviewed content.
+- Never generate production content dynamically during gameplay.
+- Sudoku: every puzzle must prove a unique solution with a backtracking
+  solver (solver count = 1) before it can be approved.
+- Logic Grid: every puzzle must pass a constraint-checker proving every clue
+  holds and the solution is unique.
+- Blitz questions: a validation script must independently recompute every
+  answer; tier labels must match the difficulty metadata.
+- Launch stock: ≥ 20 sudoku puzzles per size, ≥ 10 logic puzzles, ≥ 120
+  blitz questions (≥ 40 per tier).
 
 Arabic normalization must support:
 - Removing tashkeel.
@@ -193,16 +303,17 @@ Arabic normalization must support:
 - Normalizing ى to ي.
 - Normalizing ة to ه.
 
-Human review must verify linguistic correctness, unambiguous grouping, difficulty progression, and cultural appropriateness.
-
-Do not generate production puzzles dynamically during gameplay.
+Human review must verify linguistic correctness, unambiguous grouping,
+difficulty progression, and cultural appropriateness — for the daily puzzles
+and for every new bank item.
 
 ## 9. Arabic, RTL & UI Standards
 
-This is a strictly Arabic-only application. `<html lang="ar" dir="rtl">` in every page.
+This is a strictly Arabic-only application. `<html lang="ar" dir="rtl">` in
+every page.
 
-The binding UI rules live in `.opencode/skills/arabic-rtl/SKILL.md` (load it for any
-UI, style, or Arabic-copy change) and in `docs/PRD.md` §2, §9, §10.
+The binding UI rules live in `.opencode/skills/arabic-rtl/SKILL.md` (load it
+for any UI, style, or Arabic-copy change) and in `docs/PRD.md` §2, §9, §10.
 
 Where they disagree, the PRD wins. Never ship English UI strings or dialect.
 

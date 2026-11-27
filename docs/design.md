@@ -72,8 +72,10 @@ Icons are non-directional; no RTL mirroring needed. The Lucide icons for M6/M7:
 - 4px spacing grid (Tailwind default). Game board: `gap-2` between tiles —
   4 columns fit 360px with ~76px tiles (≥ 44px target) and 320px with ~68px.
 - Containers: page shell `max-w-3xl`; game surfaces `max-w-md`; reading
-  measure (About) `max-w-prose`. All with `px-4` gutters and safe-area
-  padding (see shell).
+  measure (About) `max-w-[32.5rem]` — the rendered width of 65ch at
+  IBM Plex Sans Arabic, fixed in rem so the font swap cannot re-measure
+  the column (a `ch` measure shifts with every font load). All with
+  `px-4` gutters and safe-area padding (see shell).
 
 ## Logical-utility convention (binding)
 
@@ -110,3 +112,24 @@ has to be maintained twice.
 - `prefers-reduced-motion` is a hard requirement: every animation has a
   non-animated fallback.
 - Confetti: win only, reduced-motion aware (M6).
+
+## Phase 2 surfaces (P1–P8)
+
+New surfaces follow the locked system — no new theme, no competing colors:
+
+- **Auth pages (/signin, /signup) and profile:** reading-page calm; indigo
+  actions; inputs rely on the shadcn input/button states with visible focus.
+- **Game cards (home):** moon-sand cards, indigo chevron, ≥ 44px full-card
+  links. The Weekend Speed Blitz card is the one accent-forward card
+  (indigo border/headline) because it is an event, not a plain game mode.
+- **Leaderboards:** neutral rows; rank distinction comes from ink weight and
+  position, never from medal colors that compete with the difficulty ramp;
+  the signed-in player's own row gets the indigo soft tint.
+- **Per-game boards (sudoku, logic grid, n-back, reverse recall, blitz):**
+  boards stay index-based; the matrix precedent (indigo attention accent for
+  the active pattern; difficulty colors never borrowed) extends to every new
+  board. Blitz uses indigo for the timer and combo meter.
+- **Achievements:** locked = dimmed ink + lock shape; unlocked = indigo soft
+  tint + check shape — shape plus luminance, never hue-only.
+- **Fixed vs editable cells (sudoku):** weight/background distinction, not
+  hue — the PRD §5.12 rule that color is never the only difference.

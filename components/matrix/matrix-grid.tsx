@@ -44,7 +44,7 @@ export function MatrixGrid(props: MatrixGridProps) {
 
     return (
       <div
-        className={cn("grid aspect-square w-full gap-2", className)}
+        className={cn("grid aspect-square gap-2", className)}
         style={gridStyle(gridSize)}
         {...rest}
       >
@@ -68,7 +68,7 @@ export function MatrixGrid(props: MatrixGridProps) {
 
   return (
     <div
-      className={cn("grid aspect-square w-full gap-2", className)}
+      className={cn("grid aspect-square gap-2", className)}
       style={gridStyle(gridSize)}
       {...rest}
     >

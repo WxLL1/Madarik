@@ -3,10 +3,11 @@ import { IBM_Plex_Sans_Arabic } from "next/font/google";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { FirstVisitTracker } from "@/components/first-visit-tracker";
 import { QueryProvider } from "@/components/query-provider";
 import { DirectionProvider } from "@/components/ui/direction";
-import { Toaster } from "@/components/ui/sonner";
 import { publicEnv } from "@/lib/env";
+import { pageOpenGraph } from "@/lib/open-graph";
 import "./globals.css";
 
 const fontSans = IBM_Plex_Sans_Arabic({
@@ -26,13 +27,15 @@ export const metadata: Metadata = {
     template: "%s | مدارك",
   },
   description: DESCRIPTION,
-  openGraph: {
-    type: "website",
-    siteName: "مدارك",
-    locale: "ar",
-    url: "/",
+  openGraph: pageOpenGraph({
     title: "مدارك",
     description: DESCRIPTION,
+    url: "/",
+  }),
+  /* X falls back to the OG title/description/image when the twitter:* tags
+   * are absent, so only the card type is pinned here. */
+  twitter: {
+    card: "summary_large_image",
   },
 };
 
@@ -52,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <QueryProvider>{children}</QueryProvider>
           </main>
           <SiteFooter />
-          <Toaster position="bottom-center" />
+          <FirstVisitTracker />
         </DirectionProvider>
       </body>
     </html>

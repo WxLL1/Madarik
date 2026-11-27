@@ -20,6 +20,10 @@ import { shuffle } from "@/lib/game/shuffle";
 import type { Puzzle } from "@/lib/game/schemas";
 import type { MadarikDailyRecord } from "@/lib/store/schema";
 import { useMadarikStore } from "@/lib/store/madarik-store";
+import {
+  trackDailyFinished,
+  trackDailyStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { cn } from "cn";
 import { DailyGroupBand } from "./daily-group-band";
 import { DailyTile } from "./daily-tile";
@@ -103,7 +107,14 @@ export function DailyBoard({ puzzle, puzzleDate, record }: DailyBoardProps) {
 
   // The persisted attempt must exist before the first submission records a
   // guess; starting is idempotent, so this is safe on every mount.
+  // daily_started fires only when the attempt is actually created (a fresh
+  // day, never a resumed session): the store outlives React's double effect
+  // invocation in development, so the same existence check that makes
+  // startDaily idempotent makes the event once-per-attempt.
   useEffect(() => {
+    if (useMadarikStore.getState().daily[puzzleDate] === undefined) {
+      trackDailyStarted(puzzleDate);
+    }
     startDaily(puzzleDate);
   }, [startDaily, puzzleDate]);
 
@@ -135,7 +146,14 @@ export function DailyBoard({ puzzle, puzzleDate, record }: DailyBoardProps) {
 
     if (next.status !== "in_progress") {
       const startedAt = startedAtRef.current;
-      finishDaily(puzzleDate, startedAt === null ? 0 : Date.now() - startedAt);
+      const timeMs = startedAt === null ? 0 : Date.now() - startedAt;
+      finishDaily(puzzleDate, timeMs);
+      trackDailyFinished({
+        puzzleDate,
+        result: next.status,
+        mistakes: next.mistakes,
+        timeMs,
+      });
     }
   };
 

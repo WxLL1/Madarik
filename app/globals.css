@@ -11,6 +11,11 @@
 /* Hallmark · dismissed F18 · shadcn/Radix data-slot styling hooks sit on sub-40px text elements, so the media-slot heuristic re-fired on the 46x20px status badge at 375px and 1440px; the one real media slot, empty-icon, is 48px. */
 /* Hallmark · waive 39b · 76px board tiles at every width, control band 44-52px targets marketing CTAs · the tiles are the game board sized by docs/design.md (~76px at 360px), not toolbar controls; PRD §10 requires 44px minimum targets and 76px satisfies it. */
 /* Hallmark · waive 59 · 101px between the game surface and the shared footer at 1440px · the gap is content-dependent on a single-surface app screen; padding to 120px would spend vertical rhythm on phones where the board must stay compact. */
+/* Hallmark · dismissed 26a · /about's only interactive element is the shared shadcn Button (asChild Link): the :focus-visible ring lives in components/ui/button.tsx and ships in the compiled CSS (12 focus-visible ring/outline rules verified live on /about); the header and footer links carry their own outline focus classes. */
+/* Hallmark · dismissed 26b · /about has no form controls and no disabled states; the shared Button's active/disabled styling covers the CTA (guard: not a form control). */
+/* Hallmark · dismissed 26a,26b · daily-board.tsx has no styling of its own: its three controls are the shared shadcn Button (إرسال/إلغاء التحديد/خلط), whose :focus-visible ring, :active translate, and :disabled states ship from components/ui/button.tsx — verified live on /daily: every control carries focus-visible classes, 17 compiled :focus-visible rules (9 ring) present, active/disabled styling confirmed. */
+/* Hallmark · dismissed 34 · app/layout.tsx does not carry overflow-x itself; the Floor's clip lives once at the global layer (app/globals.css @layer base: html, body { overflow-x: clip }), which is the correct single home for it. */
+/* Hallmark · dismissed 44c,59,77,78 · /about is an in-app reading page carrying the PRD §2/§5.4/§5.5 disclosures in the reading measure docs/design.md reserves for it, not a landing page: prose rhythm (gap-8, 20px section heads under the 36px h1) follows the locked type roles, and padding the route to six sections or 52px heads would be invented filler (Hallmark flow, App screens). */
 
 @import "tailwindcss";
 @import "tw-animate-css";

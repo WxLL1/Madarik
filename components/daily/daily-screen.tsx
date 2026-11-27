@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DifficultyLegend } from "@/components/difficulty-legend";
 import { DailyFetchError } from "@/lib/daily/fetch-daily";
 import { resolveDailyPageState, type DailyFetchStatus } from "@/lib/daily/page-state";
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
 import { DailyResultState } from "./daily-result-state";
@@ -13,24 +17,33 @@ import { DailyErrorState } from "./daily-error-state";
 import { DailyLoadingState } from "./daily-loading-state";
 import { DailyPlayableState } from "./daily-playable-state";
 import { DailyRolloverPrompt } from "./daily-rollover-prompt";
+import { DailySurface } from "./daily-surface";
 
-/* No real subscription: the Riyadh date is stable for the whole session, so
- * the client snapshot never changes after hydration and nothing re-fires. */
-const subscribeToClock = () => () => undefined;
-const readRiyadhToday = () => getRiyadhToday(new Date());
-const readNoDate = () => null;
+/**
+ * The static header shared by the loading and playable states. It must render
+ * as one persistent subtree (same component type, same position) so the
+ * loading→playable swap reconciles it in place instead of remounting it: a
+ * remounted LCP element becomes a new candidate and can supersede the early
+ * paint with a post-hydration one (M10.3: /daily LCP 3032ms → ~1s).
+ */
+function DailyHeader({ rightSlot }: { readonly rightSlot: ReactNode }) {
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
+        {rightSlot}
+      </div>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
+      </p>
+      <DifficultyLegend />
+    </>
+  );
+}
 
 export function DailyScreen() {
-  /* Reading the clock in render would bake a stale day into the prerendered
-   * HTML (Next blocks unstable values in prerender), so the Riyadh date is a
-   * client-only snapshot: the server renders without one, the client reads
-   * it after hydration. The session's day stays fixed; the rollover watcher
-   * below prompts the player when the next Riyadh midnight has passed. */
-  const puzzleDate = useSyncExternalStore(
-    subscribeToClock,
-    readRiyadhToday,
-    readNoDate,
-  );
+  /* The Riyadh date is a client-only snapshot; see useRiyadhToday. */
+  const puzzleDate = useRiyadhToday();
   const hydrationReady = useMadarikHydration();
   const dailyRecord = useMadarikStore((state) =>
     puzzleDate !== null && hydrationReady ? state.daily[puzzleDate] : undefined,
@@ -95,7 +108,12 @@ export function DailyScreen() {
 
   let screen: ReactNode;
   if (pageState.kind === "loading") {
-    screen = <DailyLoadingState />;
+    screen = (
+      <DailySurface aria-busy="true" aria-label="لغز اليوم">
+        <DailyHeader rightSlot={<Skeleton className="h-5 w-14 rounded-4xl" />} />
+        <DailyLoadingState />
+      </DailySurface>
+    );
   } else if (pageState.kind === "empty") {
     screen = (
       <DailyEmptyState
@@ -121,11 +139,20 @@ export function DailyScreen() {
     );
   } else {
     screen = (
-      <DailyPlayableState
-        puzzleDate={pageState.puzzleDate}
-        payload={pageState.payload}
-        record={pageState.record}
-      />
+      <DailySurface aria-label="لغز اليوم">
+        <DailyHeader
+          rightSlot={
+            <Badge variant="secondary" className="tabular-nums">
+              رقم <bdi>{pageState.payload.number}</bdi>
+            </Badge>
+          }
+        />
+        <DailyPlayableState
+          puzzleDate={pageState.puzzleDate}
+          payload={pageState.payload}
+          record={pageState.record}
+        />
+      </DailySurface>
     );
   }
 

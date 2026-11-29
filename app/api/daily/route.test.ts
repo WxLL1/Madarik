@@ -6,6 +6,7 @@ import { dailyErrorResponseSchema } from "@/lib/api/daily";
 import type { ServerEnv } from "@/lib/env.server";
 import { dailyPayloadSchema } from "@/lib/game/schemas";
 import { createTestPuzzle } from "@/lib/game/test-fixtures";
+import { VALID_SERVER_ENV } from "@/lib/testing/server-env";
 import type { Database } from "@/lib/supabase/database.types";
 
 const mocks = vi.hoisted(() => ({
@@ -28,12 +29,7 @@ vi.mock("@/lib/supabase.server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
 
-const environment: ServerEnv = {
-  SUPABASE_URL: "https://db.madarik.supabase.co",
-  SUPABASE_ANON_KEY: "a".repeat(24),
-  SUPABASE_SERVICE_ROLE_KEY: "b".repeat(24),
-  MADARIK_LAUNCH_DATE: "2026-01-01",
-};
+const environment: ServerEnv = { ...VALID_SERVER_ENV };
 
 type DailyRow = {
   payload: unknown;

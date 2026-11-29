@@ -1,61 +1,48 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleCheckIcon, CircleXIcon, Share2Icon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  CircleXIcon,
+  RefreshCwIcon,
+  Share2Icon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { StreakSummary } from "@/components/streak-summary";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StreakGuestPrompt, StreakSummary } from "@/components/streak-summary";
 import { trackShareClicked } from "@/lib/analytics/track-analytics-event";
 import { publicEnv } from "@/lib/env";
 import { formatCountdown } from "@/lib/daily/countdown";
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
 import { getNextRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
-
-/**
- * The four difficulty ramp tokens, converted to sRGB through the rendering
- * engine itself: canvas-confetti's color parser understands hex/rgb/hsl but
- * not oklch, so each token is painted onto a 1×1 canvas and read back as the
- * resolved rgb() value. Token-driven (no literals) and dark-mode aware.
- */
-const RAMP_VARIABLES = ["--d1", "--d2", "--d3", "--d4"] as const;
-
-function readRampColors(): string[] {
-  const styles = getComputedStyle(document.documentElement);
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    return [];
-  }
-
-  return RAMP_VARIABLES.flatMap((name) => {
-    const value = styles.getPropertyValue(name).trim();
-    if (value.length === 0) {
-      return [];
-    }
-
-    context.clearRect(0, 0, 1, 1);
-    context.fillStyle = value;
-    context.fillRect(0, 0, 1, 1);
-    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-    return alpha === 0 ? [] : [`rgb(${red} ${green} ${blue})`];
-  });
-}
+import {
+  getGamePostMessage,
+  isRetryableGamePostErrorCode,
+  type GamePostErrorCode,
+} from "@/lib/api/game-post";
+import { useMe } from "@/lib/hooks/use-me";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
 import type { DailyPayload } from "@/lib/game/schemas";
 import type { MadarikDailyRecord } from "@/lib/store/schema";
-import { useMadarikStore } from "@/lib/store/madarik-store";
 import { DailySurface } from "./daily-surface";
 
 interface DailyResultStateProps {
   readonly puzzleDate: CivilDate;
   readonly record: MadarikDailyRecord;
   readonly payload: DailyPayload | null;
+  /** The session decides where the streak is read from: the server for a
+   *  signed-in user, the pinned sign-in prompt for a guest (PRD §5.6). */
+  readonly signedIn: boolean;
+  /** The failed finish post, when the day's result could not be recorded. */
+  readonly finishFailure?: { readonly code: GamePostErrorCode };
+  readonly onRetryFinish?: () => void;
 }
 
 function isShareAbort(error: unknown): boolean {
@@ -76,8 +63,11 @@ export function DailyResultState({
   puzzleDate,
   record,
   payload,
+  signedIn,
+  finishFailure,
+  onRetryFinish,
 }: DailyResultStateProps) {
-  const streak = useMadarikStore((state) => state.streak);
+  const me = useMe();
   const won = record.status === "won";
   const [nextPuzzleInMs, setNextPuzzleInMs] = useState(() => {
     const now = new Date();
@@ -183,7 +173,40 @@ export function DailyResultState({
         والأخطاء: <bdi className="tabular-nums">{record.mistakes}</bdi> من{" "}
         <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
       </p>
-      <StreakSummary streak={streak} />
+      {signedIn ? (
+        me.data === undefined ? (
+          <Skeleton className="h-5 w-52" />
+        ) : (
+          <StreakSummary
+            streak={{
+              current: me.data.streak.current,
+              best: me.data.streak.best,
+              lastDate: me.data.streak.lastDay,
+            }}
+          />
+        )
+      ) : (
+        <StreakGuestPrompt />
+      )}
+      {finishFailure !== undefined && (
+        <>
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
+          </Alert>
+          {onRetryFinish !== undefined &&
+            isRetryableGamePostErrorCode(finishFailure.code) && (
+              <Button
+                size="lg"
+                className="h-11 min-w-32 self-start"
+                onClick={onRetryFinish}
+              >
+                <RefreshCwIcon data-icon="inline-start" />
+                أعد الحفظ
+              </Button>
+            )}
+        </>
+      )}
       {payload !== null && (
         <div className="flex flex-col gap-2" aria-label="الحل الكامل">
           {payload.payload.groups.map((group) => (
@@ -213,4 +236,36 @@ export function DailyResultState({
       </p>
     </DailySurface>
   );
+}
+
+/**
+ * The four difficulty ramp tokens, converted to sRGB through the rendering
+ * engine itself: canvas-confetti's color parser understands hex/rgb/hsl but
+ * not oklch, so each token is painted onto a 1×1 canvas and read back as the
+ * resolved rgb() value. Token-driven (no literals) and dark-mode aware.
+ */
+const RAMP_VARIABLES = ["--d1", "--d2", "--d3", "--d4"] as const;
+
+function readRampColors(): string[] {
+  const styles = getComputedStyle(document.documentElement);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d");
+  if (context === null) {
+    return [];
+  }
+
+  return RAMP_VARIABLES.flatMap((name) => {
+    const value = styles.getPropertyValue(name).trim();
+    if (value.length === 0) {
+      return [];
+    }
+
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    return alpha === 0 ? [] : [`rgb(${red} ${green} ${blue})`];
+  });
 }

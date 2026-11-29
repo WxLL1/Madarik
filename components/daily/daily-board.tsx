@@ -18,12 +18,15 @@ import {
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
 import type { Puzzle } from "@/lib/game/schemas";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
-import { useMadarikStore } from "@/lib/store/madarik-store";
 import {
   trackDailyFinished,
   trackDailyStarted,
 } from "@/lib/analytics/track-analytics-event";
+import {
+  emptyDailyRecord,
+  useDailyAttemptStore,
+} from "@/lib/daily/daily-attempt-store";
+import type { MadarikDailyRecord } from "@/lib/store/schema";
 import { cn } from "cn";
 import { DailyGroupBand } from "./daily-group-band";
 import { DailyTile } from "./daily-tile";
@@ -75,20 +78,25 @@ function MistakeCounter({ mistakes }: { readonly mistakes: number }) {
 interface DailyBoardProps {
   readonly puzzle: Puzzle;
   readonly puzzleDate: CivilDate;
+  /** The restored attempt (server draft or session memory), or null for a
+   *  fresh day. The engine rebuilds the board from it once, on mount. */
   readonly record: MadarikDailyRecord | null;
+  /** Reports every resolved submission to the session layer, which records it
+   *  in memory and — for a signed-in user — syncs the draft or the finish. */
+  readonly onSubmit: (attempt: DailyGameState, timeMs: number) => void;
 }
 
 /**
  * The interactive daily board. All rules live in the pure engine
- * (lib/game/daily-connections): the board only renders engine state and feeds
- * every submission back into the persisted attempt. An in-progress record
- * restores the solved groups and mistakes through the engine's idempotent
- * start contract; the current selection and tile order are not part of the
- * record schema, so a restored board starts with an empty selection and a
- * fresh shuffle. The layout animation derives positions from the grid itself,
- * so it is direction-safe in RTL, and it is skipped for reduced-motion users.
+ * (lib/game/daily-connections): the board only renders engine state and hands
+ * every submission to the session layer. An in-progress record restores the
+ * solved groups and mistakes through the engine's idempotent start contract;
+ * the current selection and tile order are not part of the record schema, so
+ * a restored board starts with an empty selection and a fresh shuffle. The
+ * layout animation derives positions from the grid itself, so it is
+ * direction-safe in RTL, and it is skipped for reduced-motion users.
  */
-export function DailyBoard({ puzzle, puzzleDate, record }: DailyBoardProps) {
+export function DailyBoard({ puzzle, puzzleDate, record, onSubmit }: DailyBoardProps) {
   const [gameState, setGameState] = useState(() =>
     withShuffledOrder(
       startDailyAttempt(
@@ -101,25 +109,32 @@ export function DailyBoard({ puzzle, puzzleDate, record }: DailyBoardProps) {
     ),
   );
   const reducedMotion = useReducedMotion();
-  const startDaily = useMadarikStore((state) => state.actions.startDaily);
-  const recordDailyGuess = useMadarikStore((state) => state.actions.recordDailyGuess);
-  const finishDaily = useMadarikStore((state) => state.actions.finishDaily);
 
-  // The persisted attempt must exist before the first submission records a
-  // guess; starting is idempotent, so this is safe on every mount.
+  // The session attempt must exist before the first submission records a
+  // guess; seeding is idempotent, so this is safe on every mount.
   // daily_started fires only when the attempt is actually created (a fresh
-  // day, never a resumed session): the store outlives React's double effect
-  // invocation in development, so the same existence check that makes
-  // startDaily idempotent makes the event once-per-attempt.
+  // day, never a resumed session): the module-level store outlives React's
+  // double effect invocation in development, so the same existence check that
+  // makes seeding idempotent makes the event once-per-attempt.
   useEffect(() => {
-    if (useMadarikStore.getState().daily[puzzleDate] === undefined) {
-      trackDailyStarted(puzzleDate);
-    }
-    startDaily(puzzleDate);
-  }, [startDaily, puzzleDate]);
+    const current = useDailyAttemptStore.getState();
+    const existing = current.puzzleDate === puzzleDate ? current.record : null;
 
-  // Elapsed play time runs from the first interaction (M2 schema keeps only
-  // the final timeMs); the result screen receives it through finishDaily.
+    if (existing === null) {
+      if (record === null) {
+        trackDailyStarted(puzzleDate);
+      }
+      useDailyAttemptStore
+        .getState()
+        .actions.seedDailyAttempt(puzzleDate, record ?? emptyDailyRecord());
+    }
+    // The seed is the attempt's restored state, read exactly once on mount;
+    // later prop changes must never rewrite a session already in progress.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puzzleDate]);
+
+  // Elapsed play time runs from the first interaction; the session layer
+  // receives it through onSubmit on the terminal guess.
   const startedAtRef = useRef<number | null>(null);
 
   const handleToggle = (word: string) => {
@@ -142,12 +157,14 @@ export function DailyBoard({ puzzle, puzzleDate, record }: DailyBoardProps) {
 
     const next = submitDailyGuess(gameState);
     setGameState(next);
-    recordDailyGuess(next);
+
+    const startedAt = startedAtRef.current;
+    const timeMs =
+      next.status !== "in_progress" && startedAt !== null ? Date.now() - startedAt : 0;
+
+    onSubmit(next, timeMs);
 
     if (next.status !== "in_progress") {
-      const startedAt = startedAtRef.current;
-      const timeMs = startedAt === null ? 0 : Date.now() - startedAt;
-      finishDaily(puzzleDate, timeMs);
       trackDailyFinished({
         puzzleDate,
         result: next.status,

@@ -233,3 +233,77 @@ export function submitDailyGuess(state: DailyGameState): DailyGameState {
     oneAway: isOneAway(state.puzzle, state.selectedWords),
   };
 }
+
+/**
+ * True when one guess row is four tiles of a single difficulty — every such
+ * row is exactly one group's four words, so it is always a correct submission
+ * (PRD §5.1: each difficulty belongs to one hidden group of four).
+ */
+export function isUniformDailyRow(row: readonly Difficulty[]): boolean {
+  const first = row[0];
+  return (
+    row.length === DAILY_SELECTION_SIZE &&
+    first !== undefined &&
+    row.every((value) => value === first)
+  );
+}
+
+/** The finished-record facts the finish route receives (PRD §5.1). */
+export interface DailyFinishFacts {
+  readonly outcome: "win" | "loss";
+  readonly mistakes: number;
+  readonly guesses: readonly (readonly Difficulty[])[];
+}
+
+/**
+ * The internal-consistency contract of a finished daily record: every uniform
+ * row is a correct group, every non-uniform row is a mistake, each group is
+ * solved at most once, a win solves all four groups before the fourth mistake,
+ * and a loss spends all four mistakes without having solved the fourth group.
+ * The route contract refines its payload with this so a malformed record can
+ * never reach the database — restore and share both rebuild from these rows.
+ */
+export function isValidDailyFinishFacts(facts: DailyFinishFacts): boolean {
+  const uniformRows = facts.guesses.filter(isUniformDailyRow);
+  const uniformDifficulties = new Set(uniformRows.map((row) => row[0]!));
+  const mistakes = facts.guesses.length - uniformRows.length;
+
+  return (
+    facts.mistakes >= 0 &&
+    facts.mistakes <= MAX_DAILY_MISTAKES &&
+    mistakes === facts.mistakes &&
+    uniformRows.length <= MAX_DAILY_MISTAKES &&
+    uniformDifficulties.size === uniformRows.length &&
+    (facts.outcome === "win"
+      ? uniformRows.length === MAX_DAILY_MISTAKES && facts.mistakes < MAX_DAILY_MISTAKES
+      : facts.mistakes === MAX_DAILY_MISTAKES &&
+        uniformRows.length < MAX_DAILY_MISTAKES)
+  );
+}
+
+/** The in-progress draft facts the draft route receives. */
+export interface DailyDraftFacts {
+  readonly mistakes: number;
+  readonly guesses: readonly (readonly Difficulty[])[];
+}
+
+/**
+ * The draft contract: terminal guesses are never drafted — they go straight
+ * to the finish route — so a draft carries at most three solved groups and
+ * three mistakes, and stays internally consistent the same way. A draft can
+ * therefore never hold a game-over state that restore would have to unwind.
+ */
+export function isValidDailyDraftFacts(facts: DailyDraftFacts): boolean {
+  const uniformRows = facts.guesses.filter(isUniformDailyRow);
+  const uniformDifficulties = new Set(uniformRows.map((row) => row[0]!));
+  const mistakes = facts.guesses.length - uniformRows.length;
+  const maxProgress = MAX_DAILY_MISTAKES - 1;
+
+  return (
+    facts.mistakes >= 0 &&
+    facts.mistakes <= maxProgress &&
+    mistakes === facts.mistakes &&
+    uniformRows.length <= maxProgress &&
+    uniformDifficulties.size === uniformRows.length
+  );
+}

@@ -4,6 +4,9 @@ import {
   canSubmitDailyGuess,
   DAILY_SELECTION_SIZE,
   deselectAll,
+  isUniformDailyRow,
+  isValidDailyDraftFacts,
+  isValidDailyFinishFacts,
   MAX_DAILY_MISTAKES,
   restoreDailyAttempt,
   startDailyAttempt,
@@ -572,5 +575,167 @@ describe("restoreDailyAttempt", () => {
 
     expect(restored.revealedGroups).toHaveLength(4);
     expect(restored.remainingWords).toHaveLength(0);
+  });
+});
+
+describe("daily record consistency", () => {
+  const WIN_GUESSES = [
+    [1, 1, 1, 1],
+    [2, 2, 2, 2],
+    [3, 3, 3, 3],
+    [4, 4, 4, 4],
+  ] as const;
+
+  it("treats a uniform row as a correct group submission", () => {
+    expect(isUniformDailyRow([1, 1, 1, 1])).toBe(true);
+    expect(isUniformDailyRow([1, 1, 1, 2])).toBe(false);
+    expect(isUniformDailyRow([2, 2, 2])).toBe(false);
+    expect(isUniformDailyRow([])).toBe(false);
+  });
+
+  it("accepts the engine's own won record", () => {
+    const won = winGame(createGame());
+
+    expect(won.status).toBe("won");
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: won.mistakes,
+        guesses: won.guesses,
+      }),
+    ).toBe(true);
+  });
+
+  it("accepts the engine's own lost record", () => {
+    const lost = loseGame(createGame());
+
+    expect(lost.status).toBe("lost");
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "loss",
+        mistakes: lost.mistakes,
+        guesses: lost.guesses,
+      }),
+    ).toBe(true);
+  });
+
+  it("requires every non-uniform row to be a counted mistake", () => {
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: 0,
+        guesses: [...WIN_GUESSES, [1, 1, 1, 2]],
+      }),
+    ).toBe(false);
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: 1,
+        guesses: [...WIN_GUESSES, [1, 1, 1, 2]],
+      }),
+    ).toBe(true);
+  });
+
+  it("requires a win to solve all four groups before the fourth mistake", () => {
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: 0,
+        guesses: WIN_GUESSES.slice(0, 3).map((row) => [...row]),
+      }),
+    ).toBe(false);
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: 4,
+        guesses: [...WIN_GUESSES, [1, 2, 3, 4]],
+      }),
+    ).toBe(false);
+  });
+
+  it("requires a loss to spend all four mistakes without the fourth solve", () => {
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "loss",
+        mistakes: 4,
+        guesses: [
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "loss",
+        mistakes: 3,
+        guesses: [
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "loss",
+        mistakes: 4,
+        guesses: WIN_GUESSES.map((row) => [...row]),
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects the same group solved twice", () => {
+    expect(
+      isValidDailyFinishFacts({
+        outcome: "win",
+        mistakes: 0,
+        guesses: [
+          [1, 1, 1, 1],
+          [1, 1, 1, 1],
+          [2, 2, 2, 2],
+          [3, 3, 3, 3],
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  it("accepts engine-produced in-progress facts as a draft", () => {
+    const midGame = submitWords(createGame(), ["شمس", "قمر", "نجم", "بحر"]);
+
+    expect(midGame.status).toBe("in_progress");
+    expect(
+      isValidDailyDraftFacts({
+        mistakes: midGame.mistakes,
+        guesses: midGame.guesses,
+      }),
+    ).toBe(true);
+  });
+
+  it("accepts an empty draft for a freshly started attempt", () => {
+    expect(isValidDailyDraftFacts({ mistakes: 0, guesses: [] })).toBe(true);
+  });
+
+  it("never accepts a draft that already holds a game-over state", () => {
+    // Four mistakes is the loss boundary — terminal guesses go to finish.
+    expect(
+      isValidDailyDraftFacts({
+        mistakes: 4,
+        guesses: [
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+          [1, 1, 1, 2],
+        ],
+      }),
+    ).toBe(false);
+    // Four uniform rows is a solved board — terminal for the same reason.
+    expect(
+      isValidDailyDraftFacts({
+        mistakes: 0,
+        guesses: WIN_GUESSES.map((row) => [...row]),
+      }),
+    ).toBe(false);
   });
 });

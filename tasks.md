@@ -127,15 +127,44 @@ lib/, supabase/, scripts/. — **Met (2026-11-26).**
 
 ## P1 — Authentication foundation (Better Auth)
 
-- [ ] P1.1 Dependencies: better-auth, kysely, pg (+@types/pg); extend
+- [x] P1.1 Dependencies: better-auth, kysely, pg (+@types/pg); extend
       lib/env.server.ts (AUTH_DATABASE_URL, BETTER_AUTH_SECRET,
       GOOGLE_CLIENT_ID/SECRET, GITHUB_CLIENT_ID/SECRET) + .env.example + tests.
-- [ ] P1.2 lib/auth.ts (Better Auth instance: Kysely Postgres dialect over the
+
+> P1.1 notes: better-auth 1.7.28, kysely 0.29.9, pg 8.23.1 (+@types/pg). The
+> shared server schema gains AUTH_DATABASE_URL (postgres/postgresql URLs
+> only — an https Supabase URL fails loudly) and BETTER_AUTH_SECRET (≥ 32
+> chars); the social-provider pairs are validated all-or-nothing via
+> superRefine (empty strings count as absent) and resolveSocialProviders
+> turns the validated env into the betterAuth socialProviders config.
+> .env.example needed no change (P0.4 already documented the vars). Env tests
+> cover the full parse, both half-configured pairs, protocol/secret shapes,
+> and provider resolution.
+
+- [x] P1.2 lib/auth.ts (Better Auth instance: Kysely Postgres dialect over the
       Supabase connection, email + password, social providers only when their
       keys exist, trustedOrigins from the site URL) + lib/auth-client.ts +
       app/api/auth/[...all]/route.ts.
       **Skill:** better-auth-best-practices + email-and-password-best-practices.
-- [ ] P1.3 Migrations (supabase/migrations): Better Auth tables (CLI-generate,
+
+> P1.2 notes: lib/auth.ts (server-only) builds a Kysely PostgresDialect over a
+> pg.Pool on AUTH_DATABASE_URL (session pooler per PRD §8), passes
+> secret/baseURL/trustedOrigins explicitly from the validated env
+> (NEXT_PUBLIC_SITE_URL) so a bad value fails the build with the Arabic error
+> instead of failing at request time; emailAndPassword.enabled with no email
+> verification (not in Phase 2 scope); google/github enabled only with
+> credentials. lib/auth-client.ts uses better-auth/react; the catch-all route
+> spreads toNextJsHandler — safe under cacheComponents because Better Auth's
+> handler reads request headers/cookies, which stops prerendering. Gates:
+> 557 tests, typecheck, eslint, prettier, and `next build` green
+> (/api/auth/[...all] dynamic). Live against the real pooler connection: the
+> instance boots and its schema check reports the expected P1.3 boundary —
+> the database already holds EMPTY pre-existing user/session/account/
+> verification tables in an old snake_case shape (0 rows each; likely an
+> earlier manual attempt) that the reviewed P1.3 migrations must replace.
+> Local .env.local gained the two auth vars (a generated secret; the pooler
+> URI with the password percent-encoded).
+- [x] P1.3 Migrations (supabase/migrations): Better Auth tables (CLI-generate,
       reviewed), profiles, game_progress, game_results,
       daily_challenge_completions, user_milestones, achievements,
       user_achievements, sudoku_puzzles, logic_puzzles, blitz_questions,
@@ -143,33 +172,245 @@ lib/, supabase/, scripts/. — **Met (2026-11-26).**
       (user_id, platform_day)), and RLS deny-all; extend
       scripts/verify-supabase-rls.mjs to every new table.
       **Skill:** supabase-postgres-best-practices.
-- [ ] P1.4 Server session helpers (cookie session via next/headers; requireUser
+
+> P1.3 notes: the remote project already carried four uncommitted migrations
+> (20261126140914+) from an earlier attempt, whose files were lost — its
+> Better Auth tables were snake_case (Better Auth 1.7 writes camelCase and its
+> runtime schema check rejected them) and the app tables diverged from PRD §7.
+> All divergent tables were verified empty (0 rows) before touching anything;
+> puzzles (60) and events (396) were untouched. Three reviewed migrations land
+> in supabase/migrations and are applied remotely via MCP:
+> reconcile_better_auth_tables (drop the empty stale auth tables, recreate
+> from `npx auth@latest generate` + the rateLimit table, re-add the seven
+> app-table FKs on delete cascade), align_phase2_app_tables (drop the three
+> stale progression functions — their p_xp parameter violated PRD §5.7; add
+> profiles and achievements with the §5.10 set of 11 seeded rows; game_results
+> category→mode; blitz_questions difficulty→tier + tier check; user_achievements
+> achievement→achievement_key + FK to achievements; game_progress pk
+> (user_id, game) + best_length; blitz_runs.user_id NOT NULL + weekly
+> leaderboard index; drop sudoku_puzzles.xp_reward — sudoku XP is fixed per
+> size in §5.7), and enable_rls_deny_all_phase2 (RLS + revokes on all 17
+> tables + 4 identity sequences, idempotent). The pre-existing daily partial
+> unique (user_id, platform_day) where game='daily_connections', user_email
+> unique, session_token unique, and the size/status checks were verified
+> correct and kept. question_ids stays bigint[] to match the bigint
+> blitz_questions.id (the PRD's uuid[] assumed uuid ids — recorded
+> deviation). `npx auth check schema` passes against the live database, and
+> verify:rls denies anon reads and inserts on all 19 tables. profiles.id is
+> text, not uuid, because user.id is text holding UUID values (the FK requires
+> matching types).
+
+- [x] P1.4 Server session helpers (cookie session via next/headers; requireUser
       for every data route; zod-validated outputs) + route contract tests.
       **Skill:** better-auth-security-best-practices.
-- [ ] P1.5 Auth UI: /signin + /signup (email + password, Arabic provider
+
+> P1.4 notes: lib/auth-session.ts (server-only) exposes getSession() —
+> auth.api.getSession over next/headers with a Zod-validated session shape
+> (z.coerce.date for the timestamps, Arabic error on an unexpected shape) —
+> and requireUser(), which throws UnauthorizedError for guests; P2.3's routes
+> catch it into a 401 like the /api/daily typed errors. Rate limiting is now
+> database-backed (survives serverless recycling; the deny-all rateLimit
+> table) with 5 requests/minute rules on /api/auth/sign-in/email and
+> /api/auth/sign-up/email. Contract tests cover the guest null path, the
+> validated session, ISO-string dates, the malformed-session Arabic error,
+> and both requireUser outcomes (563 tests green). Live end-to-end against
+> the real database on the production build: sign-up → 200 with user row +
+> cookie, get-session → full session, sign-out → {success:true} with the
+> session revoked server-side, sign-in → new session. Better Auth's CSRF
+> origin check verified live: a POST without an Origin header is rejected
+> (MISSING_OR_NULL_ORIGIN) and accepted with the trusted origin. The
+> verification account was deleted afterwards (cascade confirmed: users,
+> sessions, accounts all 0).
+- [x] P1.5 Auth UI: /signin + /signup (email + password, Arabic provider
       buttons when enabled), header account menu (guest: دخول / إنشاء حساب;
       user: الملف الشخصي / تسجيل الخروج), /profile shell.
       **Skill:** hallmark (new surface) + arabic-rtl.
 
+> P1.5 notes: lib/auth-forms.ts holds the pure contracts — signInSchema /
+> signUpSchema (the display name must carry an Arabic letter per PRD §5.6's
+> MSA-name rule; password ≥ 8 matches Better Auth's default
+> minPasswordLength), describeAuthError mapping the client error codes
+> (INVALID_EMAIL_OR_PASSWORD, USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL, …) and
+> the bare 429 (rate limiting sends no code) to Arabic messages, and
+> resolveSafeRedirect for the `?next=` param (rejects protocol-relative
+> URLs, backslashes, and control characters). /signin and /signup are server
+> components that bounce signed-in visitors, resolve `next`, and pass only
+> provider NAMES (never credentials, from resolveSocialProviders) to the
+> client forms. /profile redirects guests to /signin?next=/profile and shows
+> the identity block + an honest P8 empty state. The header's AccountMenu
+> (client) rides authClient.useSession() with a skeleton placeholder while
+> pending, and signs out via authClient.signOut() + router.refresh(). All
+> three routes export `instant = false` — each is wholly a session decision,
+> the migration-guide pattern for session-reading pages under Cache
+> Components (the build errors otherwise). New shadcn ui: input, label,
+> field, separator, dropdown-menu (house radix-nova style, logical
+> utilities). Live-verified against the real database through the browser on
+> the production build: sign-up → header flips to the initial-dropdown →
+> /profile (Arabic long date, Western digits via ar-u-nu-latn) → sign-out →
+> guest header; guest /profile redirect honors ?next; wrong credentials and
+> the hot rate-limit window both show their Arabic messages
+> (INVALID_EMAIL_OR_PASSWORD text, «محاولات كثيرة جدًا…» after 429s from the
+> DB-backed limiter); both auth pages bounce signed-in users to /profile.
+> Better Auth's CSRF origin check caught a real port mismatch during testing
+> (INVALID_ORIGIN) — trustedOrigins is build-baked via NEXT_PUBLIC_SITE_URL,
+> so local verification servers must rebuild with the matching override. The
+> test account and its rateLimit rows were deleted afterwards (0 users /
+> sessions / accounts). 577 tests green; typecheck, lint, prettier, and
+> next build clean.
+
 **Exit:** live sign-up/sign-in/sign-out against the real database; providers
 activate with keys; guests use the app anonymously; verify:rls passes for every
-new table; auth UI is Arabic/RTL clean.
+new table; auth UI is Arabic/RTL clean. ✅ (2026-11-27: sign-up/sign-in/
+sign-out verified live through the browser UI; no provider keys configured, so
+the social buttons are absent — they render from the env pairs alone;
+verify:rls passed in P1.3; the physical-utility grep and the copy audit are
+silent.)
 
 ## P2 — Progression systems & user data layer (server)
 
-- [ ] P2.1 Pure progression logic in lib/progression: XP table + 1,000/day cap,
+- [x] P2.1 Pure progression logic in lib/progression: XP table + 1,000/day cap,
       rank ladder, streak recompute from result days, daily-challenge rotation
       resolver (Riyadh weekday), adaptive rules (Sudoku unlocks, N-Back
       promotion, Reverse-recall length), Blitz score/combo/tier rules + vitest.
-- [ ] P2.2 Atomic SQL function `record_game_result`: validate + insert the
+
+> P2.1 notes: seven pure modules in lib/progression — xp (per-event §5.7 table
+> + applyDailyXpCap), ranks (the pinned 10-rank ladder, byte-exact Arabic
+> names), streak (recomputeStreakFromDays + milestone resolver),
+> daily-challenges (weekday rotation + qualification rules), adaptive (sudoku
+> unlocks, N-Back promotion, reverse-recall length/display window),
+> speed-blitz (points/combo/tier + week_start + run constants), achievements
+> (§5.10 evaluation matching the 11 seeded keys) — plus a no-react/next purity
+> guard mirroring lib/game's. lib/game/riyadh-date.ts gains getWeekday
+> (a civil date's weekday is timezone-independent; feeds §5.9 and §5.11).
+> Founder decision (2026-11-27): blitz tier ladder is combo 0–2 → tier 1,
+> 3–5 → tier 2, 6+ → tier 3; a miss resets the combo to 0, landing the tier
+> back at 1 (PRD §5.16 pins only the direction — same precedent as the matrix
+> grid thresholds). Cap semantics: an over-cap event is partially awarded,
+> never rejected or deferred — "results always record what was actually
+> awarded" (§5.7). Streak: recomputed from distinct result days ending today
+> or yesterday, best = longest run over full history, future days rejected;
+> milestones resolve once each against the granted set. GAME_KEYS locked here
+> (daily_connections pinned by the P1.3 partial-unique index; matrix, sudoku,
+> logic_grid, n_back, reverse_recall, speed_blitz) — P2.2's SQL and P2.3's
+> routes must reuse the union. Interpretations: N-Back XP =
+> min(150, 5×correct) + 25 (max 175); reverse-recall XP counts distinct levels
+> completed (= best length − 2 from the start length 3); a 9×9 solve satisfies
+> sudoku_6x6 too (the unlock chain is server-enforced). 811 tests green (was
+> 577); typecheck, eslint, prettier, and next build clean; no app/component
+> changes.
+- [x] P2.2 Atomic SQL function `record_game_result`: validate + insert the
       result, award XP within the daily cap, update game_progress
       bests/unlocks, recompute the streak, grant streak milestones, detect and
       credit the daily challenge (unique per user per day), unlock
       achievements — one service-role rpc call.
-- [ ] P2.3 Routes: GET /api/me, GET /api/leaderboards, POST /api/games/[game]
+
+> P2.2 notes: migration 20261127000003 creates record_game_result
+> (security definer, search_path = '', EXECUTE revoked from public/anon/
+> authenticated and granted to service_role only), plus the Speed Blitz pair —
+> record_blitz_answer (run open + owned, question issued, not already answered
+> via the new blitz_runs.answered_ids bigint[], 90 s + 5 s close grace,
+> tier == f(live combo) enforced at scoring time per the founder-approved
+> 3/6 bucket model) — and close_blitz_run, which funnels through
+-- record_game_result so every game shares one progression path. The function
+-- mirrors lib/progression (P2.1): per-game payload validation with stable
+-- error codes (INVALID_RESULT, INVALID_PAYLOAD, ADAPTIVE_LOCKED,
+-- DAILY_RESULT_EXISTS, RUN_NOT_FOUND, RUN_NOT_OPEN, WINDOW_CLOSED,
+-- QUESTION_NOT_ISSUED, ALREADY_ANSWERED, TIER_MISMATCH), base XP per §5.7
+-- (logic XP looked up from logic_puzzles.xp_reward — XP never arrives as a
+-- parameter; score derived per game, p_score honored only for speed_blitz),
+-- the 1,000/day cap with partial awards (user_stats locked FOR UPDATE,
+-- xp_today reset on a new xp_day), game_progress upserts (plays/solves/
+-- bests; unlocked recomputed from game_results — sudoku sizes after 3 solves,
+-- n-back level after 3 ≥ 80% sessions at the current level), the streak
+-- recompute (gaps-and-islands over distinct platform_day ≤ today), the daily
+-- challenge by EXTRACT(dow) (0 = Sunday, the §5.9 rotation; credit only on
+-- the row actually inserted; +50 capped), milestones 3/7/14/30 once each
+-- (user_milestones keyed by the day number as text, XP capped), and the 11
+-- achievements evaluated against the post-update state. platform_day must
+-- equal the DB's own Asia/Riyadh day — the client never supplies the day.
+-- Discovery: P1.3's align migration dropped the stale 10-arg
+-- record_game_result with a wrong argument order, so the drop was a silent
+-- no-op and the old p_xp function survived; migration 20261127000004 drops it
+-- by its real signature. Applied through the auth session-pooler connection
+-- with the history row recorded in supabase_migrations (byte-identical to the
+-- file; the first MCP apply attempt failed on a missing declare variable and
+-- left no trace). Live verification against the real project with a throwaway
+-- user, then cascade-deleted (0 rows remain): daily win XP 80 + duplicate
+-- rejected, matrix 10×level + matrix_level_5, 3-day streak recompute +
+-- milestone 3 + streak_3, n-back ADAPTIVE_LOCKED before promotion then 3×
+-- ≥ 80% sessions → level 3 + 125/135 XP + nback_3back_80, blitz tier
+-- mismatch/answered/unissued/window rejections + close path + RUN_NOT_OPEN,
+-- Friday challenge credited once (+50) with blitz_combo_10 at max combo 12,
+-- month-boundary streak island 10-31 → 11-27 = 28 days granting milestones
+-- 7 and 14 (3 not re-granted, 30 unreached), the cap boundary (970 + 40 base
+-- → 30 awarded, then 0), sudoku unlocks ('6' after three '4' solves, '9'
+-- rejected with ADAPTIVE_LOCKED), and the four invalid-input rejections.
+-- verify:rls extended: the anon key cannot execute any of the three functions
+-- (PGRST202/404). 811 tests, typecheck, eslint, prettier, next build green.
+- [x] P2.3 Routes: GET /api/me, GET /api/leaderboards, POST /api/games/[game]
       endpoints (zod-validated, session-guarded, all writes through rpc).
-- [ ] P2.4 Client data hooks (session, me, leaderboards) on TanStack Query;
+
+> P2.3 notes: 13 route handlers under app/api (me, leaderboards,
+> games/{daily,matrix,n-back,reverse-recall}/finish, games/sudoku/{next,submit},
+> games/logic/{next,submit}, games/speed-blitz/{start,answer,finish}), all
+> Next.js 16 handlers (Web Request/Response, `connection()`, params-as-Promise
+> where needed). Shared plumbing in lib/api/game-service.ts: withGameRoute
+> (typed Arabic 500 on unexpected failures), gameSession (requireUser →
+> UnauthorizedError → 401), parseGameBody/parseGameQuery (Zod gates),
+> recordGameResult (the one rpc, platform day from the server clock). Errors in
+> lib/api/game-errors.ts mirror the P2.2 SQL prefixes into the
+> {error:{code,message,details?}} body with no-store; payload contracts in
+> lib/api/game-payloads.ts. GET /api/me composes lib/progression (ranks,
+> daily-challenges) over six parallel service-role reads and answers guests
+> honestly with 401. GET /api/leaderboards is public by design; the
+> get_leaderboard SQL function (migration 20261127000005, security definer,
+> service-role-only EXECUTE, verified denied for anon) computes one row per
+> user with ties to the earliest time the best value was achieved; boards
+> expose display names only, never user ids. Sudoku/logic submit accept by
+> canonical-JSON equality with the stored unique solution (lib/api/
+> canonical-json.ts) before the rpc; next routes serve approved unsolved
+> puzzles without solutions, repeat-flagging once the pool is exhausted.
+> Blitz start issues per-tier buckets without answers under a 6/min limiter,
+> enforces the 12-runs/day cap against blitz_runs, and refuses incomplete
+> banks; answer rate-limits 120/min and reconciles the client against the
+> record_blitz_answer ack; finish closes via close_blitz_run. Reverse-recall
+> contract: levels_completed ∈ 0..6 and best_length = levels_completed + 3
+> (the length reached; zero-success sessions must remain recordable).
+> Contract tests (mocked supabase/auth on the daily-route pattern) cover 401
+> guests, payload gates, rpc-arg shapes, every error-code mapping, board
+> publicness, and solution-equality acceptance; lib/testing/supabase-mock.ts
+> is the reusable chainable PostgREST double. 931 tests (was 811), typecheck,
+> eslint, prettier, next build green; verify:rls extended with
+> get_leaderboard. Live end-to-end on a throwaway account: guest 401s, all
+> 13 routes, tier ladder, daily idempotency, 6×6 lock, XP 0→507 → rank 2,
+> streak, achievement unlocks, sudoku/logic/blitz boards — then cascade
+> cleanup back to zero rows.
+- [x] P2.4 Client data hooks (session, me, leaderboards) on TanStack Query;
       hydration-safe; guest fallbacks. **Skill:** tanstack-query-best-practices.
+
+> P2.4 notes: client data layer in lib/hooks on the fetch-daily pattern —
+> fetch-me.ts and fetch-leaderboard.ts are typed fetchers (Zod-validated
+> responses via the shared lib/api contracts, MeFetchError /
+> LeaderboardFetchError with per-code Arabic copy and retryability: UNAUTHORIZED
+> and INVALID_PAYLOAD are stable facts, network/INTERNAL retry twice). Hooks:
+> use-madarik-session.ts (thin authClient.useSession wrapper → { user,
+> isPending }, hydration-safe), use-me.ts (["me", userId], enabled only once the
+> session resolves — guests never issue the request and nothing fabricated is
+> cached; 401 surfaces as a typed error), use-leaderboard.ts
+> (["leaderboards", game, category, riyadhToday] — the Riyadh day in the key so
+> the blitz board refetches at the Sunday weekly rollover; disabled until the
+> client knows its Riyadh date). QueryProvider gains defaults (retry: false —
+> fetchers own per-code policies; refetchOnWindowFocus: false — freshness is
+> navigation/invalidation-driven) and now wraps the whole layout tree so the
+> header's account menu can use useQueryClient at sign-out. Sign-in, sign-up,
+> and sign-out all removeQueries(["me"]) first, so no account's numbers can
+> survive into another account's session or a guest's; social sign-in goes
+> through a full provider redirect and needs no cleanup. The query cache stays
+> in memory only — no localStorage persister (PRD storage rule). 17 new
+> fetcher contract tests on the fetch-daily pattern; hooks stay thin (no DOM
+> test env). 948 tests (was 931), typecheck, eslint, prettier, next build
+> green; live smoke check: home page header renders guest buttons after the
+> session resolves, zero console errors.
 
 **Exit:** XP/rank/streak/challenge/achievement transitions unit-tested incl.
 same-day idempotency, cap boundaries, and month/year rollovers; routes
@@ -177,13 +418,110 @@ contract-tested; one real account verified end-to-end live.
 
 ## P3 — Daily puzzle migration & localStorage reduction
 
-- [ ] P3.1 Daily result/streak/already-played served by the database for
+- [x] P3.1 Daily result/streak/already-played served by the database for
       signed-in users; guests play with in-memory state only; one attempt per
       day enforced server-side; in-progress draft synced server-side so
       restore survives a reload without localStorage.
-- [ ] P3.2 One-time import: at first sign-in, when the server has no progress
+
+> P3.1 notes: migration 20261129000000 adds daily_drafts (pk user_id, FK user
+> on delete cascade; platform_day + draft jsonb; RLS deny-all + revokes) —
+> one row per user, so a stale day's draft is discarded on read and the next
+> day's upsert replaces it. New routes, all on the P2.3 house pattern:
+> GET /api/games/daily/state (connection(), service-role reads of today's
+> game_results row + the draft row, stale-day drafts discarded, a payload the
+> contract cannot read is a typed 500 — never a fabricated "fresh day"), and
+> POST /api/games/daily/draft (upsert, refused with DAILY_RESULT_EXISTS once
+> today's result exists, 20/min limiter). The daily result (PRD §5.1: status,
+> guesses, mistakes, time) is now complete server-side: dailyFinishSchema
+> carries guesses (≤ 8 rows) and the engine-level consistency contract
+> (lib/game/daily-connections: every uniform row is a correct group, every
+> non-uniform row is a mistake, win ⇔ exactly 4 distinct uniform rows before
+> the 4th mistake, loss ⇔ 4 mistakes without the 4th solve) is enforced as a
+> zod refine — the guesses land in game_results.payload through the existing
+> record_game_result call (no SQL change), and the finish route best-effort
+> deletes today's draft afterwards. Terminal guesses are never drafted (they
+> go straight to finish), so a draft can never hold a game-over state.
+> Client: lib/daily/daily-attempt-store is the module-level, non-persisted
+> session attempt for BOTH auth states (guests: memory only, reload restarts;
+> signed-in: server draft restores); lib/daily/page-state.ts reworks the
+> resolver around the session (signed-in: the stored result or the session's
+> terminal record outrank the puzzle request, playable waits for the server
+> state so "already played" is never guessed, the live attempt outranks the
+> draft; guests: memory governs); the board reports submissions to the
+> screen's session layer (useDailyAttemptSync: silent draft mutation with
+> retry, finish mutation that invalidates daily-state + me and treats
+> DAILY_RESULT_EXISTS as "refetch the server truth"); DailyErrorState renders
+> a resolver-computed message (the state route's UNAUTHORIZED/RATE_LIMITED
+> copy joins the puzzle fetch's). Streak display is server-driven (PRD
+> §5.4): StreakCard and the result screen read use-me for signed-in users;
+> guests get the pinned §5.6 prompt «سجّل الدخول لحفظ تقدّمك ونقاطك
+> والمشاركة في لوحة الصدارة.» instead of a frozen local number; the home
+> puzzle card consumes the same session layer (signed-in: the stored day;
+> guest: memory). sign-in/sign-up/sign-out drop the daily-state query cache
+> and clear the memory attempt beside the existing me-cache cleanup. The M3
+> store's daily actions (startDaily, recordDailyGuess, finishDaily,
+> commitStreak) are removed with their tests; the persisted slices stay
+> until P3.3 (the import reads them, matrix still uses them), and the now
+> consumerless Phase 1 streak updater (lib/game/streak) is deleted — the
+> server recomputes the streak from result days (§5.4). Analytics unchanged:
+> daily_started once per genuinely new attempt (attempt-store existence
+> check), daily_finished at the terminal guess. Live verification against
+> the real project through the browser on the production build: guest win →
+> result screen with the pinned sign-in prompt, localStorage holds only the
+> anon ID (daily/streak/matrix slices empty), reload restarts the attempt;
+> signed-in play → exactly 4 draft POSTs (terminal guess skipped) + finish →
+> game_results carries all 5 guess rows (XP 90 = 100 − 10×1), user_stats
+> streak 1, drafts cleared; reload → already-played from the DB; localStorage
+> cleared → still finished with the server streak (the P3 exit criterion);
+> one wrong guess → draft row → reload → 16 tiles, mistakes 1/4, empty
+> selection restored; playing on to a loss → XP 20 + the draft gone. Zero
+> console errors throughout; scripts/qa/failure-states.mjs green (the
+> double-submit check now proves the UI counter and that guests persist no
+> daily progress; the future-record scenario passes because the guest layer
+> never reads storage — the server's day guards cover signed-in replay).
+
+- [x] P3.2 One-time import: at first sign-in, when the server has no progress
       and the device holds Phase 1 local data, import it (best streak, matrix
       best, daily records ≤ 90 days) — zod-validated, once per device.
+
+> P3.2 notes: import_local_progress (same migration, security definer,
+> service-role-only EXECUTE, verified denied for anon) atomically re-verifies
+> eligibility (no game_results / game_progress / user_milestones /
+> user_achievements / challenge completions / a non-zero user_stats row →
+> else IMPORT_NOT_ELIGIBLE), re-checks every day against the database's own
+> Riyadh clock (today − 90 … today), inserts the historical daily rows with
+> xp_awarded = 0, skips (never fabricates) a matrix entry whose best level is
+> out of range — the route's zod contract rejects it first — and recomputes
+> the streak with the same gaps-and-islands logic as record_game_result
+> (duplicated deliberately; the live-verified P2.2 function is untouched),
+> best = max(recomputed, imported). The import awards nothing at import time:
+> no XP, no milestones, no challenge credits, no achievements (verified 0
+> rows); per the founder decision (2026-11-29) the pinned pipeline resolves
+> normally afterwards — an imported history that reaches a streak milestone
+> grants its bonus at the next submission (verified live: imported days 27–28
+> + a loss on the 29th → streak 3 → milestone 3 +25 XP). Route POST /api/import
+> (3/min limiter) validates the device payload with progressImportRequestSchema
+> (best_streak, matrix {best_level ≤ 34, plays} | null, ≤ 90 finished records,
+> distinct days) and maps the SQL prefixes to typed errors. Client: 
+> lib/progress-import holds the pure pieces — buildProgressImportPayload
+> (finished records only, ≤ 90 most recent days, future days dropped, null
+> when nothing is importable), the once-per-device marker
+> madarik:v1:progress-import (the first-visit precedent; bookkeeping, not
+> progress data), and hasServerProgress over /api/me; ImportOffer (home +
+> /profile — the default post-sign-in landing) offers only when signed in +
+> marker absent + valid non-empty local data + /api/me shows no progress;
+> استيراد posts, toasts «تم استيراد تقدّمك إلى حسابك.», invalidates me, and
+> marks the device; تخطّي marks it too; IMPORT_NOT_ELIGIBLE marks it (the
+> account already has progress); transient failures never mark it. Live
+> end-to-end through the browser: seeded Phase 1 data → sign-up → the offer
+> on /profile → import → 2 historical rows (the in-progress day excluded,
+> xp 0), stats {current 2, best 9}, matrix 6/12, home shows «سلسلتك الحالية:
+> 2، وأفضل سلسلة: 9.»; reload → the offer never returns; /daily today stays
+> playable. SQL-level checks with throwaway users (cascade-deleted, 0 rows
+> remain): the happy path, streak-only import, all rejections (double
+> import, future day, >90-day day, bad outcome, bad mistakes, non-object
+> payload), and verify:rls extended to daily_drafts + import_local_progress.
+
 - [ ] P3.3 Store schema v2: prefs + anonId only; remove the streak/daily/
       matrix slices and rewire every consumer to server hooks; update the
       M3-era store tests.

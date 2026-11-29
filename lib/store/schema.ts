@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
-import { addCivilDays } from "@/lib/game/riyadh-date";
+import { civilDateSchema } from "@/lib/game/riyadh-date";
 import { difficultySchema } from "@/lib/game/schemas";
 import { anonIdSchema } from "./anon-id";
 
@@ -13,17 +13,7 @@ const nonNegativeSafeIntegerSchema = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
 
-export const civilDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Must use YYYY-MM-DD format")
-  .refine((value) => {
-    try {
-      addCivilDays(value, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Must be a valid calendar date");
+export { civilDateSchema };
 
 export const streakStateSchema = z
   .strictObject({

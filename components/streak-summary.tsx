@@ -25,3 +25,16 @@ export function StreakSummary({ streak }: StreakSummaryProps) {
     </p>
   );
 }
+
+/**
+ * The save-relevant guest surface (PRD §5.6): every result screen and home
+ * stat shows the pinned sign-in prompt instead of a streak claim — a guest's
+ * streak is not saved anywhere, so no number is fabricated for them.
+ */
+export function StreakGuestPrompt() {
+  return (
+    <p className="text-sm leading-relaxed text-muted-foreground">
+      سجّل الدخول لحفظ تقدّمك ونقاطك والمشاركة في لوحة الصدارة.
+    </p>
+  );
+}

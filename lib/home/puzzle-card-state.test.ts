@@ -29,7 +29,7 @@ function createRecord(overrides: Partial<MadarikDailyRecord> = {}): MadarikDaily
 describe("resolveHomePuzzleCardState", () => {
   it("stays on loading until the persisted store has hydrated", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: false,
+      ready: false,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: createRecord({ status: "won" }),
       fetchStatus: "success",
@@ -41,7 +41,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("stays on loading while the Riyadh date is unresolved", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: null,
       dailyRecord: undefined,
       fetchStatus: "success",
@@ -53,7 +53,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("shows a fresh day with the fetched number", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: undefined,
       fetchStatus: "success",
@@ -70,7 +70,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("omits the number while the request is pending", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: undefined,
       fetchStatus: "pending",
@@ -86,7 +86,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("reflects an in-progress attempt from the local record alone", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: createRecord({ mistakes: 1, guesses: [[1, 2, 3, 4]] }),
       fetchStatus: "pending",
@@ -102,7 +102,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("reflects a won attempt even while the request is pending", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: createRecord({ status: "won", timeMs: 134_000 }),
       fetchStatus: "pending",
@@ -118,7 +118,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("reflects a lost attempt", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: createRecord({ status: "lost", mistakes: 4 }),
       fetchStatus: "success",
@@ -135,7 +135,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("keeps a finished attempt when the request fails afterwards", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: createRecord({ status: "won" }),
       fetchStatus: "error",
@@ -152,7 +152,7 @@ describe("resolveHomePuzzleCardState", () => {
 
   it("falls back to INTERNAL_ERROR when the error code is unknown", () => {
     const state = resolveHomePuzzleCardState({
-      hydrationReady: true,
+      ready: true,
       puzzleDate: PUZZLE_DATE,
       dailyRecord: undefined,
       fetchStatus: "error",

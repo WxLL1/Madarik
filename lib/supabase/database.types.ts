@@ -59,12 +59,450 @@ export type Database = {
         };
         Relationships: [];
       };
+      profiles: {
+        Row: {
+          id: string;
+          display_name: string | null;
+          timezone: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          display_name?: string | null;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          display_name?: string | null;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_stats: {
+        Row: {
+          user_id: string;
+          total_xp: number;
+          xp_day: string | null;
+          xp_today: number;
+          current_streak: number;
+          best_streak: number;
+          streak_last_day: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          total_xp?: number;
+          xp_day?: string | null;
+          xp_today?: number;
+          current_streak?: number;
+          best_streak?: number;
+          streak_last_day?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          total_xp?: number;
+          xp_day?: string | null;
+          xp_today?: number;
+          current_streak?: number;
+          best_streak?: number;
+          streak_last_day?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      game_progress: {
+        Row: {
+          user_id: string;
+          game: string;
+          best_level: number;
+          best_score: number;
+          solves: number;
+          plays: number;
+          unlocked: unknown;
+          best_length: number;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          game: string;
+          best_level?: number;
+          best_score?: number;
+          solves?: number;
+          plays?: number;
+          unlocked?: unknown;
+          best_length?: number;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          game?: string;
+          best_level?: number;
+          best_score?: number;
+          solves?: number;
+          plays?: number;
+          unlocked?: unknown;
+          best_length?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      game_results: {
+        Row: {
+          id: number;
+          user_id: string;
+          game: string;
+          platform_day: string;
+          mode: string | null;
+          score: number;
+          payload: unknown;
+          xp_awarded: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          user_id: string;
+          game: string;
+          platform_day: string;
+          mode?: string | null;
+          score?: number;
+          payload?: unknown;
+          xp_awarded?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          user_id?: string;
+          game?: string;
+          platform_day?: string;
+          mode?: string | null;
+          score?: number;
+          payload?: unknown;
+          xp_awarded?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      daily_challenge_completions: {
+        Row: {
+          user_id: string;
+          challenge_date: string;
+          bonus_xp: number;
+          completed_at: string;
+        };
+        Insert: {
+          user_id: string;
+          challenge_date: string;
+          bonus_xp?: number;
+          completed_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          challenge_date?: string;
+          bonus_xp?: number;
+          completed_at?: string;
+        };
+        Relationships: [];
+      };
+      user_milestones: {
+        Row: {
+          user_id: string;
+          milestone: string;
+          xp_awarded: number;
+          awarded_at: string;
+        };
+        Insert: {
+          user_id: string;
+          milestone: string;
+          xp_awarded?: number;
+          awarded_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          milestone?: string;
+          xp_awarded?: number;
+          awarded_at?: string;
+        };
+        Relationships: [];
+      };
+      achievements: {
+        Row: {
+          key: string;
+          title: string;
+          description: string;
+        };
+        Insert: {
+          key: string;
+          title: string;
+          description: string;
+        };
+        Update: {
+          key?: string;
+          title?: string;
+          description?: string;
+        };
+        Relationships: [];
+      };
+      user_achievements: {
+        Row: {
+          user_id: string;
+          achievement_key: string;
+          unlocked_at: string;
+        };
+        Insert: {
+          user_id: string;
+          achievement_key: string;
+          unlocked_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          achievement_key?: string;
+          unlocked_at?: string;
+        };
+        Relationships: [];
+      };
+      sudoku_puzzles: {
+        Row: {
+          id: number;
+          size: number;
+          payload: unknown;
+          solution: unknown;
+          status: "draft" | "approved";
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          size: number;
+          payload: unknown;
+          solution: unknown;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          size?: number;
+          payload?: unknown;
+          solution?: unknown;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      logic_puzzles: {
+        Row: {
+          id: number;
+          size: number;
+          payload: unknown;
+          solution: unknown;
+          xp_reward: number;
+          status: "draft" | "approved";
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          size: number;
+          payload: unknown;
+          solution: unknown;
+          xp_reward: number;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          size?: number;
+          payload?: unknown;
+          solution?: unknown;
+          xp_reward?: number;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      blitz_questions: {
+        Row: {
+          id: number;
+          type: string;
+          tier: number;
+          payload: unknown;
+          answer: string;
+          status: "draft" | "approved";
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          type: string;
+          tier: number;
+          payload: unknown;
+          answer: string;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          type?: string;
+          tier?: number;
+          payload?: unknown;
+          answer?: string;
+          status?: "draft" | "approved";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      blitz_runs: {
+        Row: {
+          id: string;
+          user_id: string;
+          week_start: string;
+          question_ids: number[];
+          started_at: string;
+          closed_at: string | null;
+          status: "open" | "closed";
+          score: number;
+          max_combo: number;
+          correct: number;
+          wrong: number;
+          combo: number;
+          answered_ids: number[];
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          week_start: string;
+          question_ids: number[];
+          started_at?: string;
+          closed_at?: string | null;
+          status?: "open" | "closed";
+          score?: number;
+          max_combo?: number;
+          correct?: number;
+          wrong?: number;
+          combo?: number;
+          answered_ids?: number[];
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          week_start?: string;
+          question_ids?: number[];
+          started_at?: string;
+          closed_at?: string | null;
+          status?: "open" | "closed";
+          score?: number;
+          max_combo?: number;
+          correct?: number;
+          wrong?: number;
+          combo?: number;
+          answered_ids?: number[];
+        };
+        Relationships: [];
+      };
+      daily_drafts: {
+        Row: {
+          user_id: string;
+          platform_day: string;
+          draft: unknown;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          platform_day: string;
+          draft: unknown;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          platform_day?: string;
+          draft?: unknown;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      record_game_result: {
+        Args: {
+          p_user: string;
+          p_game: string;
+          p_platform_day: string;
+          p_mode: string | null;
+          p_payload: unknown;
+          p_score: number;
+        };
+        Returns: {
+          result_id: number;
+          base_xp: number;
+          xp_awarded: number;
+          total_xp: number;
+          streak: { current: number; best: number };
+          new_milestones: number[];
+          challenge_credited: boolean;
+          new_achievements: string[];
+        };
+      };
+      record_blitz_answer: {
+        Args: {
+          p_user: string;
+          p_run_id: string;
+          p_question_id: number;
+          p_answer: string;
+        };
+        Returns: {
+          correct: boolean;
+          points: number;
+          score: number;
+          combo: number;
+          max_combo: number;
+        };
+      };
+      close_blitz_run: {
+        Args: { p_user: string; p_run_id: string };
+        Returns: {
+          run_id: string;
+          score: number;
+          max_combo: number;
+          correct: number;
+          wrong: number;
+          progression: {
+            result_id: number;
+            base_xp: number;
+            xp_awarded: number;
+            total_xp: number;
+            streak: { current: number; best: number };
+            new_milestones: number[];
+            challenge_credited: boolean;
+            new_achievements: string[];
+          };
+        };
+      };
+      get_leaderboard: {
+        Args: {
+          p_game: string;
+          p_category: string | null;
+          p_week_start: string | null;
+        };
+        Returns: Array<{
+          userId: string;
+          displayName: string;
+          value: number;
+          achievedAt: string | null;
+        }>;
+      };
+      import_local_progress: {
+        Args: { p_user: string; p_payload: unknown };
+        Returns: {
+          imported_days: number;
+          matrix_imported: boolean;
+          streak: { current: number; best: number };
+        };
+      };
     };
   };
 };

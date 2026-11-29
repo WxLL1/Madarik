@@ -4,7 +4,9 @@ import {
   addCivilDays,
   getNextRiyadhMidnight,
   getPuzzleNumber,
+  getRiyadhMidnight,
   getRiyadhToday,
+  getWeekday,
 } from "./riyadh-date";
 
 afterEach(() => {
@@ -92,6 +94,50 @@ describe("addCivilDays", () => {
   );
 });
 
+describe("getWeekday", () => {
+  it.each([
+    ["2026-11-29", 0, "Sunday"],
+    ["2026-11-30", 1, "Monday"],
+    ["2026-12-01", 2, "Tuesday"],
+    ["2026-12-02", 3, "Wednesday"],
+    ["2026-12-03", 4, "Thursday"],
+    ["2026-11-27", 5, "Friday"],
+    ["2026-11-28", 6, "Saturday"],
+  ])("maps %s to weekday %i (%s)", (date, expected) => {
+    expect(getWeekday(date)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-12-31", 4, "Thursday"],
+    ["2027-01-01", 5, "Friday"],
+    ["2024-02-28", 3, "Wednesday"],
+    ["2024-02-29", 4, "Thursday"],
+    ["2028-02-29", 2, "Tuesday"],
+    ["2025-02-28", 5, "Friday"],
+  ])(
+    "resolves %s to weekday %i across month/leap/year boundaries",
+    (date, expected) => {
+      expect(getWeekday(date)).toBe(expected);
+    },
+  );
+
+  it("is a property of the civil date, independent of the host timezone", () => {
+    const date = "2026-11-27";
+
+    for (const timezone of ["Pacific/Kiritimati", "America/Adak"]) {
+      vi.stubEnv("TZ", timezone);
+      expect(getWeekday(date)).toBe(5);
+    }
+  });
+
+  it.each(["", "2026-1-01", "2026-02-29", "2026-01-01T00:00:00Z"])(
+    "rejects malformed civil date %s",
+    (date) => {
+      expect(() => getWeekday(date)).toThrow(RangeError);
+    },
+  );
+});
+
 describe("getPuzzleNumber", () => {
   it("numbers the launch date as puzzle #1", () => {
     expect(getPuzzleNumber("2026-01-01", "2026-01-01")).toBe(1);
@@ -142,5 +188,28 @@ describe("getNextRiyadhMidnight", () => {
 
   it("rejects an invalid instant", () => {
     expect(() => getNextRiyadhMidnight(new Date(Number.NaN))).toThrow(RangeError);
+  });
+});
+
+describe("getRiyadhMidnight", () => {
+  it.each([
+    ["2026-01-01", "2025-12-31T21:00:00.000Z"],
+    ["2026-11-27", "2026-11-26T21:00:00.000Z"],
+    ["2024-02-29", "2024-02-28T21:00:00.000Z"],
+    ["2026-12-31", "2026-12-30T21:00:00.000Z"],
+  ])("returns the UTC instant of %s Riyadh midnight", (date, expected) => {
+    expect(getRiyadhMidnight(date).toISOString()).toBe(expected);
+  });
+
+  it("is the inverse boundary of getRiyadhToday", () => {
+    const start = getRiyadhMidnight("2026-06-01");
+
+    expect(getRiyadhToday(start)).toBe("2026-06-01");
+    expect(getRiyadhToday(new Date(start.getTime() - 1))).toBe("2026-05-31");
+  });
+
+  it("rejects invalid civil dates", () => {
+    expect(() => getRiyadhMidnight("2026-02-30")).toThrow(RangeError);
+    expect(() => getRiyadhMidnight("")).toThrow(RangeError);
   });
 });

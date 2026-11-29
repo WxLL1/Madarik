@@ -1,0 +1,106 @@
+import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import {
+  leaderboardResponseSchema,
+  type LeaderboardGame,
+  type LeaderboardResponse,
+} from "@/lib/api/leaderboards";
+
+/**
+ * Client-side reason a leaderboard could not be loaded. Mirrors the
+ * /api/leaderboards error codes (lib/api/game-errors) plus the network
+ * failure that never reaches the server contract.
+ */
+export const LEADERBOARD_FETCH_ERROR_CODES = [
+  "NETWORK_ERROR",
+  "INVALID_PAYLOAD",
+  "INTERNAL_ERROR",
+] as const;
+
+export type LeaderboardFetchErrorCode = (typeof LEADERBOARD_FETCH_ERROR_CODES)[number];
+
+/** An unknown game or category is a stable fact, never worth re-requesting. */
+export function isRetryableLeaderboardFetchErrorCode(
+  code: LeaderboardFetchErrorCode,
+): boolean {
+  return code !== "INVALID_PAYLOAD";
+}
+
+export class LeaderboardFetchError extends Error {
+  constructor(
+    readonly code: LeaderboardFetchErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = "LeaderboardFetchError";
+  }
+}
+
+/** Fixed Modern Standard Arabic copy per code; API messages stay API-facing. */
+const LEADERBOARD_FETCH_MESSAGES = {
+  NETWORK_ERROR: "تعذّر الاتصال. تحقّق من شبكتك ثم أعد المحاولة.",
+  INVALID_PAYLOAD: "هذه اللوحة غير معروفة.",
+  INTERNAL_ERROR: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
+} as const satisfies Record<LeaderboardFetchErrorCode, string>;
+
+export function getLeaderboardFetchMessage(code: LeaderboardFetchErrorCode): string {
+  return LEADERBOARD_FETCH_MESSAGES[code];
+}
+
+export interface FetchLeaderboardOptions {
+  /** Defaults to the /api/leaderboards route; injectable for tests. */
+  readonly requestUrl?: string;
+  readonly fetchImplementation?: typeof fetch;
+}
+
+/**
+ * Fetches and validates one public board. The category parameter follows the
+ * fixed conditions per game (PRD §5.11): pass null for the boards without
+ * categories. Every failure is thrown as a typed LeaderboardFetchError.
+ */
+export async function fetchLeaderboard(
+  game: LeaderboardGame,
+  category: string | null,
+  {
+    requestUrl = "/api/leaderboards",
+    fetchImplementation = fetch,
+  }: FetchLeaderboardOptions = {},
+): Promise<LeaderboardResponse> {
+  const search = new URLSearchParams({ game });
+  if (category !== null) {
+    search.set("category", category);
+  }
+
+  let response: Response;
+  try {
+    response = await fetchImplementation(`${requestUrl}?${search.toString()}`);
+  } catch {
+    throw new LeaderboardFetchError("NETWORK_ERROR", "تعذّر الاتصال بالخادم.");
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new LeaderboardFetchError("INTERNAL_ERROR", "استجابة غير صالحة من الخادم.");
+  }
+
+  if (!response.ok) {
+    const parsedError = gameErrorResponseSchema.safeParse(body);
+    const code =
+      parsedError.success && parsedError.data.error.code === "INVALID_PAYLOAD"
+        ? "INVALID_PAYLOAD"
+        : "INTERNAL_ERROR";
+
+    throw new LeaderboardFetchError(
+      code,
+      parsedError.success ? parsedError.data.error.message : "استجابة خطأ غير صالحة.",
+    );
+  }
+
+  const parsedPayload = leaderboardResponseSchema.safeParse(body);
+  if (!parsedPayload.success) {
+    throw new LeaderboardFetchError("INTERNAL_ERROR", "بيانات اللوحة غير صالحة.");
+  }
+
+  return parsedPayload.data;
+}

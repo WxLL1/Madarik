@@ -9,16 +9,22 @@ import {
   getDailyFetchMessage,
   isRetryableDailyFetchErrorCode,
 } from "@/lib/daily/fetch-daily";
+import {
+  selectDailyAttempt,
+  useDailyAttemptStore,
+} from "@/lib/daily/daily-attempt-store";
+import { dailyServerStateToRecord } from "@/lib/home/puzzle-card-state";
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
+import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import {
   resolveHomePuzzleCardState,
   shouldShowPuzzleCardError,
   type HomePuzzlePlayStatus,
 } from "@/lib/home/puzzle-card-state";
-import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 
-/** One line and one action per attempt state; the local record decides, not the network. */
+/** One line and one action per attempt state; the session layer decides, not the network. */
 const STATUS_COPY: Record<HomePuzzlePlayStatus, { line: string; action: string }> = {
   fresh: { line: "لغز اليوم جاهز.", action: "العب لغز اليوم" },
   in_progress: { line: "لديك محاولة لم تكتمل بعد.", action: "متابعة اللعب" },
@@ -29,21 +35,36 @@ const STATUS_COPY: Record<HomePuzzlePlayStatus, { line: string; action: string }
 /**
  * The home page's entry to the daily game: the puzzle number comes from the
  * same cached query the /daily screen uses, while the status line and the
- * action come from the local record — hydration-gated like StreakCard, so the
- * prerendered HTML and the first client render agree. A fetch failure only
- * stands between the player and the game while the day is still fresh; a
+ * action come from the session layer — the database's stored day for a
+ * signed-in user (PRD §5.1), the memory attempt for a guest. A fetch failure
+ * only stands between the player and the game while the day is still fresh; a
  * started or finished attempt keeps its own action with the number omitted.
  */
 export function TodayPuzzleCard() {
   const puzzleDate = useRiyadhToday();
-  const hydrationReady = useMadarikHydration();
-  const dailyRecord = useMadarikStore((state) =>
-    puzzleDate !== null && hydrationReady ? state.daily[puzzleDate] : undefined,
+  const { user, isPending: authPending } = useMadarikSession();
+  const signedIn = user !== null;
+  const stateQuery = useDailyState(user?.id ?? null, puzzleDate);
+  const memoryRecord = useDailyAttemptStore((state) =>
+    selectDailyAttempt(state, puzzleDate),
   );
   const query = useDailyPuzzle(puzzleDate);
 
+  const serverStateStatus = stateQuery.isPending
+    ? "pending"
+    : stateQuery.isError
+      ? "error"
+      : "success";
+  const ready =
+    !authPending &&
+    puzzleDate !== null &&
+    (!signedIn || serverStateStatus !== "pending");
+
+  const dailyRecord =
+    memoryRecord ?? (signedIn ? dailyServerStateToRecord(stateQuery.data) : undefined);
+
   const card = resolveHomePuzzleCardState({
-    hydrationReady,
+    ready,
     puzzleDate,
     dailyRecord,
     fetchStatus: query.isPending ? "pending" : query.isError ? "error" : "success",

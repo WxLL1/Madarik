@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ACHIEVEMENT_KEYS,
+  evaluateNewAchievements,
+  type AchievementFacts,
+} from "./achievements";
+
+describe("ACHIEVEMENT_KEYS", () => {
+  it("is the pinned §5.10 set, byte-matching the seeded catalog", () => {
+    expect(ACHIEVEMENT_KEYS).toEqual([
+      "first_result",
+      "streak_3",
+      "streak_7",
+      "streak_30",
+      "matrix_level_5",
+      "daily_perfect",
+      "sudoku_6x6",
+      "sudoku_9x9",
+      "logic_first_4cat",
+      "blitz_combo_10",
+      "nback_3back_80",
+    ]);
+  });
+});
+
+describe("evaluateNewAchievements", () => {
+  it("unlocks البداية on the first recorded result only", () => {
+    expect(evaluateNewAchievements({ hasAnyResult: true }, [])).toEqual([
+      "first_result",
+    ]);
+    expect(evaluateNewAchievements({}, [])).toEqual([]);
+    expect(evaluateNewAchievements({ hasAnyResult: true }, ["first_result"])).toEqual(
+      [],
+    );
+  });
+
+  it("never invents a streak_14 achievement", () => {
+    const keys = evaluateNewAchievements({ streakDays: 14 }, []);
+
+    expect(keys).toEqual(["streak_3", "streak_7"]);
+    expect(keys).not.toContain("streak_14");
+  });
+
+  it("unlocks the streak achievements at their thresholds", () => {
+    expect(evaluateNewAchievements({ streakDays: 3 }, [])).toEqual(["streak_3"]);
+    expect(evaluateNewAchievements({ streakDays: 7 }, [])).toEqual([
+      "streak_3",
+      "streak_7",
+    ]);
+    expect(evaluateNewAchievements({ streakDays: 30 }, [])).toEqual([
+      "streak_3",
+      "streak_7",
+      "streak_30",
+    ]);
+    expect(evaluateNewAchievements({ streakDays: 2 }, [])).toEqual([]);
+  });
+
+  it("unlocks ذاكرة حادة at matrix best level 5", () => {
+    expect(evaluateNewAchievements({ matrixBestLevel: 4 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ matrixBestLevel: 5 }, [])).toEqual([
+      "matrix_level_5",
+    ]);
+  });
+
+  it("unlocks حلّي متكامل only for a zero-mistake daily finish", () => {
+    expect(evaluateNewAchievements({ dailyMistakes: 0 }, [])).toEqual([
+      "daily_perfect",
+    ]);
+    expect(evaluateNewAchievements({ dailyMistakes: 2 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({}, [])).toEqual([]);
+  });
+
+  it("unlocks both sudoku achievements through the 9×9 chain", () => {
+    expect(evaluateNewAchievements({ sudokuSolvedSize: 4 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ sudokuSolvedSize: 6 }, [])).toEqual([
+      "sudoku_6x6",
+    ]);
+    expect(evaluateNewAchievements({ sudokuSolvedSize: 9 }, [])).toEqual([
+      "sudoku_6x6",
+      "sudoku_9x9",
+    ]);
+  });
+
+  it("unlocks منطقي بارع on the first 4-category solve", () => {
+    expect(evaluateNewAchievements({ logicCategoryCount: 3 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ logicCategoryCount: 4 }, [])).toEqual([
+      "logic_first_4cat",
+    ]);
+  });
+
+  it("unlocks كومبو 10 at a max combo of exactly 10", () => {
+    expect(evaluateNewAchievements({ blitzMaxCombo: 9 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ blitzMaxCombo: 10 }, [])).toEqual([
+      "blitz_combo_10",
+    ]);
+  });
+
+  it("unlocks ثلاثي الأبعاد only for an 80%+ 3-Back session", () => {
+    expect(
+      evaluateNewAchievements({ nBackSession: { level: 3, accuracy: 80 } }, []),
+    ).toEqual(["nback_3back_80"]);
+    expect(
+      evaluateNewAchievements({ nBackSession: { level: 3, accuracy: 79.17 } }, []),
+    ).toEqual([]);
+    expect(
+      evaluateNewAchievements({ nBackSession: { level: 2, accuracy: 100 } }, []),
+    ).toEqual([]);
+  });
+
+  it("filters already-unlocked keys and keeps the catalog order", () => {
+    const facts: AchievementFacts = { streakDays: 7, hasAnyResult: true };
+    const unlocked = ["streak_3", "first_result"];
+
+    expect(evaluateNewAchievements(facts, unlocked)).toEqual(["streak_7"]);
+  });
+
+  it("grants several new achievements in one pass for a fresh account", () => {
+    const facts: AchievementFacts = {
+      hasAnyResult: true,
+      streakDays: 30,
+      blitzMaxCombo: 12,
+    };
+
+    expect(evaluateNewAchievements(facts, [])).toEqual([
+      "first_result",
+      "streak_3",
+      "streak_7",
+      "streak_30",
+      "blitz_combo_10",
+    ]);
+  });
+
+  it("returns nothing when everything is already unlocked", () => {
+    const facts: AchievementFacts = { hasAnyResult: true, streakDays: 30 };
+
+    expect(evaluateNewAchievements(facts, [...ACHIEVEMENT_KEYS])).toEqual([]);
+  });
+
+  it("rejects an unknown key in the unlocked list instead of ignoring it", () => {
+    expect(() => evaluateNewAchievements({}, ["not_a_achievement"])).toThrow(
+      RangeError,
+    );
+  });
+
+  it("rejects out-of-range facts", () => {
+    expect(() => evaluateNewAchievements({ streakDays: -1 }, [])).toThrow(RangeError);
+    expect(() =>
+      evaluateNewAchievements({ nBackSession: { level: 3, accuracy: 120 } }, []),
+    ).toThrow(RangeError);
+    expect(() => evaluateNewAchievements({ dailyMistakes: -2 }, [])).toThrow(
+      RangeError,
+    );
+  });
+});

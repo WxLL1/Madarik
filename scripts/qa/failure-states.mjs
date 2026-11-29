@@ -41,14 +41,6 @@ if (!chrome) {
   process.exit(1);
 }
 
-const riyadhToday = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Riyadh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
 const findings = [];
 const note = (kind, where, detail) => {
   findings.push({ kind, where, detail });
@@ -116,7 +108,6 @@ const CORRUPT_VARIANTS = [
 async function main() {
   mkdirSync(SCREENS, { recursive: true });
   const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
-  const today = riyadhToday();
 
   // ---------- A. corrupt storage recovery ----------
   console.log("\n== Corrupt storage: recovery on / and /daily ==");
@@ -528,29 +519,35 @@ async function main() {
         return 2;
       });
       await settle(page, 700);
-      const record = await page.evaluate((today) => {
-        const raw = localStorage.getItem("madarik:v1");
-        const parsed = JSON.parse(raw);
-        return parsed.state.daily[today] ?? null;
-      }, today);
       const counter = await page.evaluate(() =>
         document.querySelector('[aria-label^="الأخطاء"]')?.getAttribute("aria-label"),
       );
+      // Guests never persist daily progress (PRD §5.6/§8): the store keeps
+      // only the anonymous ID and empty slices, so a second guess cannot be
+      // hiding in storage — the mistake counter is the record's observable.
+      const persistedDaily = await page.evaluate(() => {
+        const raw = localStorage.getItem("madarik:v1");
+        if (raw === null) return null;
+        const parsed = JSON.parse(raw);
+        return parsed?.state?.daily ?? null;
+      });
       console.log(
-        `      clicks=${doubleClicks} counter=${counter} guesses=${record?.guesses?.length} mistakes=${record?.mistakes}`,
+        `      clicks=${doubleClicks} counter=${counter} persistedDailyKeys=${persistedDaily ? Object.keys(persistedDaily).length : "absent"}`,
       );
       if (
-        record &&
-        record.guesses.length === 1 &&
-        record.mistakes === 1 &&
-        counter === "الأخطاء 1 من 4"
+        counter === "الأخطاء 1 من 4" &&
+        persistedDaily !== null &&
+        Object.keys(persistedDaily).length === 0
       ) {
-        pass("double submit", "exactly one guess recorded, mistakes +1 once");
+        pass(
+          "double submit",
+          "exactly one guess recorded (counter 1/4); guests persist no daily progress",
+        );
       } else {
         note(
           "FAIL",
           "double submit",
-          `guesses=${record?.guesses?.length} mistakes=${record?.mistakes}`,
+          `counter=${counter} persistedDailyKeys=${persistedDaily ? Object.keys(persistedDaily).length : "absent"}`,
         );
       }
       await page.screenshot({ path: join(SCREENS, "daily-double-submit.png") });

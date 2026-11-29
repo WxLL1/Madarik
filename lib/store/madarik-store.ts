@@ -4,10 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import type { DailyGameState } from "@/lib/game/daily-connections";
-import type { CivilDate } from "@/lib/game/riyadh-date";
 import { updateMatrixBestLevel } from "@/lib/game/matrix";
-import { updateStreak } from "@/lib/game/streak";
 import { generateAnonId } from "./anon-id";
 import { anonIdSchema } from "./anon-id";
 import {
@@ -18,24 +15,13 @@ import {
 } from "./persistence";
 import {
   MADARIK_STATE_VERSION,
-  civilDateSchema,
   createInitialMadarikState,
-  dailyRecordSchema,
   madarikStateSchema,
   matrixStateSchema,
-  type MadarikDailyRecord,
   type MadarikPersistedState,
 } from "./schema";
 
 export interface MadarikActions {
-  /** Creates an empty attempt once; replaying an existing day is a no-op. */
-  readonly startDaily: (puzzleDate: CivilDate) => void;
-  /** Persists the next game-engine result, including a terminal final guess. */
-  readonly recordDailyGuess: (attempt: DailyGameState) => void;
-  /** Records elapsed time and commits the streak for a finished attempt. */
-  readonly finishDaily: (puzzleDate: CivilDate, timeMs: number) => void;
-  /** Idempotently repairs a missing streak commit for an already-finished day. */
-  readonly commitStreak: (puzzleDate: CivilDate) => void;
   /** Counts one completed practice game and retains the highest level reached. */
   readonly recordMatrixPlay: (highestLevelReached: number) => void;
   /** Clears local progress without changing the anonymous identity. */
@@ -73,39 +59,6 @@ function selectPersistedState(state: MadarikStoreState): MadarikPersistedState {
   };
 }
 
-function toDailyRecord(attempt: DailyGameState, timeMs: number): MadarikDailyRecord {
-  return dailyRecordSchema.parse({
-    status: attempt.status,
-    guesses: attempt.guesses,
-    mistakes: attempt.mistakes,
-    timeMs,
-  });
-}
-
-function areGuessesEqual(
-  left: MadarikDailyRecord["guesses"],
-  right: MadarikDailyRecord["guesses"],
-): boolean {
-  return (
-    left.length === right.length &&
-    left.every((guess, index) =>
-      guess.every((difficulty, tile) => difficulty === right[index]?.[tile]),
-    )
-  );
-}
-
-function areDailyRecordsEqual(
-  left: MadarikDailyRecord,
-  right: MadarikDailyRecord,
-): boolean {
-  return (
-    left.status === right.status &&
-    left.mistakes === right.mistakes &&
-    left.timeMs === right.timeMs &&
-    areGuessesEqual(left.guesses, right.guesses)
-  );
-}
-
 function recoverAnonId(persistedState: unknown): string {
   const anonId = anonIdSchema.safeParse(
     (persistedState as { anonId?: unknown } | null)?.anonId,
@@ -131,80 +84,6 @@ export function createMadarikStore({
       (set, get) => ({
         ...initialState,
         actions: {
-          startDaily: (puzzleDate) => {
-            const date = civilDateSchema.parse(puzzleDate);
-            const current = get().daily[date];
-            if (current) {
-              return;
-            }
-
-            const record = dailyRecordSchema.parse({
-              status: "in_progress",
-              guesses: [],
-              mistakes: 0,
-              timeMs: 0,
-            });
-            set((state) => ({
-              daily: { ...state.daily, [date]: record },
-            }));
-          },
-
-          recordDailyGuess: (attempt) => {
-            const date = civilDateSchema.parse(attempt.puzzleDate);
-            const current = get().daily[date];
-
-            // Exactly one new engine result can be appended per call. A terminal
-            // record is immutable, which prevents a second attempt on that day.
-            if (
-              !current ||
-              current.status !== "in_progress" ||
-              attempt.guesses.length !== current.guesses.length + 1
-            ) {
-              return;
-            }
-
-            const record = toDailyRecord(attempt, current.timeMs);
-            if (areDailyRecordsEqual(current, record)) {
-              return;
-            }
-
-            set((state) => ({
-              daily: { ...state.daily, [date]: record },
-            }));
-          },
-
-          finishDaily: (puzzleDate, timeMs) => {
-            const date = civilDateSchema.parse(puzzleDate);
-            const current = get().daily[date];
-            if (!current || current.status === "in_progress") {
-              return;
-            }
-
-            const record = dailyRecordSchema.parse({ ...current, timeMs });
-            const streak = updateStreak(get().streak, date);
-            if (areDailyRecordsEqual(current, record) && streak === get().streak) {
-              return;
-            }
-
-            set((state) => ({
-              daily: { ...state.daily, [date]: record },
-              streak,
-            }));
-          },
-
-          commitStreak: (puzzleDate) => {
-            const date = civilDateSchema.parse(puzzleDate);
-            const current = get().daily[date];
-            if (!current || current.status === "in_progress") {
-              return;
-            }
-
-            const streak = updateStreak(get().streak, date);
-            if (streak !== get().streak) {
-              set({ streak });
-            }
-          },
-
           recordMatrixPlay: (highestLevelReached) => {
             const matrix = matrixStateSchema.parse({
               bestLevel: updateMatrixBestLevel(

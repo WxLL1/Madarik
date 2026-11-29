@@ -1,4 +1,5 @@
 import { DifficultyLegend } from "@/components/difficulty-legend";
+import { ImportOffer } from "@/components/progress-import/import-offer";
 import { MadarikMark } from "@/components/madarik-mark";
 import { MatrixEntryCard } from "@/components/matrix-entry-card";
 import { StreakCard } from "@/components/streak-card";
@@ -15,6 +16,7 @@ export default function Home() {
         </p>
       </div>
       <div className="flex flex-col gap-4">
+        <ImportOffer />
         <TodayPuzzleCard />
         <StreakCard />
         <MatrixEntryCard />

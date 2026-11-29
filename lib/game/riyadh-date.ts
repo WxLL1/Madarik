@@ -1,9 +1,28 @@
+import { z } from "zod";
+
 const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CIVIL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** An ISO calendar date in YYYY-MM-DD form, without a time or timezone. */
 export type CivilDate = string;
+
+/**
+ * The zod contract for any persisted or transmitted civil date (store schema,
+ * API contracts): the string shape plus a real calendar date, validated through
+ * the same parser the date helpers use.
+ */
+export const civilDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Must use YYYY-MM-DD format")
+  .refine((value) => {
+    try {
+      addCivilDays(value, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Must be a valid calendar date");
 
 function parseCivilDate(value: CivilDate): Date {
   if (typeof value !== "string") {
@@ -65,6 +84,16 @@ export function getRiyadhToday(now: Date): CivilDate {
 }
 
 /**
+ * Returns the day of week of a civil date: 0 = Sunday … 6 = Saturday. A
+ * calendar date's weekday is absolute, so this never depends on the visitor's
+ * timezone — it is the Riyadh weekday behind the daily-challenge rotation
+ * (PRD §5.9) and the Speed Blitz weekly window (PRD §5.11).
+ */
+export function getWeekday(date: CivilDate): number {
+  return parseCivilDate(date).getUTCDay();
+}
+
+/**
  * Returns the one-based puzzle number. The launch date is puzzle #1; dates before
  * launch have no puzzle number and are rejected.
  */
@@ -84,4 +113,12 @@ export function getPuzzleNumber(launchDate: CivilDate, puzzleDate: CivilDate): n
 export function getNextRiyadhMidnight(now: Date): Date {
   const tomorrow = addCivilDays(getRiyadhToday(now), 1);
   return new Date(parseCivilDate(tomorrow).getTime() - RIYADH_OFFSET_MS);
+}
+
+/**
+ * Returns the UTC instant of a Riyadh civil date's midnight (UTC+3, no DST).
+ * Used to bound platform-day queries such as the Speed Blitz daily run cap.
+ */
+export function getRiyadhMidnight(date: CivilDate): Date {
+  return new Date(parseCivilDate(date).getTime() - RIYADH_OFFSET_MS);
 }

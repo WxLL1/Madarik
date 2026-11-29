@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AccountMenu } from "@/components/auth/account-menu";
 import { MadarikMark } from "@/components/madarik-mark";
 
 export function SiteHeader() {
@@ -19,6 +20,9 @@ export function SiteHeader() {
         >
           عن مدارك
         </Link>
+        <div className="ms-2 flex items-center">
+          <AccountMenu />
+        </div>
       </div>
     </header>
   );

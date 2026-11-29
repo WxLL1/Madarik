@@ -1,0 +1,97 @@
+// XP rules (PRD §5.7): the pure reference for the per-event XP table and the
+// 1,000/day cap. The client never sends XP; the atomic record_game_result SQL
+// function (P2.2) computes the award server-side and records what was actually
+// granted in game_results.xp_awarded.
+
+import type { SudokuSize } from "./adaptive";
+
+/** PRD §5.7: 1,000 XP per user per platform day, enforced server-side. */
+export const DAILY_XP_CAP = 1_000;
+
+export const DAILY_LOSS_XP = 20;
+export const DAILY_CHALLENGE_XP = 50;
+
+/** PRD §5.7: fixed solve XP per sudoku grid size. */
+export const SUDOKU_SOLVE_XP: Readonly<Record<SudokuSize, number>> = {
+  4: 40,
+  6: 80,
+  9: 150,
+};
+
+/** N-Back completion bonus, added after the per-response XP (capped at 150). */
+export const NBACK_COMPLETION_BONUS_XP = 25;
+export const NBACK_RESPONSE_XP_CAP = 150;
+
+/** Reverse-recall session bonus, added after 10 XP per completed level. */
+export const REVERSE_RECALL_SESSION_BONUS_XP = 50;
+
+/** Blitz run bonus XP once the max combo reaches 10 (PRD §5.7, §5.16). */
+export const BLITZ_XP_COMBO_MIN = 10;
+export const BLITZ_XP_COMBO_BONUS = 25;
+
+function assertNonNegativeInteger(value: number, label: string): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${label} must be a non-negative safe integer.`);
+  }
+  return value;
+}
+
+/** Daily puzzle win: 100 − 10 × mistakes, floored at 40. */
+export function dailyWinXp(mistakes: number): number {
+  assertNonNegativeInteger(mistakes, "Mistakes");
+  return Math.max(40, 100 - 10 * mistakes);
+}
+
+/** Visual Matrix run: 10 × the best level reached in the run. */
+export function matrixRunXp(bestLevel: number): number {
+  if (!Number.isSafeInteger(bestLevel) || bestLevel < 1) {
+    throw new RangeError("Best level must be a positive safe integer.");
+  }
+  return 10 * bestLevel;
+}
+
+/** Logic Grid solve: the per-puzzle xp_reward held in logic_puzzles (50/90). */
+export function logicSolveXp(xpReward: number): number {
+  if (!Number.isSafeInteger(xpReward) || xpReward < 1) {
+    throw new RangeError("Logic XP reward must be a positive safe integer.");
+  }
+  return xpReward;
+}
+
+/**
+ * N-Back session: 5 × correct responses capped at 150, plus the 25 completion
+ * bonus (so the session maximum is 175).
+ */
+export function nBackSessionXp(correctResponses: number): number {
+  assertNonNegativeInteger(correctResponses, "Correct responses");
+  return (
+    Math.min(NBACK_RESPONSE_XP_CAP, 5 * correctResponses) + NBACK_COMPLETION_BONUS_XP
+  );
+}
+
+/** Reverse-recall session: 10 × levels completed + the 50 session bonus. */
+export function reverseRecallSessionXp(levelsCompleted: number): number {
+  assertNonNegativeInteger(levelsCompleted, "Levels completed");
+  return 10 * levelsCompleted + REVERSE_RECALL_SESSION_BONUS_XP;
+}
+
+/** Speed Blitz run: round(score / 10) + 25 when the max combo reached 10. */
+export function blitzRunXp(score: number, maxCombo: number): number {
+  assertNonNegativeInteger(score, "Score");
+  assertNonNegativeInteger(maxCombo, "Max combo");
+  return (
+    Math.round(score / 10) + (maxCombo >= BLITZ_XP_COMBO_MIN ? BLITZ_XP_COMBO_BONUS : 0)
+  );
+}
+
+/**
+ * The daily-cap gate: awards as much of the requested XP as the day's
+ * remaining headroom allows. PRD §5.7 ("results always record what was
+ * actually awarded") means an over-cap event is partially awarded, never
+ * rejected, and never paid out the next day.
+ */
+export function applyDailyXpCap(requestedXp: number, awardedToday: number): number {
+  assertNonNegativeInteger(requestedXp, "Requested XP");
+  assertNonNegativeInteger(awardedToday, "XP awarded today");
+  return Math.max(0, Math.min(requestedXp, DAILY_XP_CAP - awardedToday));
+}

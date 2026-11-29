@@ -1,4 +1,9 @@
+import type { DailyStateResponse } from "@/lib/api/daily-state";
 import type { DailyFetchErrorCode } from "@/lib/daily/fetch-daily";
+import {
+  dailyStateDraftToRecord,
+  dailyStateResultToRecord,
+} from "@/lib/daily/page-state";
 import type { DailyPayload } from "@/lib/game/schemas";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { MadarikDailyRecord } from "@/lib/store/schema";
@@ -6,8 +11,10 @@ import type { MadarikDailyRecord } from "@/lib/store/schema";
 export type DailyFetchStatus = "pending" | "error" | "success";
 
 export interface HomePuzzleCardInput {
-  /** Local storage is not trusted until the persisted store has hydrated. */
-  readonly hydrationReady: boolean;
+  /** Nothing renders before the session and — for a signed-in user — the
+   *  server's daily state are known; an unready card never pretends to know
+   *  the day's outcome. */
+  readonly ready: boolean;
   /** The Riyadh date is a client-only snapshot; nothing renders before it. */
   readonly puzzleDate: CivilDate | null;
   readonly dailyRecord: MadarikDailyRecord | undefined;
@@ -29,17 +36,36 @@ export type HomePuzzleCardState =
       readonly fetchError: DailyFetchErrorCode | null;
     };
 
+/** The server's stored day becomes the card's record, or undefined when the
+ *  day is fresh there. The session attempt outranks it (see the card). */
+export function dailyServerStateToRecord(
+  state: DailyStateResponse | undefined,
+): MadarikDailyRecord | undefined {
+  if (state === undefined) {
+    return undefined;
+  }
+  if (state.result !== null) {
+    return dailyStateResultToRecord(state.result);
+  }
+  if (state.draft !== null) {
+    return dailyStateDraftToRecord(state.draft);
+  }
+  return undefined;
+}
+
 /**
- * Derives the one state the home puzzle card may render. The local record
- * decides the status and the call to action as soon as the store has hydrated;
+ * Derives the one state the home puzzle card may render. The record decides
+ * the status and the call to action as soon as the session layer is ready;
  * the network only contributes the puzzle number. A fetch error matters by
- * itself only when there is no local attempt yet — a finished day stays a
- * finished day regardless of the request, and the number is simply omitted.
+ * itself only when there is no attempt yet — a finished day stays a finished
+ * day regardless of the request, and the number is simply omitted. A failed
+ * server-state read reads as a fresh day: the /daily screen resolves the
+ * truth from the database when the player follows the card's action.
  */
 export function resolveHomePuzzleCardState(
   input: HomePuzzleCardInput,
 ): HomePuzzleCardState {
-  if (!input.hydrationReady || input.puzzleDate === null) {
+  if (!input.ready || input.puzzleDate === null) {
     return { kind: "loading" };
   }
 

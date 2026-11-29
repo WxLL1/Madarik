@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  applyDailyXpCap,
+  blitzRunXp,
+  dailyWinXp,
+  DAILY_CHALLENGE_XP,
+  DAILY_LOSS_XP,
+  DAILY_XP_CAP,
+  logicSolveXp,
+  matrixRunXp,
+  nBackSessionXp,
+  reverseRecallSessionXp,
+  SUDOKU_SOLVE_XP,
+} from "./xp";
+
+describe("dailyWinXp", () => {
+  it.each([
+    [0, 100],
+    [1, 90],
+    [2, 80],
+    [4, 60],
+    [6, 40],
+    [10, 40],
+  ])("awards %i XP for %i mistakes (floor 40)", (mistakes, expected) => {
+    expect(dailyWinXp(mistakes)).toBe(expected);
+  });
+
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects invalid mistakes %s",
+    (mistakes) => {
+      expect(() => dailyWinXp(mistakes)).toThrow(RangeError);
+    },
+  );
+});
+
+describe("matrixRunXp", () => {
+  it.each([
+    [1, 10],
+    [5, 50],
+    [34, 340],
+  ])("awards 10 XP per best level (%i → %i)", (bestLevel, expected) => {
+    expect(matrixRunXp(bestLevel)).toBe(expected);
+  });
+
+  it.each([0, -1, 2.5, Number.NaN])("rejects invalid best level %s", (bestLevel) => {
+    expect(() => matrixRunXp(bestLevel)).toThrow(RangeError);
+  });
+});
+
+describe("sudoku and logic XP", () => {
+  it("awards the fixed per-size sudoku XP (PRD §5.7)", () => {
+    expect(SUDOKU_SOLVE_XP[4]).toBe(40);
+    expect(SUDOKU_SOLVE_XP[6]).toBe(80);
+    expect(SUDOKU_SOLVE_XP[9]).toBe(150);
+  });
+
+  it("awards the per-puzzle logic xp_reward", () => {
+    expect(logicSolveXp(50)).toBe(50);
+    expect(logicSolveXp(90)).toBe(90);
+  });
+
+  it.each([0, -5, 2.5, Number.NaN])(
+    "rejects invalid logic xp_reward %s",
+    (xpReward) => {
+      expect(() => logicSolveXp(xpReward)).toThrow(RangeError);
+    },
+  );
+});
+
+describe("nBackSessionXp", () => {
+  it("awards the completion bonus alone for zero correct responses", () => {
+    expect(nBackSessionXp(0)).toBe(25);
+  });
+
+  it.each([
+    [10, 75],
+    [20, 125],
+    [24, 145],
+  ])("awards 5 XP per correct response (%i → %i)", (correct, expected) => {
+    expect(nBackSessionXp(correct)).toBe(expected);
+  });
+
+  it("caps the response XP at 150 while keeping the bonus (max 175)", () => {
+    expect(nBackSessionXp(30)).toBe(175);
+    expect(nBackSessionXp(1000)).toBe(175);
+  });
+
+  it.each([-1, 0.5, Number.NaN])("rejects invalid correct responses %s", (correct) => {
+    expect(() => nBackSessionXp(correct)).toThrow(RangeError);
+  });
+});
+
+describe("reverseRecallSessionXp", () => {
+  it.each([
+    [0, 50],
+    [3, 80],
+    [7, 120],
+  ])(
+    "awards 10 XP per completed level plus the bonus (%i → %i)",
+    (levels, expected) => {
+      expect(reverseRecallSessionXp(levels)).toBe(expected);
+    },
+  );
+
+  it.each([-1, 2.5, Number.NaN])("rejects invalid levels completed %s", (levels) => {
+    expect(() => reverseRecallSessionXp(levels)).toThrow(RangeError);
+  });
+});
+
+describe("blitzRunXp", () => {
+  it("awards nothing for a scoreless run", () => {
+    expect(blitzRunXp(0, 0)).toBe(0);
+  });
+
+  it.each([
+    [100, 5, 10],
+    [95, 0, 10],
+    [105, 0, 11],
+    [30, 3, 3],
+  ])("rounds score/10 half-up (%i, combo %i → %i)", (score, maxCombo, expected) => {
+    expect(blitzRunXp(score, maxCombo)).toBe(expected);
+  });
+
+  it("adds the +25 bonus exactly when the max combo reaches 10", () => {
+    expect(blitzRunXp(100, 9)).toBe(10);
+    expect(blitzRunXp(100, 10)).toBe(35);
+    expect(blitzRunXp(100, 24)).toBe(35);
+  });
+
+  it.each([
+    [-1, 0],
+    [0, -1],
+    [10.5, 0],
+    [Number.NaN, 0],
+  ])("rejects invalid score/max combo %s", (score, maxCombo) => {
+    expect(() => blitzRunXp(score, maxCombo)).toThrow(RangeError);
+  });
+});
+
+describe("fixed XP constants", () => {
+  it("pins the daily loss, challenge, and cap values (PRD §5.7)", () => {
+    expect(DAILY_LOSS_XP).toBe(20);
+    expect(DAILY_CHALLENGE_XP).toBe(50);
+    expect(DAILY_XP_CAP).toBe(1_000);
+  });
+});
+
+describe("applyDailyXpCap", () => {
+  it("awards everything below the cap", () => {
+    expect(applyDailyXpCap(100, 0)).toBe(100);
+    expect(applyDailyXpCap(150, 850)).toBe(150);
+  });
+
+  it("lands exactly on the cap", () => {
+    expect(applyDailyXpCap(150, 850)).toBe(150);
+    expect(applyDailyXpCap(40, 960)).toBe(40);
+  });
+
+  it("partially awards an event that overflows the cap", () => {
+    expect(applyDailyXpCap(150, 900)).toBe(100);
+    expect(applyDailyXpCap(80, 950)).toBe(50);
+  });
+
+  it("awards nothing once the day's cap is spent", () => {
+    expect(applyDailyXpCap(150, 1000)).toBe(0);
+    expect(applyDailyXpCap(150, 1200)).toBe(0);
+    expect(applyDailyXpCap(0, 0)).toBe(0);
+  });
+
+  it.each([
+    [-1, 0],
+    [0, -1],
+    [1.5, 0],
+    [Number.NaN, 0],
+  ])("rejects invalid requested/today XP pairs (%s, %s)", (requested, awarded) => {
+    expect(() => applyDailyXpCap(requested, awarded)).toThrow(RangeError);
+  });
+});

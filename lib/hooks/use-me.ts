@@ -1,0 +1,31 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
+import { useMadarikSession } from "./use-madarik-session";
+import { fetchMe, MeFetchError, isRetryableMeFetchErrorCode } from "./fetch-me";
+
+export const ME_QUERY_KEY = "me" as const;
+
+/**
+ * The signed-in user's server progress (GET /api/me). The query waits for the
+ * session to resolve and stays disabled for guests, so a guest never issues
+ * the request and the cache holds nothing fabricated. Keyed by the session's
+ * user id so a second account signing in on the same tab never serves the
+ * first account's numbers. A 401 (expired session) surfaces as a typed
+ * UNAUTHORIZED error — an honest guest state, never fabricated data.
+ */
+export function useMe() {
+  const { user, isPending } = useMadarikSession();
+
+  return useQuery({
+    queryKey: [ME_QUERY_KEY, user?.id ?? null],
+    queryFn: () => fetchMe(),
+    enabled: !isPending && user !== null,
+    staleTime: 30_000,
+    retry: (failureCount, error) =>
+      error instanceof MeFetchError && !isRetryableMeFetchErrorCode(error.code)
+        ? false
+        : failureCount < 2,
+  });
+}

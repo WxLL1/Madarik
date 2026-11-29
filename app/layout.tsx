@@ -50,12 +50,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ar" dir="rtl" className={`${fontSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <DirectionProvider dir="rtl">
-          <SiteHeader />
-          <main className="flex flex-1 flex-col">
-            <QueryProvider>{children}</QueryProvider>
-          </main>
-          <SiteFooter />
-          <FirstVisitTracker />
+          {/* The provider wraps the whole tree, header included: the account
+              menu clears cached account data at sign-out (P2.4). */}
+          <QueryProvider>
+            <SiteHeader />
+            <main className="flex flex-1 flex-col">{children}</main>
+            <SiteFooter />
+            <FirstVisitTracker />
+          </QueryProvider>
         </DirectionProvider>
       </body>
     </html>

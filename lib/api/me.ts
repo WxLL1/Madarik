@@ -1,0 +1,205 @@
+import { z } from "zod";
+
+import { getRankProgress } from "@/lib/progression/ranks";
+import {
+  getDailyChallengeForDate,
+  type DailyChallengeTarget,
+} from "@/lib/progression/daily-challenges";
+import type { CivilDate } from "@/lib/game/riyadh-date";
+
+/**
+ * The GET /api/me response (PRD §8): profile, XP, rank, streak, per-game
+ * progress, achievements, and today's daily challenge state — all built from
+ * database rows through the tested pure progression modules.
+ */
+
+export const meResponseSchema = z.strictObject({
+  profile: z.strictObject({
+    displayName: z.string().nullable(),
+    timezone: z.string(),
+  }),
+  xp: z.strictObject({
+    total: z.number().int().min(0),
+    today: z.number().int().min(0),
+    day: z.string().nullable(),
+  }),
+  rank: z.strictObject({
+    level: z.number().int().min(1).max(10),
+    name: z.string(),
+    threshold: z.number().int().min(0),
+    next: z
+      .strictObject({
+        level: z.number().int(),
+        name: z.string(),
+        threshold: z.number().int(),
+      })
+      .nullable(),
+    xpToNext: z.number().int().nullable(),
+  }),
+  streak: z.strictObject({
+    current: z.number().int().min(0),
+    best: z.number().int().min(0),
+    lastDay: z.string().nullable(),
+  }),
+  progress: z.array(
+    z.strictObject({
+      game: z.string(),
+      bestLevel: z.number().int().min(0),
+      bestScore: z.number().int().min(0),
+      bestLength: z.number().int().min(0),
+      solves: z.number().int().min(0),
+      plays: z.number().int().min(0),
+      unlocked: z.unknown(),
+    }),
+  ),
+  achievements: z.array(
+    z.strictObject({
+      key: z.string(),
+      title: z.string(),
+      description: z.string(),
+      unlockedAt: z.string().nullable(),
+    }),
+  ),
+  dailyChallenge: z.strictObject({
+    date: z.string(),
+    game: z.string(),
+    kind: z.string(),
+    threshold: z.number().nullable(),
+    status: z.enum(["pending", "done"]),
+  }),
+});
+
+export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const meProfileRowSchema = z.strictObject({
+  display_name: z.string().nullable(),
+  timezone: z.string(),
+});
+export type MeProfileRow = z.infer<typeof meProfileRowSchema>;
+
+export const meStatsRowSchema = z.strictObject({
+  total_xp: z.number().int().min(0),
+  xp_today: z.number().int().min(0),
+  xp_day: z.string().nullable(),
+  current_streak: z.number().int().min(0),
+  best_streak: z.number().int().min(0),
+  streak_last_day: z.string().nullable(),
+});
+export type MeStatsRow = z.infer<typeof meStatsRowSchema>;
+
+export const meProgressRowSchema = z.strictObject({
+  game: z.string(),
+  best_level: z.number().int().min(0),
+  best_score: z.number().int().min(0),
+  best_length: z.number().int().min(0),
+  solves: z.number().int().min(0),
+  plays: z.number().int().min(0),
+  unlocked: z.unknown(),
+});
+export type MeProgressRow = z.infer<typeof meProgressRowSchema>;
+
+export const meAchievementCatalogRowSchema = z.strictObject({
+  key: z.string(),
+  title: z.string(),
+  description: z.string(),
+});
+export type MeAchievementCatalogRow = z.infer<typeof meAchievementCatalogRowSchema>;
+
+export const meUnlockedAchievementRowSchema = z.strictObject({
+  achievement_key: z.string(),
+  unlocked_at: z.string(),
+});
+export type MeUnlockedAchievementRow = z.infer<typeof meUnlockedAchievementRowSchema>;
+
+function serializeChallengeThreshold(target: DailyChallengeTarget): number | null {
+  switch (target.kind) {
+    case "session_accuracy":
+      return target.minAccuracy;
+    case "best_level":
+      return target.minLevel;
+    case "best_length":
+      return target.minLength;
+    case "score":
+      return target.minScore;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Builds the /api/me response. Missing rows mean a fresh account: zeroed
+ * stats, no progress rows, no unlocks — honest empty state, never fabricated.
+ */
+export function buildMeResponse(input: {
+  today: CivilDate;
+  profile: MeProfileRow | null;
+  stats: MeStatsRow | null;
+  progress: MeProgressRow[];
+  achievementCatalog: MeAchievementCatalogRow[];
+  unlockedAchievements: MeUnlockedAchievementRow[];
+  challengeCompleted: boolean;
+}): MeResponse {
+  const rank = getRankProgress(input.stats?.total_xp ?? 0);
+  const challenge = getDailyChallengeForDate(input.today);
+  const unlockedAtByKey = new Map(
+    input.unlockedAchievements.map((row) => [row.achievement_key, row.unlocked_at]),
+  );
+
+  const catalogByKey = new Map(input.achievementCatalog.map((row) => [row.key, row]));
+  const extraKeys = [...unlockedAtByKey.keys()].filter((key) => !catalogByKey.has(key));
+  const orderedKeys = [
+    ...input.achievementCatalog.map((row) => row.key),
+    ...extraKeys.sort(),
+  ];
+
+  return meResponseSchema.parse({
+    profile: {
+      displayName: input.profile?.display_name ?? null,
+      timezone: input.profile?.timezone ?? "Asia/Riyadh",
+    },
+    xp: {
+      total: input.stats?.total_xp ?? 0,
+      today: input.stats?.xp_today ?? 0,
+      day: input.stats?.xp_day ?? null,
+    },
+    rank: {
+      level: rank.level,
+      name: rank.name,
+      threshold: rank.threshold,
+      next: rank.next,
+      xpToNext: rank.xpToNext,
+    },
+    streak: {
+      current: input.stats?.current_streak ?? 0,
+      best: input.stats?.best_streak ?? 0,
+      lastDay: input.stats?.streak_last_day ?? null,
+    },
+    progress: input.progress.map((row) => ({
+      game: row.game,
+      bestLevel: row.best_level,
+      bestScore: row.best_score,
+      bestLength: row.best_length,
+      solves: row.solves,
+      plays: row.plays,
+      unlocked: row.unlocked,
+    })),
+    achievements: orderedKeys.map((key) => {
+      const catalogRow = catalogByKey.get(key);
+      const unlockedAt = unlockedAtByKey.get(key) ?? null;
+
+      return {
+        key,
+        title: catalogRow?.title ?? key,
+        description: catalogRow?.description ?? "",
+        unlockedAt,
+      };
+    }),
+    dailyChallenge: {
+      date: input.today,
+      game: challenge.game,
+      kind: challenge.kind,
+      threshold: serializeChallengeThreshold(challenge),
+      status: input.challengeCompleted ? "done" : "pending",
+    },
+  });
+}

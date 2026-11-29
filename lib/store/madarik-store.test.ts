@@ -1,12 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  startDailyAttempt,
-  submitDailyGuess,
-  toggleDailySelection,
-  type DailyGameState,
-} from "@/lib/game/daily-connections";
-import { createTestPuzzle } from "@/lib/game/test-fixtures";
 import { createMadarikStore } from "./madarik-store";
 import { anonIdSchema } from "./anon-id";
 import { MADARIK_STORAGE_KEY, migrateMadarikState } from "./persistence";
@@ -209,8 +202,8 @@ describe("Madarik store persistence", () => {
     const store = createTestStore(storage);
 
     expect(getPersistedState(store)).toEqual(createInitialMadarikState(TEST_ANON_ID));
-    store.getState().actions.startDaily("2026-11-22");
-    expect(store.getState().daily["2026-11-22"]?.status).toBe("in_progress");
+    store.getState().actions.recordMatrixPlay(2);
+    expect(store.getState().matrix).toEqual({ bestLevel: 2, plays: 1 });
     expect(removeItem).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
   });
@@ -290,183 +283,7 @@ describe("anonymous ID lifecycle", () => {
   });
 });
 
-function submitWords(
-  attempt: DailyGameState,
-  words: readonly string[],
-): DailyGameState {
-  const selected = words.reduce(
-    (current, word) => toggleDailySelection(current, word),
-    attempt,
-  );
-  return submitDailyGuess(selected);
-}
-
 describe("Madarik store actions", () => {
-  const puzzleDate = "2026-11-22";
-
-  it("starts a daily attempt once and restores it after reload", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    const setItem = vi.spyOn(storage, "setItem");
-
-    store.getState().actions.startDaily(puzzleDate);
-    store.getState().actions.startDaily(puzzleDate);
-
-    expect(store.getState().daily[puzzleDate]).toEqual({
-      status: "in_progress",
-      guesses: [],
-      mistakes: 0,
-      timeMs: 0,
-    });
-    expect(setItem).toHaveBeenCalledTimes(1);
-
-    const restored = createTestStore(storage, OTHER_ANON_ID);
-    expect(restored.getState().daily[puzzleDate]).toEqual(
-      store.getState().daily[puzzleDate],
-    );
-  });
-
-  it("records exactly one new daily guess and ignores stale submissions", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    const puzzle = createTestPuzzle();
-    const attempt = startDailyAttempt(puzzle, puzzleDate);
-    const wrongAttempt = submitWords(attempt, ["شمس", "قمر", "نجم", "بحر"]);
-    store.getState().actions.startDaily(puzzleDate);
-
-    store.getState().actions.recordDailyGuess(wrongAttempt);
-
-    expect(store.getState().daily[puzzleDate]).toEqual({
-      status: "in_progress",
-      guesses: [[1, 1, 1, 2]],
-      mistakes: 1,
-      timeMs: 0,
-    });
-    expect(wrongAttempt.oneAway).toBe(true);
-
-    const setItem = vi.spyOn(storage, "setItem");
-    store.getState().actions.recordDailyGuess(wrongAttempt);
-    expect(setItem).not.toHaveBeenCalled();
-  });
-
-  it("finishes a won daily with its elapsed time and an atomic streak commit", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    const puzzle = createTestPuzzle();
-    let attempt = startDailyAttempt(puzzle, puzzleDate);
-    store.getState().actions.startDaily(puzzleDate);
-
-    for (const group of puzzle.groups) {
-      attempt = submitWords(attempt, group.words);
-      store.getState().actions.recordDailyGuess(attempt);
-    }
-    store.getState().actions.finishDaily(puzzleDate, 134_000);
-
-    expect(attempt.status).toBe("won");
-    expect(store.getState().daily[puzzleDate]).toEqual({
-      status: "won",
-      guesses: [
-        [1, 1, 1, 1],
-        [2, 2, 2, 2],
-        [3, 3, 3, 3],
-        [4, 4, 4, 4],
-      ],
-      mistakes: 0,
-      timeMs: 134_000,
-    });
-    expect(store.getState().streak).toEqual({
-      current: 1,
-      best: 1,
-      lastDate: puzzleDate,
-    });
-
-    const setItem = vi.spyOn(storage, "setItem");
-    store.getState().actions.startDaily(puzzleDate);
-    store.getState().actions.recordDailyGuess(attempt);
-    store.getState().actions.finishDaily(puzzleDate, 134_000);
-    store.getState().actions.commitStreak(puzzleDate);
-    expect(setItem).not.toHaveBeenCalled();
-  });
-
-  it("commits the streak after a loss and locks the finished attempt", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    const puzzle = createTestPuzzle();
-    let attempt = startDailyAttempt(puzzle, puzzleDate);
-    store.setState({
-      streak: { current: 2, best: 2, lastDate: "2026-11-21" },
-    });
-    store.getState().actions.startDaily(puzzleDate);
-
-    for (let guess = 0; guess < 4; guess += 1) {
-      attempt = submitWords(attempt, ["شمس", "قمر", "نجم", "بحر"]);
-      store.getState().actions.recordDailyGuess(attempt);
-    }
-    store.getState().actions.finishDaily(puzzleDate, 90_000);
-
-    expect(attempt.status).toBe("lost");
-    expect(store.getState().daily[puzzleDate]).toMatchObject({
-      status: "lost",
-      mistakes: 4,
-      timeMs: 90_000,
-    });
-    expect(store.getState().streak).toEqual({
-      current: 3,
-      best: 3,
-      lastDate: puzzleDate,
-    });
-
-    const setItem = vi.spyOn(storage, "setItem");
-    store.getState().actions.startDaily(puzzleDate);
-    store.getState().actions.recordDailyGuess(attempt);
-    expect(setItem).not.toHaveBeenCalled();
-  });
-
-  it("does not finish or commit a streak for an in-progress day", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    store.getState().actions.startDaily(puzzleDate);
-    const setItem = vi.spyOn(storage, "setItem");
-
-    store.getState().actions.finishDaily(puzzleDate, 1_000);
-    store.getState().actions.commitStreak(puzzleDate);
-
-    expect(store.getState().daily[puzzleDate]?.timeMs).toBe(0);
-    expect(store.getState().streak).toEqual({
-      current: 0,
-      best: 0,
-      lastDate: null,
-    });
-    expect(setItem).not.toHaveBeenCalled();
-  });
-
-  it("repairs a missing streak commit once for an already-finished day", () => {
-    const storage = new MemoryStorage();
-    const store = createTestStore(storage);
-    store.setState({
-      daily: {
-        [puzzleDate]: {
-          status: "won",
-          guesses: [[1, 1, 1, 1]],
-          mistakes: 0,
-          timeMs: 10_000,
-        },
-      },
-      streak: { current: 3, best: 5, lastDate: "2026-11-21" },
-    });
-
-    store.getState().actions.commitStreak(puzzleDate);
-
-    expect(store.getState().streak).toEqual({
-      current: 4,
-      best: 5,
-      lastDate: puzzleDate,
-    });
-    const setItem = vi.spyOn(storage, "setItem");
-    store.getState().actions.commitStreak(puzzleDate);
-    expect(setItem).not.toHaveBeenCalled();
-  });
-
   it("counts matrix plays and keeps the highest level ever reached", () => {
     const store = createTestStore(new MemoryStorage());
 
@@ -486,7 +303,7 @@ describe("Madarik store actions", () => {
     store.getState().actions.reset();
 
     expect(getPersistedState(store)).toEqual(createInitialMadarikState(TEST_ANON_ID));
-    expect(typeof store.getState().actions.startDaily).toBe("function");
+    expect(typeof store.getState().actions.recordMatrixPlay).toBe("function");
     const setItem = vi.spyOn(storage, "setItem");
     store.getState().actions.reset();
     expect(setItem).not.toHaveBeenCalled();
@@ -500,14 +317,14 @@ describe("Madarik store actions", () => {
     store.setState({ matrix: store.getState().matrix });
 
     expect(setItem).not.toHaveBeenCalled();
-    store.getState().actions.startDaily(puzzleDate);
+    store.getState().actions.recordMatrixPlay(1);
     expect(setItem).toHaveBeenCalledTimes(1);
   });
 
   it("persists data only, never action functions", () => {
     const storage = new MemoryStorage();
     const store = createTestStore(storage);
-    store.getState().actions.startDaily(puzzleDate);
+    store.getState().actions.recordMatrixPlay(3);
 
     expect(readStoredEnvelope(storage).state).toEqual(getPersistedState(store));
     expect(readStoredEnvelope(storage).state).not.toHaveProperty("actions");

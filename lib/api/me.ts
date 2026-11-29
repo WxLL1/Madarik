@@ -203,3 +203,12 @@ export function buildMeResponse(input: {
     },
   });
 }
+
+/** The practice-game row of the me response, or undefined before it loads or
+ *  before the account has ever played (PRD §5.2: the best level is stored
+ *  server-side; guests read no numbers at all). */
+export function getMatrixProgress(
+  me: MeResponse | undefined,
+): MeResponse["progress"][number] | undefined {
+  return me?.progress.find((entry) => entry.game === "matrix");
+}

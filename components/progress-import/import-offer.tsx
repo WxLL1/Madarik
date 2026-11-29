@@ -20,7 +20,7 @@ import {
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { ME_QUERY_KEY, useMe } from "@/lib/hooks/use-me";
-import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
+import { readLegacyPhase1Snapshot } from "@/lib/progress-import/legacy-phase1-snapshot";
 
 /** A never-firing subscribe used only to expose the hydration boundary as a
  *  snapshot: false on the server, true on the client after hydration. */
@@ -42,7 +42,6 @@ export function ImportOffer() {
   const puzzleDate = useRiyadhToday();
   const { user, isPending: sessionPending } = useMadarikSession();
   const me = useMe();
-  const hydrationReady = useMadarikHydration();
   const queryClient = useQueryClient();
 
   const [dismissed, setDismissed] = useState(false);
@@ -59,18 +58,20 @@ export function ImportOffer() {
   );
 
   const payload = useMemo<ProgressImportRequest | null>(() => {
-    if (!mounted || !hydrationReady || puzzleDate === null) {
+    if (!mounted || puzzleDate === null) {
       return null;
     }
 
-    const state = useMadarikStore.getState();
-    return buildProgressImportPayload({
-      today: puzzleDate,
-      localState: { streak: state.streak, daily: state.daily, matrix: state.matrix },
-    });
-    // The snapshot is read once per offer: the import is a one-time bridge of
-    // Phase 1 data, not a live view.
-  }, [mounted, hydrationReady, puzzleDate]);
+    /* The Phase 1 snapshot comes from the device's legacy staging copy (the
+     * store no longer persists progress). Read once per offer: the import is
+     * a one-time bridge of Phase 1 data, not a live view. */
+    const snapshot = readLegacyPhase1Snapshot();
+    if (snapshot === null) {
+      return null;
+    }
+
+    return buildProgressImportPayload({ today: puzzleDate, snapshot });
+  }, [mounted, puzzleDate]);
 
   const importMutation = useMutation({
     mutationFn: (request: ProgressImportRequest) =>

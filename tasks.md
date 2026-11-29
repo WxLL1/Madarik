@@ -522,9 +522,76 @@ contract-tested; one real account verified end-to-end live.
 > import, future day, >90-day day, bad outcome, bad mistakes, non-object
 > payload), and verify:rls extended to daily_drafts + import_local_progress.
 
-- [ ] P3.3 Store schema v2: prefs + anonId only; remove the streak/daily/
+- [x] P3.3 Store schema v2: prefs + anonId only; remove the streak/daily/
       matrix slices and rewire every consumer to server hooks; update the
       M3-era store tests.
+
+> P3.3 notes: the persisted store (lib/store/schema.ts, MADARIK_STATE_VERSION
+> = 2) now holds only the anonymous identity — madarikStateSchema is a
+> strictObject of {v: 2, anonId}; no prefs exist today, so none were invented
+> (an empty prefs object would be dead plumbing; the shape is additive when a
+> real pref arrives). The Phase 1 (v1) shape lives on only as
+> lib/store/phase1-schema.ts — the exact old contracts (streak refine, daily
+> record, matrix state) — because the one-time import still reads a device's
+> Phase 1 data. The v1→v2 migration (persistence.migrateMadarikState) keeps
+> the anonId (recovered, or a fresh generated one when invalid) and drops the
+> progress slices; read() stays version-strict and the factory saves the
+> post-hydration state, which zustand's own migration already rewrote, so
+> hydration itself materializes the v2 envelope. **Legacy staging (the key
+> P3.2-preservation decision):** the store factory's first act is
+> preserveLegacyPhase1Data (lib/progress-import/legacy-phase1-snapshot) —
+> while the offer is unhandled (no madarik:v1:progress-import marker), a v1
+> envelope with importable content is copied once to
+> madarik:v1:phase1-progress; the import offer reads the staging copy first
+> (fallback: a main key not yet rewritten), and markImportHandled (import /
+> skip / IMPORT_NOT_ELIGIBLE) deletes the staging copy with the marker. This
+> is deliberately bounded bookkeeping: never read by gameplay, validated with
+> the phase1 schema, deleted when the offer concludes; without it, the v2
+> store's first write (e.g. a guest matrix play before signing in) would
+> destroy the import's data source for exactly the users it exists to serve.
+> Consumers rewired to server hooks: the matrix screen, start state, and
+> game-over state read the best through /api/me (getMatrixProgress in
+> lib/api/me) and record through a wired POST /api/games/matrix/finish — the
+> P2.3 route existed with tests but no client called it; useMatrixFinish
+> (lib/hooks, postGameJson + gameResultSummarySchema) posts once per finished
+> game, never auto-retries (a repeat post is a distinct game), invalidates
+> me, and the game-over screen surfaces a retry affordance on retryable
+> failures; the new-best moment compares against the pre-refetch server best.
+> Guests see no numbers anywhere (nothing is saved): the entry card, matrix
+> start, and game-over show the pinned §5.6 prompt (extracted to
+> components/guest-save-prompt; StreakGuestPrompt renamed and the streak
+> summary props reduced to current/best), and the rules line «يُحفظ أفضل
+> مستوى على جهازك فقط.» became «يُحفظ أفضل مستوى في حسابك عند تسجيل
+> الدخول.» — the old device-only claim was now false. The Phase 1 store
+> actions recordMatrixPlay + reset are deleted (reset had no callers;
+> updateMatrixBestLevel and useMadarikHydration had no remaining consumers
+> and were removed with their tests), and the daily attempt record type
+> moved to lib/daily/daily-record.ts (DailyRecord — the shared contract of
+> the memory attempt, the stored result, and the draft). Tests: schema.test
+> rewritten for v2 (progress slices now REJECTED), phase1-schema.test carries
+> the v1 validation suite, madarik-store.test rewritten (v2 envelope,
+> v1→v2 migration keeping the anonId, staging integration incl. handled/empty/
+> corrupt/no-restage, storage-failure semantics, no actions), new
+> legacy-phase1-snapshot.test, build-import-payload.test over the Phase 1
+> snapshot with dynamic Riyadh dates, marker test covers the staging
+> discard. QA: failure-states' storage proof strengthened to the full
+> envelope — exactly {state:{v:2,anonId},version:2} plus the first-visit
+> marker and nothing else — after a guest daily guess (13/13 PASS, the v1
+> corrupt variants now exercise the migration). Live verification on the
+> production build through the browser: guest → matrix start/game-over show
+> the pinned prompt, a played game persists nothing (v2-only envelope, zero
+> /api/games posts), the daily double-submit leaves only the anon ID;
+> signed-in → winning to level 3 then losing fires exactly one
+> POST /api/games/matrix/finish (200) → me progress {bestLevel 3, plays 1},
+> game-over shows «أفضل مستوى سُجّل لك: 3» + the new-best badge after the me
+> refetch, and the home card + /matrix start screen show the server numbers;
+> staging/import → seeded v1 envelope → load stages it (anonId preserved,
+> main key migrated to v2) → sign-up → offer → import → 1 historical row
+> (xp 0), stats {current 0 (island gap), best 9}, matrix 6/12, staging
+> deleted, marker set → reload → the offer never returns; entry card shows
+> «أفضل مستوى وصلتَ إليه: 6.» — then both throwaway accounts cascade-deleted
+> back to zero rows. Gates: 1007 tests (was 995), typecheck, eslint,
+> prettier, next build green.
 
 **Exit:** a signed-in user's progress survives clearing localStorage and
 appears on a second device; guests leave no persisted progress; a QA script

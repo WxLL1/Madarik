@@ -1,13 +1,13 @@
 import { IMPORT_DAILY_WINDOW_DAYS, type ProgressImportRequest } from "@/lib/api/import";
 import { addCivilDays, type CivilDate } from "@/lib/game/riyadh-date";
-import type { MadarikPersistedState } from "@/lib/store/schema";
+import type { Phase1State } from "@/lib/store/phase1-schema";
 
 export interface BuildImportPayloadInput {
   /** The Riyadh platform day the offer runs on; the window is anchored to it. */
   readonly today: CivilDate;
-  /** The Phase 1 local snapshot (never trusted — every field is re-validated
-   *  by the API contract before anything reaches the database). */
-  readonly localState: Pick<MadarikPersistedState, "streak" | "daily" | "matrix">;
+  /** The Phase 1 local snapshot from the legacy staging copy (never trusted —
+   *  the API contract re-validates everything before anything reaches SQL). */
+  readonly snapshot: Phase1State;
 }
 
 /**
@@ -23,7 +23,7 @@ export function buildProgressImportPayload(
 ): ProgressImportRequest | null {
   const cutoff = addCivilDays(input.today, -(IMPORT_DAILY_WINDOW_DAYS - 1));
 
-  const dailyRecords = Object.entries(input.localState.daily)
+  const dailyRecords = Object.entries(input.snapshot.daily)
     .filter(([, record]) => record.status !== "in_progress")
     .filter(([day]) => day >= cutoff && day <= input.today)
     .sort(([left], [right]) => (left < right ? 1 : left > right ? -1 : 0))
@@ -36,14 +36,14 @@ export function buildProgressImportPayload(
     }));
 
   const matrix =
-    input.localState.matrix.plays >= 1 && input.localState.matrix.bestLevel >= 1
+    input.snapshot.matrix.plays >= 1 && input.snapshot.matrix.bestLevel >= 1
       ? {
-          best_level: input.localState.matrix.bestLevel,
-          plays: input.localState.matrix.plays,
+          best_level: input.snapshot.matrix.bestLevel,
+          plays: input.snapshot.matrix.plays,
         }
       : null;
 
-  const bestStreak = input.localState.streak.best;
+  const bestStreak = input.snapshot.streak.best;
 
   if (bestStreak === 0 && matrix === null && dailyRecords.length === 0) {
     return null;

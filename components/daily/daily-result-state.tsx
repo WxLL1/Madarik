@@ -16,7 +16,8 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StreakGuestPrompt, StreakSummary } from "@/components/streak-summary";
+import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { StreakSummary } from "@/components/streak-summary";
 import { trackShareClicked } from "@/lib/analytics/track-analytics-event";
 import { publicEnv } from "@/lib/env";
 import { formatCountdown } from "@/lib/daily/countdown";
@@ -30,12 +31,12 @@ import {
 import { useMe } from "@/lib/hooks/use-me";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
 import type { DailyPayload } from "@/lib/game/schemas";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 import { DailySurface } from "./daily-surface";
 
 interface DailyResultStateProps {
   readonly puzzleDate: CivilDate;
-  readonly record: MadarikDailyRecord;
+  readonly record: DailyRecord;
   readonly payload: DailyPayload | null;
   /** The session decides where the streak is read from: the server for a
    *  signed-in user, the pinned sign-in prompt for a guest (PRD §5.6). */
@@ -177,16 +178,10 @@ export function DailyResultState({
         me.data === undefined ? (
           <Skeleton className="h-5 w-52" />
         ) : (
-          <StreakSummary
-            streak={{
-              current: me.data.streak.current,
-              best: me.data.streak.best,
-              lastDate: me.data.streak.lastDay,
-            }}
-          />
+          <StreakSummary current={me.data.streak.current} best={me.data.streak.best} />
         )
       ) : (
-        <StreakGuestPrompt />
+        <GuestSavePrompt />
       )}
       {finishFailure !== undefined && (
         <>

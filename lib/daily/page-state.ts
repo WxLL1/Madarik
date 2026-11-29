@@ -1,7 +1,7 @@
 import type { DailyStateResponse } from "@/lib/api/daily-state";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { DailyPayload } from "@/lib/game/schemas";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 import type { DailyFetchErrorCode } from "./fetch-daily";
 import { getDailyFetchMessage } from "./fetch-daily";
 import type { DailyStateFetchErrorCode } from "./fetch-daily-state";
@@ -24,7 +24,7 @@ export interface DailyPageStateInput {
   readonly serverState: DailyStateResponse | null;
   /** The session attempt from the memory store: the guest's only source, and
    *  the signed-in user's fresher in-tab fallback. */
-  readonly memoryRecord: MadarikDailyRecord | null;
+  readonly memoryRecord: DailyRecord | null;
   readonly fetchStatus: DailyFetchStatus;
   readonly fetchErrorCode?: DailyFetchErrorCode;
   readonly payload?: DailyPayload;
@@ -37,20 +37,20 @@ export type DailyPageState =
   | {
       readonly kind: "already-played";
       readonly puzzleDate: CivilDate;
-      readonly record: MadarikDailyRecord;
+      readonly record: DailyRecord;
       readonly payload: DailyPayload | null;
     }
   | {
       readonly kind: "playable";
       readonly puzzleDate: CivilDate;
       readonly payload: DailyPayload;
-      readonly record: MadarikDailyRecord | null;
+      readonly record: DailyRecord | null;
     };
 
 /** The stored server result becomes the record every surface already renders. */
 export function dailyStateResultToRecord(
   result: NonNullable<DailyStateResponse["result"]>,
-): MadarikDailyRecord {
+): DailyRecord {
   return {
     status: result.outcome === "win" ? "won" : "lost",
     guesses: result.guesses,
@@ -62,7 +62,7 @@ export function dailyStateResultToRecord(
 /** The stored server draft becomes an in-progress record for the board. */
 export function dailyStateDraftToRecord(
   draft: NonNullable<DailyStateResponse["draft"]>,
-): MadarikDailyRecord {
+): DailyRecord {
   return {
     status: "in_progress",
     guesses: draft.guesses,
@@ -73,7 +73,7 @@ export function dailyStateDraftToRecord(
 
 function alreadyPlayed(
   puzzleDate: CivilDate,
-  record: MadarikDailyRecord,
+  record: DailyRecord,
   input: DailyPageStateInput,
 ): DailyPageState {
   return {
@@ -86,7 +86,7 @@ function alreadyPlayed(
 
 function playable(
   puzzleDate: CivilDate,
-  record: MadarikDailyRecord | null,
+  record: DailyRecord | null,
   input: DailyPageStateInput,
 ): DailyPageState {
   if (input.fetchStatus === "pending") {

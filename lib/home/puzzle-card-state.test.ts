@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DailyFetchErrorCode } from "@/lib/daily/fetch-daily";
 import { dailyPayloadSchema, type DailyPayload } from "@/lib/game/schemas";
 import { createTestPuzzle } from "@/lib/game/test-fixtures";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 import {
   resolveHomePuzzleCardState,
   shouldShowPuzzleCardError,
@@ -16,7 +16,7 @@ const payload: DailyPayload = dailyPayloadSchema.parse({
   payload: createTestPuzzle(),
 });
 
-function createRecord(overrides: Partial<MadarikDailyRecord> = {}): MadarikDailyRecord {
+function createRecord(overrides: Partial<DailyRecord> = {}): DailyRecord {
   return {
     status: "in_progress",
     guesses: [],

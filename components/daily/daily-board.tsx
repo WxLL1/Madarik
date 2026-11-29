@@ -26,7 +26,7 @@ import {
   emptyDailyRecord,
   useDailyAttemptStore,
 } from "@/lib/daily/daily-attempt-store";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 import { cn } from "cn";
 import { DailyGroupBand } from "./daily-group-band";
 import { DailyTile } from "./daily-tile";
@@ -80,7 +80,7 @@ interface DailyBoardProps {
   readonly puzzleDate: CivilDate;
   /** The restored attempt (server draft or session memory), or null for a
    *  fresh day. The engine rebuilds the board from it once, on mount. */
-  readonly record: MadarikDailyRecord | null;
+  readonly record: DailyRecord | null;
   /** Reports every resolved submission to the session layer, which records it
    *  in memory and — for a signed-in user — syncs the draft or the finish. */
   readonly onSubmit: (attempt: DailyGameState, timeMs: number) => void;

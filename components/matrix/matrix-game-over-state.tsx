@@ -1,29 +1,49 @@
-import { HeartCrackIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import {
+  HeartCrackIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import Link from "next/link";
 
+import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  getGamePostMessage,
+  isRetryableGamePostErrorCode,
+  type GamePostErrorCode,
+} from "@/lib/api/game-post";
 import { MatrixSurface } from "./matrix-surface";
 
 interface MatrixGameOverStateProps {
   /** The highest level the player reached this game — the score. */
   readonly level: number;
-  /** The recorded best after this game was committed to the local store. */
-  readonly bestLevel: number;
+  /** The recorded best from the server; null for a guest, whose result is
+   *  saved nowhere (PRD §5.2, §5.6). */
+  readonly bestLevel: number | null;
   /** Whether this game set a best that did not exist before it. */
   readonly isNewBest: boolean;
+  readonly signedIn: boolean;
+  /** The failed finish post, when the result could not be recorded. */
+  readonly finishFailure?: { readonly code: GamePostErrorCode };
+  readonly onRetryFinish?: () => void;
   readonly onReplay: () => void;
 }
 
 /**
- * The end of a practice game: score, recorded best, and replay. The best and
- * play count are already persisted by the time this mounts; replay starts a
- * fresh session and accumulates.
+ * The end of a practice game: score, the server-recorded best, and replay.
+ * A guest sees the reached level and the pinned sign-in prompt instead of a
+ * best claim, since their result is saved nowhere.
  */
 export function MatrixGameOverState({
   level,
   bestLevel,
   isNewBest,
+  signedIn,
+  finishFailure,
+  onRetryFinish,
   onReplay,
 }: MatrixGameOverStateProps) {
   return (
@@ -35,15 +55,40 @@ export function MatrixGameOverState({
           نفدت الأرواح
         </Badge>
       </div>
-      <p className="leading-relaxed text-muted-foreground">
-        وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>، وأفضل مستوى سُجّل
-        لك: <bdi className="tabular-nums font-semibold">{bestLevel}</bdi>.
-      </p>
+      {signedIn && bestLevel !== null ? (
+        <p className="leading-relaxed text-muted-foreground">
+          وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>، وأفضل مستوى سُجّل
+          لك: <bdi className="tabular-nums font-semibold">{bestLevel}</bdi>.
+        </p>
+      ) : (
+        <p className="leading-relaxed text-muted-foreground">
+          وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>.
+        </p>
+      )}
+      {!signedIn && <GuestSavePrompt />}
       {isNewBest && (
         <Badge variant="secondary" className="h-7 px-3 text-sm">
           <SparklesIcon aria-hidden="true" />
           أفضل مستوى جديد
         </Badge>
+      )}
+      {finishFailure !== undefined && (
+        <>
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
+          </Alert>
+          {onRetryFinish !== undefined &&
+            isRetryableGamePostErrorCode(finishFailure.code) && (
+              <Button
+                size="lg"
+                className="h-11 min-w-32 self-start"
+                onClick={onRetryFinish}
+              >
+                أعد الحفظ
+              </Button>
+            )}
+        </>
       )}
       <div className="flex justify-center gap-2">
         <Button type="button" size="lg" className="h-11 min-w-32" onClick={onReplay}>

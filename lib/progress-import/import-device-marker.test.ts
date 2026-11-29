@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  IMPORT_DEVICE_MARKER_KEY,
-  markImportHandled,
-  readImportHandled,
-} from "./import-device-marker";
+import { IMPORT_DEVICE_MARKER_KEY, LEGACY_STAGING_KEY } from "./import-keys";
+import { markImportHandled, readImportHandled } from "./import-device-marker";
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -38,13 +35,15 @@ describe("import device marker", () => {
     expect(readImportHandled({ getStorage: () => undefined })).toBe(false);
   });
 
-  it("marks the device as handled once", () => {
+  it("marks the device as handled once and discards the legacy staging copy", () => {
     const storage = new MemoryStorage();
+    storage.setItem(LEGACY_STAGING_KEY, "{}");
 
     markImportHandled({ getStorage: () => storage });
 
     expect(storage.getItem(IMPORT_DEVICE_MARKER_KEY)).toBe("1");
     expect(readImportHandled({ getStorage: () => storage })).toBe(true);
+    expect(storage.getItem(LEGACY_STAGING_KEY)).toBeNull();
   });
 
   it("treats a failing write as unhandled and a failing read as unhandled", () => {

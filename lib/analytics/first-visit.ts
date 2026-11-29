@@ -22,8 +22,8 @@ function defaultGetStorage(): Storage | undefined {
 
 /**
  * first_visit means one event per anonymous identity (PRD §5.5). The sent
- * marker lives outside the persisted store on purpose: the store's reset()
- * clears progress but keeps the identity — the same visitor, never re-fired —
+ * marker lives outside the persisted store on purpose: the store persists
+ * only the anonymous identity (PRD §6), so the same visitor is never re-fired
  * while clearing site data discards both, generates a new anonId, and the
  * next arrival is honestly a first one again.
  */

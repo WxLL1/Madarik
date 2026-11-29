@@ -522,32 +522,50 @@ async function main() {
       const counter = await page.evaluate(() =>
         document.querySelector('[aria-label^="الأخطاء"]')?.getAttribute("aria-label"),
       );
-      // Guests never persist daily progress (PRD §5.6/§8): the store keeps
-      // only the anonymous ID and empty slices, so a second guess cannot be
-      // hiding in storage — the mistake counter is the record's observable.
-      const persistedDaily = await page.evaluate(() => {
+      // Guests never persist progress (PRD §6, schema v2): after a daily guess
+      // the store's envelope holds exactly the anonymous identity, and no
+      // progress data may hide in any other madarik: key — the mistake counter
+      // is the record's observable, the storage audit is the persistence proof.
+      const audit = await page.evaluate(() => {
+        const keys = Object.keys(localStorage).filter((key) =>
+          key.startsWith("madarik:"),
+        );
         const raw = localStorage.getItem("madarik:v1");
-        if (raw === null) return null;
-        const parsed = JSON.parse(raw);
-        return parsed?.state?.daily ?? null;
+        let envelope = null;
+        try {
+          envelope = raw === null ? null : JSON.parse(raw);
+        } catch {
+          envelope = null;
+        }
+        return { keys, envelope };
       });
+      const stateKeys = audit.envelope?.state
+        ? Object.keys(audit.envelope.state).sort()
+        : [];
+      const allowedKeys = ["madarik:v1", "madarik:v1:first-visit"];
+      const extraKeys = audit.keys.filter((key) => !allowedKeys.includes(key));
       console.log(
-        `      clicks=${doubleClicks} counter=${counter} persistedDailyKeys=${persistedDaily ? Object.keys(persistedDaily).length : "absent"}`,
+        `      clicks=${doubleClicks} counter=${counter} keys=${audit.keys.join(",")} envelopeVersion=${audit.envelope?.version ?? "absent"}`,
       );
       if (
         counter === "الأخطاء 1 من 4" &&
-        persistedDaily !== null &&
-        Object.keys(persistedDaily).length === 0
+        audit.envelope !== null &&
+        audit.envelope.version === 2 &&
+        audit.envelope.state?.v === 2 &&
+        typeof audit.envelope.state?.anonId === "string" &&
+        /^[0-9a-f-]{36}$/.test(audit.envelope.state.anonId) &&
+        stateKeys.join(",") === "anonId,v" &&
+        extraKeys.length === 0
       ) {
         pass(
           "double submit",
-          "exactly one guess recorded (counter 1/4); guests persist no daily progress",
+          "exactly one guess recorded (counter 1/4); localStorage holds only the anon ID (schema v2) and the first-visit marker",
         );
       } else {
         note(
           "FAIL",
           "double submit",
-          `counter=${counter} persistedDailyKeys=${persistedDaily ? Object.keys(persistedDaily).length : "absent"}`,
+          `counter=${counter} keys=${audit.keys.join(",")} stateKeys=${stateKeys.join(",")} envelopeVersion=${audit.envelope?.version ?? "absent"}`,
         );
       }
       await page.screenshot({ path: join(SCREENS, "daily-double-submit.png") });

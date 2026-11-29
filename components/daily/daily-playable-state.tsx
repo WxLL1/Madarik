@@ -1,14 +1,14 @@
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { DailyGameState } from "@/lib/game/daily-connections";
 import type { DailyPayload } from "@/lib/game/schemas";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 import { DailyBoard } from "./daily-board";
 
 interface DailyPlayableStateProps {
   readonly puzzleDate: CivilDate;
   readonly payload: DailyPayload;
   /** Today's in-progress attempt, restored by the board when present. */
-  readonly record: MadarikDailyRecord | null;
+  readonly record: DailyRecord | null;
   /** Reports every resolved submission to the screen's session layer. */
   readonly onSubmit: (attempt: DailyGameState, timeMs: number) => void;
 }

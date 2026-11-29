@@ -19,7 +19,7 @@ import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
 import type { DailyGameState } from "@/lib/game/daily-connections";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
-import { dailyRecordSchema, type MadarikDailyRecord } from "@/lib/store/schema";
+import { dailyRecordSchema, type DailyRecord } from "@/lib/daily/daily-record";
 import { DailyResultState } from "./daily-result-state";
 import { DailyEmptyState } from "./daily-empty-state";
 import { DailyErrorState } from "./daily-error-state";
@@ -115,7 +115,7 @@ export function DailyScreen() {
       return;
     }
 
-    const record: MadarikDailyRecord = dailyRecordSchema.parse({
+    const record: DailyRecord = dailyRecordSchema.parse({
       status: attempt.status,
       guesses: attempt.guesses,
       mistakes: attempt.mistakes,

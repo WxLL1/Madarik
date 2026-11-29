@@ -3,18 +3,25 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 
+import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
+import { getMatrixProgress } from "@/lib/api/me";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
+import { useMe } from "@/lib/hooks/use-me";
 
 /**
  * The home page's entry to the practice game (PRD §5.2): unlimited sessions,
- * with the locally stored best level shown once it exists. The whole card is
- * the link target, so the smallest pointer lands well inside the 44px floor,
- * and the stored counts stay hydration-gated like StreakCard.
+ * with the server-recorded best level shown once it exists. The whole card is
+ * the link target, so the smallest pointer lands well inside the 44px floor.
+ * A signed-in user's numbers come from GET /api/me; a guest sees the pinned
+ * sign-in prompt, since their result is saved nowhere.
  */
 export function MatrixEntryCard() {
-  const hydrationReady = useMadarikHydration();
-  const matrix = useMadarikStore((state) => state.matrix);
+  const { user, isPending: sessionPending } = useMadarikSession();
+  const signedIn = user !== null;
+  const me = useMe();
+  const statsPending = sessionPending || (signedIn && me.data === undefined);
+  const progress = signedIn ? getMatrixProgress(me.data) : undefined;
 
   return (
     <Link
@@ -31,15 +38,20 @@ export function MatrixEntryCard() {
       <p className="leading-relaxed text-muted-foreground">
         تدريب غير محدود: راقب البلاطات المضيئة، ثم أعد إنتاجها من ذاكرتك.
       </p>
-      {hydrationReady ? (
-        matrix.plays > 0 && (
+      {statsPending ? (
+        signedIn ? (
+          <Skeleton className="h-5 w-40" aria-hidden="true" />
+        ) : null
+      ) : signedIn ? (
+        progress !== undefined &&
+        progress.plays > 0 && (
           <p className="text-sm leading-relaxed text-muted-foreground">
-            أفضل مستوى وصلتَ إليه: <bdi className="tabular-nums">{matrix.bestLevel}</bdi>
-            .
+            أفضل مستوى وصلتَ إليه:{" "}
+            <bdi className="tabular-nums">{progress.bestLevel}</bdi>.
           </p>
         )
       ) : (
-        <Skeleton className="h-5 w-40" aria-hidden="true" />
+        <GuestSavePrompt />
       )}
     </Link>
   );

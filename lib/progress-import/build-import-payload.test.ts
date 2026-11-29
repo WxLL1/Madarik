@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { MadarikPersistedState } from "@/lib/store/schema";
+import { addCivilDays, getRiyadhToday } from "@/lib/game/riyadh-date";
+import type { Phase1State } from "@/lib/store/phase1-schema";
 import { buildProgressImportPayload } from "./build-import-payload";
 
-const TODAY = "2026-11-29";
+const TODAY = getRiyadhToday(new Date());
 
-function createLocalState(
-  overrides: Partial<Pick<MadarikPersistedState, "streak" | "daily" | "matrix">> = {},
-): Pick<MadarikPersistedState, "streak" | "daily" | "matrix"> {
+function createPhase1State(overrides: Partial<Phase1State> = {}): Phase1State {
   return {
+    v: 1,
+    anonId: "123e4567-e89b-42d3-a456-426614174000",
     streak: { current: 0, best: 0, lastDate: null },
     daily: {},
     matrix: { bestLevel: 0, plays: 0 },
@@ -19,7 +20,7 @@ function createLocalState(
 describe("buildProgressImportPayload", () => {
   it("returns null when the device holds nothing importable", () => {
     expect(
-      buildProgressImportPayload({ today: TODAY, localState: createLocalState() }),
+      buildProgressImportPayload({ today: TODAY, snapshot: createPhase1State() }),
     ).toBeNull();
   });
 
@@ -27,8 +28,8 @@ describe("buildProgressImportPayload", () => {
     expect(
       buildProgressImportPayload({
         today: TODAY,
-        localState: createLocalState({
-          streak: { current: 3, best: 9, lastDate: "2026-11-27" },
+        snapshot: createPhase1State({
+          streak: { current: 3, best: 9, lastDate: addCivilDays(TODAY, -2) },
         }),
       }),
     ).toEqual({
@@ -42,7 +43,7 @@ describe("buildProgressImportPayload", () => {
     expect(
       buildProgressImportPayload({
         today: TODAY,
-        localState: createLocalState({
+        snapshot: createPhase1State({
           matrix: { bestLevel: 6, plays: 12 },
         }),
       }),
@@ -57,7 +58,7 @@ describe("buildProgressImportPayload", () => {
     expect(
       buildProgressImportPayload({
         today: TODAY,
-        localState: createLocalState({
+        snapshot: createPhase1State({
           matrix: { bestLevel: 0, plays: 4 },
         }),
       }),
@@ -66,55 +67,55 @@ describe("buildProgressImportPayload", () => {
 
   it("imports only finished daily records within the 90-day window", () => {
     const daily = {
-      "2026-11-29": {
+      [TODAY]: {
         status: "won",
         guesses: [[1, 1, 1, 1]],
         mistakes: 0,
         timeMs: 65_000,
       },
-      "2026-09-01": {
+      [addCivilDays(TODAY, -59)]: {
         status: "lost",
         guesses: [],
         mistakes: 4,
         timeMs: 30_000,
       },
       // 91 days back — outside the window.
-      "2026-08-30": {
+      [addCivilDays(TODAY, -91)]: {
         status: "won",
         guesses: [],
         mistakes: 2,
         timeMs: 40_000,
       },
       // In progress — never history.
-      "2026-11-28": {
+      [addCivilDays(TODAY, -1)]: {
         status: "in_progress",
         guesses: [],
         mistakes: 0,
         timeMs: 0,
       },
       // Future-dated — dropped, never imported.
-      "2026-12-01": {
+      [addCivilDays(TODAY, 2)]: {
         status: "won",
         guesses: [],
         mistakes: 1,
         timeMs: 10_000,
       },
-    } satisfies MadarikPersistedState["daily"];
+    } satisfies Phase1State["daily"];
 
     const request = buildProgressImportPayload({
       today: TODAY,
-      localState: createLocalState({ daily }),
+      snapshot: createPhase1State({ daily }),
     })!;
 
     expect(request.daily_records).toEqual([
       {
-        platform_day: "2026-11-29",
+        platform_day: TODAY,
         outcome: "win",
         mistakes: 0,
         elapsed_ms: 65_000,
       },
       {
-        platform_day: "2026-09-01",
+        platform_day: addCivilDays(TODAY, -59),
         outcome: "loss",
         mistakes: 4,
         elapsed_ms: 30_000,
@@ -123,13 +124,10 @@ describe("buildProgressImportPayload", () => {
   });
 
   it("caps the records at the 90 most recent days", () => {
-    const daily: MadarikPersistedState["daily"] = {};
+    const daily: Phase1State["daily"] = {};
     // 120 consecutive finished days ending today (offset 0 = today).
     for (let offset = 0; offset <= 119; offset += 1) {
-      const date = new Date(`${TODAY}T00:00:00Z`);
-      date.setUTCDate(date.getUTCDate() - offset);
-      const day = date.toISOString().slice(0, 10);
-      daily[day] = {
+      daily[addCivilDays(TODAY, -offset)] = {
         status: "won",
         guesses: [],
         mistakes: 0,
@@ -139,31 +137,33 @@ describe("buildProgressImportPayload", () => {
 
     const request = buildProgressImportPayload({
       today: TODAY,
-      localState: createLocalState({ daily }),
+      snapshot: createPhase1State({ daily }),
     })!;
 
     expect(request.daily_records).toHaveLength(90);
-    expect(request.daily_records[0]?.platform_day).toBe("2026-11-29");
-    expect(request.daily_records[89]?.platform_day).toBe("2026-09-01");
+    expect(request.daily_records[0]?.platform_day).toBe(TODAY);
+    expect(request.daily_records[89]?.platform_day).toBe(addCivilDays(TODAY, -89));
     expect(
-      request.daily_records.every((record) => record.platform_day >= "2026-09-01"),
+      request.daily_records.every(
+        (record) => record.platform_day >= addCivilDays(TODAY, -89),
+      ),
     ).toBe(true);
   });
 
   it("returns null when every daily record fell outside the window", () => {
     const daily = {
-      "2026-01-01": {
+      [addCivilDays(TODAY, -200)]: {
         status: "won",
         guesses: [],
         mistakes: 0,
         timeMs: 1_000,
       },
-    } satisfies MadarikPersistedState["daily"];
+    } satisfies Phase1State["daily"];
 
     expect(
       buildProgressImportPayload({
         today: TODAY,
-        localState: createLocalState({ daily }),
+        snapshot: createPhase1State({ daily }),
       }),
     ).toBeNull();
   });

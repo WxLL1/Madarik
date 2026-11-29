@@ -1,7 +1,6 @@
 "use client";
 
-/** Storage key marking that this device's import offer was already handled. */
-export const IMPORT_DEVICE_MARKER_KEY = "madarik:v1:progress-import";
+import { IMPORT_DEVICE_MARKER_KEY, LEGACY_STAGING_KEY } from "./import-keys";
 
 export interface ImportMarkerOptions {
   /** Defaults to browser localStorage; injectable for tests. */
@@ -53,6 +52,10 @@ export function markImportHandled({
 
   try {
     storage.setItem(IMPORT_DEVICE_MARKER_KEY, "1");
+    // Handling the offer — importing, skipping, or learning the account is
+    // ineligible — also ends the legacy staging copy's life: this device will
+    // never be asked again, so the staged Phase 1 snapshot is worthless now.
+    storage.removeItem(LEGACY_STAGING_KEY);
   } catch {
     // The offer was still handled; a repeat on a fully broken browser is the
     // acceptable cost of keeping this bookkeeping invisible.

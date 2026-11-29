@@ -219,19 +219,6 @@ export function submitMatrixSelection(
   };
 }
 
-/** Best level is the highest level reached, not the highest level completed. */
-export function updateMatrixBestLevel(
-  currentBest: number,
-  highestLevelReached: number,
-): number {
-  if (!Number.isInteger(currentBest) || currentBest < 0) {
-    throw new RangeError("Current matrix best level must be a non-negative integer.");
-  }
-  assertPositiveInteger(highestLevelReached, "Highest matrix level reached");
-
-  return Math.max(currentBest, highestLevelReached);
-}
-
 /**
  * The UI-facing submission: identical to submitMatrixSelection except that a
  * correct answer at the last playable level repeats it with a fresh pattern

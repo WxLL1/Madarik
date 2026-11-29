@@ -4,7 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 
-import { StreakGuestPrompt, StreakSummary } from "./streak-summary";
+import { GuestSavePrompt } from "./guest-save-prompt";
+import { StreakSummary } from "./streak-summary";
 
 /**
  * The home page's streak element, driven by the session (PRD §5.4: displayed
@@ -30,7 +31,7 @@ export function StreakCard() {
   if (user === null) {
     return (
       <div className="rounded-lg border bg-card px-4 py-3">
-        <StreakGuestPrompt />
+        <GuestSavePrompt />
       </div>
     );
   }
@@ -47,13 +48,7 @@ export function StreakCard() {
 
   return (
     <div className="rounded-lg border bg-card px-4 py-3">
-      <StreakSummary
-        streak={{
-          current: me.data.streak.current,
-          best: me.data.streak.best,
-          lastDate: me.data.streak.lastDay,
-        }}
-      />
+      <StreakSummary current={me.data.streak.current} best={me.data.streak.best} />
     </div>
   );
 }

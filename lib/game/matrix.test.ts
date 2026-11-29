@@ -11,7 +11,6 @@ import {
   MATRIX_STARTING_LIVES,
   submitCappedMatrixSelection,
   submitMatrixSelection,
-  updateMatrixBestLevel,
   type MatrixGameState,
   type MatrixGridThresholds,
   type MatrixRandom,
@@ -328,7 +327,6 @@ describe("matrix game progression", () => {
       gridSize: 3,
       pattern: [],
     });
-    expect(updateMatrixBestLevel(1, state.level)).toBe(2);
   });
 
   it("ignores submissions after game over without consuming RNG", () => {
@@ -484,30 +482,5 @@ describe("capped matrix submission", () => {
       submitCappedMatrixSelection(terminal, [0, 1, 2], MATRIX_GRID_THRESHOLDS, random),
     ).toBe(terminal);
     expect(random).not.toHaveBeenCalled();
-  });
-});
-
-describe("matrix best level", () => {
-  it("records the first reached level", () => {
-    expect(updateMatrixBestLevel(0, 1)).toBe(1);
-  });
-
-  it("raises a lower best to the highest level reached", () => {
-    expect(updateMatrixBestLevel(3, 6)).toBe(6);
-  });
-
-  it("never lowers an existing best", () => {
-    expect(updateMatrixBestLevel(8, 4)).toBe(8);
-    expect(updateMatrixBestLevel(8, 8)).toBe(8);
-  });
-
-  it.each([
-    [-1, 1],
-    [1.5, 2],
-    [0, 0],
-    [0, -2],
-    [0, 1.5],
-  ])("rejects invalid best-level inputs %i and %i", (best, reached) => {
-    expect(() => updateMatrixBestLevel(best, reached)).toThrow(RangeError);
   });
 });

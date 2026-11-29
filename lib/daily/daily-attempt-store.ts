@@ -4,27 +4,21 @@ import { create } from "zustand";
 
 import type { DailyGameStatus } from "@/lib/game/daily-connections";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 
 export type DailyAttemptState = {
   readonly puzzleDate: CivilDate | null;
-  readonly record: MadarikDailyRecord | null;
+  readonly record: DailyRecord | null;
 };
 
 export interface DailyAttemptActions {
   /** Seeds the session attempt once; seeding over an existing same-day
    *  attempt is a no-op, which also makes StrictMode remounts safe. */
-  readonly seedDailyAttempt: (
-    puzzleDate: CivilDate,
-    record: MadarikDailyRecord,
-  ) => void;
+  readonly seedDailyAttempt: (puzzleDate: CivilDate, record: DailyRecord) => void;
   /** Appends exactly one new engine result to an in-progress attempt. A
    *  terminal record (won/lost) is immutable: it is stored with its final
    *  elapsed time and can never be replayed or extended. */
-  readonly recordDailyGuess: (
-    puzzleDate: CivilDate,
-    record: MadarikDailyRecord,
-  ) => void;
+  readonly recordDailyGuess: (puzzleDate: CivilDate, record: DailyRecord) => void;
   /** Forgets the session attempt — sign-in/out hygiene so no session's
    *  attempt can ever surface into another account's or a guest's view. */
   readonly clearDailyAttempt: () => void;
@@ -38,7 +32,7 @@ export function createInitialDailyAttemptState(): DailyAttemptState {
   return { puzzleDate: null, record: null };
 }
 
-function emptyRecord(): MadarikDailyRecord {
+function emptyRecord(): DailyRecord {
   return {
     status: "in_progress" as DailyGameStatus,
     guesses: [],
@@ -93,7 +87,7 @@ export const emptyDailyRecord = emptyRecord;
 export function selectDailyAttempt(
   state: DailyAttemptState,
   puzzleDate: CivilDate | null,
-): MadarikDailyRecord | null {
+): DailyRecord | null {
   if (puzzleDate === null || state.puzzleDate !== puzzleDate) {
     return null;
   }

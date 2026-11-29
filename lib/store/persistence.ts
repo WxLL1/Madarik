@@ -1,13 +1,25 @@
 import type { PersistStorage, StorageValue } from "zustand/middleware";
 import { z } from "zod";
 
+import { generateAnonId } from "./anon-id";
+import { anonIdSchema } from "./anon-id";
 import {
   MADARIK_STATE_VERSION,
+  createInitialMadarikState,
   madarikStateSchema,
   type MadarikPersistedState,
 } from "./schema";
+import { PHASE1_STATE_VERSION, phase1StateSchema } from "./phase1-schema";
 
 export const MADARIK_STORAGE_KEY = "madarik:v1";
+
+/** A persisted anon ID, or a freshly generated one when none is valid. */
+export function recoverAnonId(persistedState: unknown): string {
+  const anonId = anonIdSchema.safeParse(
+    (persistedState as { anonId?: unknown } | null)?.anonId,
+  );
+  return anonId.success ? anonId.data : generateAnonId();
+}
 
 const storageEnvelopeSchema = z
   .strictObject({
@@ -166,6 +178,9 @@ export function createMadarikPersistence(storage: Storage): MadarikPersistence {
       }
 
       if (read.value.version !== MADARIK_STATE_VERSION) {
+        /* A Phase 1 (v1) envelope reads as empty here on purpose: the store
+         * factory then saves the post-hydration state, which zustand's own
+         * migrate (below) has already carried from v1 — anon ID intact. */
         return { status: "empty" };
       }
 
@@ -185,16 +200,28 @@ export function createMadarikPersistence(storage: Storage): MadarikPersistence {
 }
 
 /**
- * Version 1 has no legacy schema to migrate from. Unsupported versions are
- * incompatible and reset through the rehydration error handler.
+ * Version 2 is the current shape; version 1 migrates to it by keeping only
+ * the anonymous identity — the Phase 1 progress slices are dropped here,
+ * because the database is their source of truth now and the one-time import
+ * reads them from the legacy staging copy the store factory preserves
+ * (PRD §5.6, §6). An invalid legacy identity is replaced with a fresh one.
+ * Unsupported versions are incompatible and reset through the rehydration
+ * error handler.
  */
 export function migrateMadarikState(
   persistedState: unknown,
   version: number,
 ): MadarikPersistedState {
-  if (version !== MADARIK_STATE_VERSION) {
-    throw new RangeError(`Unsupported Madarik storage version: ${version}.`);
+  if (version === MADARIK_STATE_VERSION) {
+    return madarikStateSchema.parse(persistedState);
   }
 
-  return madarikStateSchema.parse(persistedState);
+  if (version === PHASE1_STATE_VERSION) {
+    const legacy = phase1StateSchema.safeParse(persistedState);
+    return createInitialMadarikState(
+      legacy.success ? legacy.data.anonId : recoverAnonId(persistedState),
+    );
+  }
+
+  throw new RangeError(`Unsupported Madarik storage version: ${version}.`);
 }

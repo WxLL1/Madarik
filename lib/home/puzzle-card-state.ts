@@ -6,7 +6,7 @@ import {
 } from "@/lib/daily/page-state";
 import type { DailyPayload } from "@/lib/game/schemas";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import type { MadarikDailyRecord } from "@/lib/store/schema";
+import type { DailyRecord } from "@/lib/daily/daily-record";
 
 export type DailyFetchStatus = "pending" | "error" | "success";
 
@@ -17,7 +17,7 @@ export interface HomePuzzleCardInput {
   readonly ready: boolean;
   /** The Riyadh date is a client-only snapshot; nothing renders before it. */
   readonly puzzleDate: CivilDate | null;
-  readonly dailyRecord: MadarikDailyRecord | undefined;
+  readonly dailyRecord: DailyRecord | undefined;
   readonly fetchStatus: DailyFetchStatus;
   readonly fetchErrorCode?: DailyFetchErrorCode;
   readonly payload?: DailyPayload;
@@ -40,7 +40,7 @@ export type HomePuzzleCardState =
  *  day is fresh there. The session attempt outranks it (see the card). */
 export function dailyServerStateToRecord(
   state: DailyStateResponse | undefined,
-): MadarikDailyRecord | undefined {
+): DailyRecord | undefined {
   if (state === undefined) {
     return undefined;
   }

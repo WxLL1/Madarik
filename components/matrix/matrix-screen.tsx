@@ -11,8 +11,12 @@ import {
   submitCappedMatrixSelection,
   type MatrixGameState,
 } from "@/lib/game/matrix";
-import { useMadarikHydration, useMadarikStore } from "@/lib/store/madarik-store";
 import { trackMatrixPlayed } from "@/lib/analytics/track-analytics-event";
+import { GamePostError } from "@/lib/api/game-post";
+import { getMatrixProgress } from "@/lib/api/me";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
+import { useMe } from "@/lib/hooks/use-me";
+import { useMatrixFinish } from "@/lib/hooks/use-matrix-finish";
 import { MatrixGameOverState } from "./matrix-game-over-state";
 import { MatrixGrid } from "./matrix-grid";
 import { MatrixStartState } from "./matrix-start-state";
@@ -30,20 +34,29 @@ function tileNoun(count: number): string {
  * /matrix screen (PRD §5.2). The engine (lib/game/matrix) owns all rules;
  * this shell runs the presentation loop: reveal the lit pattern for the
  * engine's fixed duration, hide it, auto-submit the selection the moment it
- * reaches the lit count, then reveal the next pattern.
+ * reaches the lit count, then reveal the next pattern. The recorded best
+ * lives on the server (PRD §5.2): a signed-in game posts its finish through
+ * the one progression write and reads the best back through /api/me, while a
+ * guest sees the pinned sign-in prompt — nothing is saved for them.
  */
 export function MatrixScreen() {
-  const hydrationReady = useMadarikHydration();
-  const matrix = useMadarikStore((state) =>
-    hydrationReady ? state.matrix : undefined,
-  );
+  const { user, isPending: sessionPending } = useMadarikSession();
+  const signedIn = user !== null;
+  const me = useMe();
+  const statsPending = sessionPending || (signedIn && me.data === undefined);
+  const matrixProgress = signedIn ? getMatrixProgress(me.data) : undefined;
+  const bestLevel = matrixProgress?.bestLevel ?? 0;
+  const plays = matrixProgress?.plays ?? 0;
+
   const [game, setGame] = useState<MatrixGameState | null>(null);
   const [phase, setPhase] = useState<MatrixPhase>("reveal");
   const [selection, setSelection] = useState<readonly number[]>([]);
   const [outcome, setOutcome] = useState<MatrixOutcome>("correct");
   const [newBest, setNewBest] = useState(false);
+  const finish = useMatrixFinish();
 
   const startGame = () => {
+    finish.reset();
     setGame(createMatrixGame());
     setPhase("reveal");
     setSelection([]);
@@ -88,15 +101,20 @@ export function MatrixScreen() {
     );
 
     /* 7.6 — a finished game is recorded exactly once: this runs on the one
-     * tap that completes the game, never on re-render. The previous best is
-     * read at record time so the new-best moment is honest. */
+     * tap that completes the game, never on re-render. A signed-in game posts
+     * its finish (the server keeps the best; the me refetch refreshes every
+     * surface), and the new-best moment compares against the not-yet-updated
+     * server best so it stays honest. A guest posts nothing (nothing is
+     * saved) and sees no best claim. */
     if (next.status === "game_over") {
-      const bestBefore = useMadarikStore.getState().matrix.bestLevel;
-      setNewBest(next.level > bestBefore);
-      useMadarikStore.getState().actions.recordMatrixPlay(next.level);
-      /* The same once-per-game tap that commits the local record also
-       * reports the completed practice game, scored by the highest level
-       * reached this session. */
+      if (signedIn) {
+        setNewBest(me.data !== undefined && next.level > bestLevel);
+        finish.mutate({ best_level: next.level });
+      } else {
+        setNewBest(false);
+      }
+      /* The same once-per-game tap also reports the completed practice game,
+       * scored by the highest level reached this session. */
       trackMatrixPlayed(next.level);
     }
 
@@ -109,25 +127,39 @@ export function MatrixScreen() {
   if (game === null) {
     return (
       <MatrixStartState
-        bestLevel={matrix?.bestLevel ?? 0}
-        plays={matrix?.plays ?? 0}
+        bestLevel={bestLevel}
+        plays={plays}
+        signedIn={signedIn}
+        statsPending={statsPending}
         onStart={startGame}
       />
     );
   }
 
   if (game.status === "game_over") {
+    const finishFailure =
+      finish.isError && finish.error instanceof GamePostError
+        ? { code: finish.error.code }
+        : undefined;
+
     return (
       <MatrixGameOverState
         level={game.level}
-        bestLevel={matrix?.bestLevel ?? 0}
+        bestLevel={signedIn ? bestLevel : null}
         isNewBest={newBest}
+        signedIn={signedIn}
+        finishFailure={finishFailure}
+        onRetryFinish={
+          finishFailure === undefined || finish.isPending
+            ? undefined
+            : () => finish.mutate({ best_level: game.level })
+        }
         onReplay={startGame}
       />
     );
   }
 
-  const bestLevel = matrix?.bestLevel ?? 0;
+  const currentBestLevel = bestLevel;
 
   return (
     <MatrixSurface aria-label="لوحة التدريب">
@@ -136,9 +168,9 @@ export function MatrixScreen() {
           <p className="font-medium leading-relaxed">
             المستوى <bdi className="tabular-nums">{game.level}</bdi>
           </p>
-          {bestLevel > 0 && (
+          {currentBestLevel > 0 && (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              الأفضل <bdi className="tabular-nums">{bestLevel}</bdi>
+              الأفضل <bdi className="tabular-nums">{currentBestLevel}</bdi>
             </p>
           )}
         </div>

@@ -599,17 +599,173 @@ proves localStorage holds no progress data; suite green.
 
 ## P4 — Game engines & content banks (pure logic first)
 
-- [ ] P4.1 Sudoku: offline generator + solver-verified unique solutions
+- [x] P4.1 Sudoku: offline generator + solver-verified unique solutions
       (4×4/6×6/9×9), validation CLI, import/review/approve scripts;
       lib/game/sudoku.ts (givens vs editable, live conflict checks, completion
       check) + tests. **Skill:** vitest.
-- [ ] P4.2 Logic Grid: payload schema (categories, items, MSA clues, unique
+
+> P4.1 notes: the pure engine (lib/game/sudoku.ts) represents every grid as a
+> flat size² array with 0 = empty and owns the geometry (2×2, 2×3 — 2 rows tall
+> × 3 wide — and 3×3 boxes), findConflicts (indices of every row/column/region
+> duplicate — the live check P5.1 will highlight), isCellEditable + clueCount
+> (givens vs editable is the 0/nonzero contract; the UI never colors alone),
+> isCompleteSolution, givensMatchSolution (every given sits on the stored
+> solution — the PRD §5.12 server acceptance), and countSolutions: a
+> bitmask backtracking solver with an MRV cell heuristic that counts up to a
+> cap (default 2), so hasUniqueSolution ≡ count = 1 is the PRD §6 uniqueness
+> proof. Schemas live beside the engine: sudokuPuzzleContentSchema (size,
+> payload{givens}, solution) for DB rows and sudokuBankItemSchema (plus a
+> local uuid id) for draft files; both superRefine length/range/subset/
+> complete-solution rules. SUDOKU_DIFFICULTY_RANGES pins the per-size/tier
+> clue windows (4×4: 9–11/7–9/5–7, 6×6: 20–24/16–20/12–16, 9×9: 36–44/30–38/
+> 24–32) — the bank stores no difficulty column, so tiers bound generation and
+> validation only. Bank pipeline in scripts/sudoku/ mirrors scripts/puzzles/
+> (pure logic separated from thin CLI entries, injectable RandomSource over
+> lib/game/shuffle's contract): generation.ts generates a solved grid by
+> randomized backtracking then digs holes in random order while the solver
+> still counts exactly 1 — a candidate that cannot reach its tier ceiling is
+> discarded whole, never repaired — and writes one <uuid>.json draft per
+> puzzle with wx semantics; validation.ts adds the window check, the solver
+> proof, and cross-file duplicate UUID/solution/givens detection with the
+> daily report format; import-puzzles.ts fingerprints drafts by
+> (size, givens, solution), refuses the whole run against any identical
+> approved row, skips already-banked drafts (idempotent re-runs; the DB's
+> serial id is assigned at insert), and inserts one all-draft batch through
+> the service-role key (the daily pipeline's env validator is reused, so anon
+> keys stay rejected); review-puzzles.ts lists/approves drafts with three
+> explicit confirm flags (givens, difficulty, playability), draft→approved
+> only, guarded by an .eq("status","draft") update that can never overwrite a
+> changed row. No publish step exists — a sudoku bank item's final state is
+> approval; the server picks approved puzzles per unlocked size (PRD §5.12),
+> so scheduling has no meaning here. No migrations were needed:
+> sudoku_puzzles already exists (serial id, payload/solution jsonb, status)
+> with deny-all RLS, the RLS verifier covers it, and record_game_result
+> already validates puzzle_id against approved rows and enforces the 3-solve
+> unlock gates. Sudoku review renders each grid in ASCII with box separators
+> for the founder's checklist. Tests (+54): engine geometry/conflicts/
+> completion/solver caps/schema rejections, seeded generation (determinism,
+> tier windows, uniqueness for all three sizes, no cross-run duplicates),
+> validation reports, import skip/refuse/insert against a mocked Supabase
+> client, review parsing/rendering/flags. Live CLI smoke: generated 2×4×4
+> drafts to a temp dir, sudoku:validate passed, drafts inspected and the temp
+> dir deleted; the drafts/ directory stays empty for the P4.6 seed batch.
+> Gates: 1061 tests (was 1007), typecheck, eslint, prettier (the four
+> pre-existing unformatted files are untouched user work), next build green.
+- [x] P4.2 Logic Grid: payload schema (categories, items, MSA clues, unique
       solution), constraint-checker (every clue holds; solution unique),
       authoring + validation + import scripts; lib/game/logic-grid.ts + tests.
-- [ ] P4.3 Speed Blitz bank: question types (arithmetic, sequences,
+
+> P4.2 notes: the pure engine (lib/game/logic-grid.ts) keeps the bank shape —
+> payload {title, categories[≤size]{label, items[size]}, clues[{text,
+> relation}]} plus solution rows (one exact permutation per non-primary
+> category: solution[c-1][i] = j means item i of category c belongs to primary
+> item j; primary is category 0). Every clue carries two faces: the authored
+> MSA `text` players read and the founder reviews, and a machine-checkable
+> `relation` — four kinds, per the confirmed scope: is/isNot (a non-primary
+> item fixed to/excluded from a primary item) and together/apart (two items of
+> two different categories share/differ in their primary). clueHolds evaluates
+> one relation with index guards; the constraint-checker proves the two PRD §6
+> requirements cheaply and exactly: allCluesHold (schema-level — every clue
+> holds on the stored solution) and countSolutions — an exhaustive enumeration
+> of the whole size!^(size-1) assignment space (36 for 3×3, 13,824 for 4×4) up
+> to a cap of 2, so hasUniqueSolution ≡ count = 1 is a proof, not a heuristic.
+> Schemas pin sizes 3|4, category count = item count = size, globally unique
+> trimmed labels/items, the clue window 3–9 (3×3) / 4–16 (4×4), relation index
+> ranges (categories 1..size-1; the two categories of together/apart must
+> differ, killing degenerate clues), unique trimmed clue texts, and
+> permutation-shaped solutions; uniqueness stays script-level, mirroring
+> P4.1. LOGIC_XP_REWARD pins PRD §5.7's per-puzzle values (3×3 = 50, 4×4 =
+> 90) and import stamps them on every row — record_game_result already reads
+> that column. Pipeline in scripts/logic-grid/ mirrors P4.1 with an authoring
+> step instead of a generator (confirmed decision: scaffold + hand authoring,
+> no OpenRouter): logic-grid:new scaffolds a <uuid>.json template whose empty
+> clue texts deliberately fail validation, so an unfilled draft can never be
+> imported; logic-grid:validate adds the exhaustive uniqueness proof and
+> cross-file duplicate id/solution/payload detection; logic-grid:import
+> fingerprints drafts by (size, payload, solution), refuses the whole run
+> against any identical approved row, skips already-banked drafts, and inserts
+> one all-draft batch through the service-role key (reusing the daily
+> pipeline's env/key validator); logic-grid:review lists drafts with
+> categories, clues (text + relation kind), and the full solved assignment,
+> and approves one-by-one with three explicit confirm flags (MSA quality,
+> human solvability, cultural fit + text-relation agreement), draft→approved
+> only, guarded by an .eq("status","draft") update. No migrations: logic_puzzles
+> exists (serial id, size, payload, solution, xp_reward, status) with deny-all
+> RLS and verifier coverage. Tests (+49): per-kind clue evaluation, mixed-kind
+> uniqueness/ambiguity/contradiction proofs in both sizes, permutation and
+> schema rejections, scaffold deliberately-invalid → authored-valid flow,
+> validation reports, mocked-Supabase import with xp_reward stamping, review
+> parsing/rendering/flags. Live CLI smoke: scaffolded a template (validate
+> failed with the expected empty-text issues), validated a fully authored
+> 3×3 (passed), temp dir deleted; drafts/ stays empty for the P4.6 seed batch.
+> Gates: 1110 tests (was 1061), typecheck, eslint, prettier, next build green.
+- [x] P4.3 Speed Blitz bank: question types (arithmetic, sequences,
       odd-one-out, patterns) with difficulty tiers; a validation script that
       recomputes each answer independently; lib/game/speed-blitz.ts (scoring,
       combo, tier ladder, 90s window) + tests.
+
+> P4.3 notes: lib/game/speed-blitz.ts owns the question-bank content layer
+> only — the "scoring, combo, tier ladder, 90s window" half of this task line
+> already shipped in P2.1's lib/progression/speed-blitz.ts (applyBlitzAnswer,
+> getBlitzTierForCombo, BLITZ_RUN_DURATION_MS, resolveBlitzWeekStart) and is
+> deliberately not duplicated. Four question types, all four-option
+> multiple-choice per the confirmed product decision: arithmetic (a op b with
+> the display glyphs + − × ÷), sequence (an arithmetic/geometric rule with a
+> «؟» hole), odd_one_out (four words whose machine categories form exactly one
+> 3+1 split), pattern (a repeating cycle; the next item is the answer). Every
+> question is dual-face (the P4.2 pattern): an MSA display prompt and options
+> players and the founder see, plus machine metadata the checker verifies —
+> recomputeAnswer derives the correct answer from the metadata alone (null for
+> a negative subtraction, an inexact division, or an undetermined category
+> split), and the validation script requires stored answer == recomputed
+> (PRD §6's "no trusted author answer"). Because record_blitz_answer compares
+> p_answer text byte-for-byte, the answer must be the exact text of one
+> option; the schema enforces membership, four distinct options, non-empty
+> texts, Western digits only (Arabic-Indic numerals rejected per the
+> arabic-rtl rule), type == payload.kind, missingIndex inside the shown terms,
+> distinct cycle entries, and the 3+1 split. Tier windows are pinned per type
+> — BLITZ_ARITHMETIC_TIER_RULES (tier 1 +/− 2–12; tier 2 +/− 10–60 and × 2–9;
+> tier 3 × 6–15 and ÷ with quotient/divisor 3–12, unused ops carrying empty
+> windows), BLITZ_SEQUENCE_TIER_RULES (arithmetic start/step windows per tier,
+> tier 3 adds geometric start 2–5 ratio 2–3), BLITZ_PATTERN_TIER_RULES (cycle
+> length 2 / 2–3 / 3–4), and BLITZ_ODD_ONE_OUT_CATEGORY_TIERS (twelve Arabic
+> category labels mapped to tiers; the categories are machine metadata never
+> displayed) — and blitzTierMatchesDifficulty is the pure proof the validator
+> runs. Pipeline in scripts/speed-blitz/ mirrors P4.1: a seeded generator
+> (injectable RandomSource; planGeneration splits perTier across tiers/types
+> with the remainder to the earlier types; Arabic word pools per registered
+> category, ready-made pattern cycles, plausible distractors derived from the
+> operands and rules) writing one <uuid>.json per question with content dedupe
+> by (type, tier, payload, answer); validation adds the recompute proof, the
+> tier proof, and cross-file duplicate id/content detection; import
+> fingerprints the same way, refuses the whole run against any identical
+> approved row, skips already-banked drafts, and inserts one all-draft batch
+> of exact blitz_questions rows (type, tier, payload, answer, status — the
+> serial id is the database's) through the service-role key (the daily
+> pipeline's env/key validator reused); review lists prompt, options, machine
+> metadata, and the recomputed answer, and approves one-by-one with three
+> explicit confirm flags (MSA quality; text-metadata agreement + mental
+> solvability + unambiguous distractors; cultural fit + tier agreement),
+> draft→approved only, guarded by an .eq("status","draft") update. No
+> migrations: blitz_questions exists (serial id, free-text type, tier check
+> 1–3, payload jsonb, answer text, status) with deny-all RLS and verifier
+> coverage; /api/games/speed-blitz/start already serves id/tier/payload
+> without answers and record_blitz_answer already scores by tier with the
+> founder-approved 3/6 ladder — the bank feeds them as-is, and P5.5's UI will
+> render prompt + four options and post the chosen option's text verbatim.
+> Tests (+61): per-type recomputation and degenerate-input nulls, schema
+> rejections (type/kind mismatch, duplicate options, answer membership,
+> Arabic-Indic digits, non-3+1 splits, duplicate cycle entries), tier-window
+> accepts/refusals for all four types, seeded generation determinism (ids
+> excluded — randomUUID is per-run), tier-window compliance, within-batch
+> uniqueness, wx idempotent re-runs, validation reports, mocked-Supabase
+> import, review parsing/rendering/flags. Live CLI smoke: generated 12 drafts
+> to a temp dir, validate passed, a tampered answer failed with both the
+> recompute mismatch (expected "29") and the duplicate-UUID issue, temp dir
+> deleted; drafts/ stays empty for the P4.6 seed batch (planned volume 60 per
+> tier = 180 questions per the confirmed decision, balanced across the four
+> types). Gates: 1171 tests (was 1110), typecheck, eslint, prettier, next
+> build green.
 - [ ] P4.4 N-Back engine: seeded symbol sequences (~25% targets), per-step
       match/no-match, session accuracy, 2→3 promotion + tests.
 - [ ] P4.5 Reverse-recall engine: display/hide timing model, reverse-input

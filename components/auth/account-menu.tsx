@@ -24,8 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
- * The header account menu (P1.5). Guest: ط·آ¯ط·آ®ط¸ث†ط¸â€‍ / ط·آ¥ط¸â€ ط·آ´ط·آ§ط·طŒ ط·آ­ط·آ³ط·آ§ط·آ¨. Signed-in: a
- * dropdown over ط·آ§ط¸â€‍ط¸â€¦ط¸â€‍ط¸ظ¾ ط·آ§ط¸â€‍ط·آ´ط·آ®ط·آµط¸ظ¹ / ط·ع¾ط·آ³ط·آ¬ط¸ظ¹ط¸â€‍ ط·آ§ط¸â€‍ط·آ®ط·آ±ط¸ث†ط·آ¬ أ¢â‚¬â€‌ fed by `authClient.useSession()`
+ * The header account menu (P1.5). Guest: دخول / إنشاء حساب. Signed-in: a
+ * dropdown over الملف الشخصي / تسجيل الخروج — fed by `authClient.useSession()`
  * so the header reacts to auth state without a page reload.
  */
 export function AccountMenu() {
@@ -59,10 +59,10 @@ export function AccountMenu() {
     return (
       <div className="flex items-center gap-1">
         <Button variant="ghost" asChild className="h-8">
-          <Link href="/signin">ط·آ¯ط·آ®ط¸ث†ط¸â€‍</Link>
+          <Link href="/signin">دخول</Link>
         </Button>
         <Button asChild className="h-8">
-          <Link href="/signup">ط·آ¥ط¸â€ ط·آ´ط·آ§ط·طŒ ط·آ­ط·آ³ط·آ§ط·آ¨</Link>
+          <Link href="/signup">إنشاء حساب</Link>
         </Button>
       </div>
     );
@@ -77,7 +77,7 @@ export function AccountMenu() {
         <button
           type="button"
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:ring-3 aria-expanded:ring-ring/50"
-          aria-label="ط¸â€ڑط·آ§ط·آ¦ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط·آ­ط·آ³ط·آ§ط·آ¨"
+          aria-label="قائمة الحساب"
         >
           {initial || <UserRoundIcon className="size-4" aria-hidden="true" />}
         </button>
@@ -93,7 +93,7 @@ export function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/profile">
-              ط·آ§ط¸â€‍ط¸â€¦ط¸â€‍ط¸ظ¾ ط·آ§ط¸â€‍ط·آ´ط·آ®ط·آµط¸ظ¹
+              الملف الشخصي
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -108,7 +108,7 @@ export function AccountMenu() {
             ) : (
               <LogOutIcon aria-hidden="true" />
             )}
-            ط·ع¾ط·آ³ط·آ¬ط¸ظ¹ط¸â€‍ ط·آ§ط¸â€‍ط·آ®ط·آ±ط¸ث†ط·آ¬
+            تسجيل الخروج
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

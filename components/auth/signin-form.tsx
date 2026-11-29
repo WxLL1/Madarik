@@ -90,7 +90,7 @@ export function SignInForm({
         <FieldGroup>
           <Field data-invalid={fieldErrors.email !== undefined || undefined}>
             <FieldLabel htmlFor="signin-email">
-              ط·آ§ط¸â€‍ط·آ¨ط·آ±ط¸ظ¹ط·آ¯ ط·آ§ط¸â€‍ط·آ¥ط¸â€‍ط¸ئ’ط·ع¾ط·آ±ط¸ث†ط¸â€ ط¸ظ¹
+              البريد الإلكتروني
             </FieldLabel>
             <Input
               id="signin-email"
@@ -111,7 +111,7 @@ export function SignInForm({
 
           <Field data-invalid={fieldErrors.password !== undefined || undefined}>
             <FieldLabel htmlFor="signin-password">
-              ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±
+              كلمة المرور
             </FieldLabel>
             <div className="relative">
               <Input
@@ -132,8 +132,8 @@ export function SignInForm({
                 aria-pressed={showPassword}
                 aria-label={
                   showPassword
-                    ? "ط·آ¥ط·آ®ط¸ظ¾ط·آ§ط·طŒ ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±"
-                    : "ط·آ¥ط·آ¸ط¸â€،ط·آ§ط·آ± ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±"
+                    ? "إخفاء كلمة المرور"
+                    : "إظهار كلمة المرور"
                 }
                 className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                 disabled={pending}
@@ -160,14 +160,14 @@ export function SignInForm({
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending ? <Spinner className="size-4" /> : null}
           {pending
-            ? "ط·آ¬ط·آ§ط·آ±ط¸ع† ط·ع¾ط·آ³ط·آ¬ط¸ظ¹ط¸â€‍ ط·آ§ط¸â€‍ط·آ¯ط·آ®ط¸ث†ط¸â€‍أ¢â‚¬آ¦"
-            : "ط·ع¾ط·آ³ط·آ¬ط¸ظ¹ط¸â€‍ ط·آ§ط¸â€‍ط·آ¯ط·آ®ط¸ث†ط¸â€‍"}
+            ? "جارٍ تسجيل الدخول…"
+            : "تسجيل الدخول"}
         </Button>
       </form>
 
       {providers.length > 0 ? (
         <>
-          <Separator>ط·آ£ط¸ث†</Separator>
+          <Separator>أو</Separator>
           <SocialButtons providers={providers} callbackPath={next} />
         </>
       ) : null}

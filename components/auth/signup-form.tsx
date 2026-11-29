@@ -28,7 +28,7 @@ type FieldErrors = Partial<Record<keyof SignUpInput, string>>;
 
 /**
  * The email + password sign-up surface (P1.5). The display name must be MSA
- * Arabic (PRD ط¢آ§5.6); the schema enforces it and every message is Arabic.
+ * Arabic (PRD §5.6); the schema enforces it and every message is Arabic.
  */
 export function SignUpForm({
   providers,
@@ -96,13 +96,13 @@ export function SignUpForm({
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <FieldGroup>
           <Field data-invalid={fieldErrors.name !== undefined || undefined}>
-            <FieldLabel htmlFor="signup-name">ط·آ§ط¸â€‍ط·آ§ط·آ³ط¸â€¦</FieldLabel>
+            <FieldLabel htmlFor="signup-name">الاسم</FieldLabel>
             <Input
               id="signup-name"
               name="name"
               type="text"
               autoComplete="name"
-              placeholder="ط¸â€¦ط·آ«ط·آ§ط¸â€‍: ط·آ¹ط·آ¨ط·آ¯ ط·آ§ط¸â€‍ط¸â€‍ط¸â€،"
+              placeholder="مثال: عبد الله"
               value={values.name}
               onChange={(event) => setField("name", event.target.value)}
               aria-invalid={fieldErrors.name !== undefined || undefined}
@@ -113,16 +113,16 @@ export function SignUpForm({
               <FieldError>{fieldErrors.name}</FieldError>
             ) : (
               <FieldDescription>
-                ط·آ§ط·آ³ط¸â€¦ط¸ئ’ ط·آ¨ط·آ§ط¸â€‍ط·آ¹ط·آ±ط·آ¨ط¸ظ¹ط·آ©
-                ط·آ§ط¸â€‍ط¸ظ¾ط·آµط·آ­ط¸â€°ط·إ’ ط¸ث†ط¸ظ¹ط·آ¸ط¸â€،ط·آ± ط·آ¹ط¸â€‍ط¸â€°
-                ط·آ­ط·آ³ط·آ§ط·آ¨ط¸ئ’.
+                اسمك بالعربية
+                الفصحى، ويظهر على
+                حسابك.
               </FieldDescription>
             )}
           </Field>
 
           <Field data-invalid={fieldErrors.email !== undefined || undefined}>
             <FieldLabel htmlFor="signup-email">
-              ط·آ§ط¸â€‍ط·آ¨ط·آ±ط¸ظ¹ط·آ¯ ط·آ§ط¸â€‍ط·آ¥ط¸â€‍ط¸ئ’ط·ع¾ط·آ±ط¸ث†ط¸â€ ط¸ظ¹
+              البريد الإلكتروني
             </FieldLabel>
             <Input
               id="signup-email"
@@ -143,7 +143,7 @@ export function SignUpForm({
 
           <Field data-invalid={fieldErrors.password !== undefined || undefined}>
             <FieldLabel htmlFor="signup-password">
-              ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±
+              كلمة المرور
             </FieldLabel>
             <div className="relative">
               <Input
@@ -164,8 +164,8 @@ export function SignUpForm({
                 aria-pressed={showPassword}
                 aria-label={
                   showPassword
-                    ? "ط·آ¥ط·آ®ط¸ظ¾ط·آ§ط·طŒ ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±"
-                    : "ط·آ¥ط·آ¸ط¸â€،ط·آ§ط·آ± ط¸ئ’ط¸â€‍ط¸â€¦ط·آ© ط·آ§ط¸â€‍ط¸â€¦ط·آ±ط¸ث†ط·آ±"
+                    ? "إخفاء كلمة المرور"
+                    : "إظهار كلمة المرور"
                 }
                 className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                 disabled={pending}
@@ -181,7 +181,7 @@ export function SignUpForm({
               <FieldError>{fieldErrors.password}</FieldError>
             ) : (
               <FieldDescription>
-                8 ط¸â€¦ط·آ­ط·آ§ط·آ±ط¸ظ¾ ط·آ¹ط¸â€‍ط¸â€° ط·آ§ط¸â€‍ط·آ£ط¸â€ڑط¸â€‍.
+                8 محارف على الأقل.
               </FieldDescription>
             )}
           </Field>
@@ -196,14 +196,14 @@ export function SignUpForm({
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending ? <Spinner className="size-4" /> : null}
           {pending
-            ? "ط·آ¬ط·آ§ط·آ±ط¸ع† ط·آ¥ط¸â€ ط·آ´ط·آ§ط·طŒ ط·آ§ط¸â€‍ط·آ­ط·آ³ط·آ§ط·آ¨أ¢â‚¬آ¦"
-            : "ط·آ¥ط¸â€ ط·آ´ط·آ§ط·طŒ ط·آ§ط¸â€‍ط·آ­ط·آ³ط·آ§ط·آ¨"}
+            ? "جارٍ إنشاء الحساب…"
+            : "إنشاء الحساب"}
         </Button>
       </form>
 
       {providers.length > 0 ? (
         <>
-          <Separator>ط·آ£ط¸ث†</Separator>
+          <Separator>أو</Separator>
           <SocialButtons providers={providers} callbackPath={next} />
         </>
       ) : null}

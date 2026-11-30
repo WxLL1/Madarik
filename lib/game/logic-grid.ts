@@ -261,11 +261,15 @@ export const logicCategorySchema = z.strictObject({
   items: z.array(nonEmptyTextSchema),
 });
 
-const logicPayloadSchema = z.strictObject({
+export const logicPayloadSchema = z.strictObject({
   title: nonEmptyTextSchema,
   categories: z.array(logicCategorySchema),
   clues: z.array(logicClueSchema),
 });
+
+export type LogicCategory = z.infer<typeof logicCategorySchema>;
+export type LogicClue = z.infer<typeof logicClueSchema>;
+export type LogicPayload = z.infer<typeof logicPayloadSchema>;
 
 const logicSolutionSchema = z.array(z.array(z.number().int()));
 
@@ -284,15 +288,15 @@ function firstDuplicate(
   return null;
 }
 
-function addContentIssues(
-  content: {
+/**
+ * Validates the client-visible puzzle payload (categories, unique items, clue
+ * count window, relation bounds, and unique clue texts) without requiring the
+ * server-only solution array.
+ */
+export function addLogicPayloadIssues(
+  input: {
     readonly size: LogicGridSize;
-    readonly payload: {
-      readonly title: string;
-      readonly categories: readonly { label: string; items: readonly string[] }[];
-      readonly clues: readonly { text: string; relation: LogicRelation }[];
-    };
-    readonly solution: readonly (readonly number[])[];
+    readonly payload: LogicPayload;
   },
   context: {
     addIssue: (issue: {
@@ -302,7 +306,7 @@ function addContentIssues(
     }) => void;
   },
 ): void {
-  const { size, payload } = content;
+  const { size, payload } = input;
 
   if (payload.categories.length !== size) {
     context.addIssue({
@@ -379,6 +383,25 @@ function addContentIssues(
       path: ["payload", "clues", duplicateText.index, "text"],
     });
   }
+}
+
+function addContentIssues(
+  content: {
+    readonly size: LogicGridSize;
+    readonly payload: LogicPayload;
+    readonly solution: readonly (readonly number[])[];
+  },
+  context: {
+    addIssue: (issue: {
+      code: "custom";
+      message: string;
+      path?: (string | number)[];
+    }) => void;
+  },
+): void {
+  addLogicPayloadIssues(content, context);
+
+  const { size, payload } = content;
 
   if (content.solution.length !== size - 1) {
     context.addIssue({

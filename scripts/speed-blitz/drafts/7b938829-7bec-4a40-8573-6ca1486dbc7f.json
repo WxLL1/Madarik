@@ -1,0 +1,14 @@
+{
+  "id": "7b938829-7bec-4a40-8573-6ca1486dbc7f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 27 ÷ 3",
+    "options": ["7", "9", "24", "30"],
+    "a": 27,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "9"
+}

@@ -1,0 +1,98 @@
+{
+  "id": "22222222-2222-4222-8222-222222222205",
+  "size": 4,
+  "payload": {
+    "title": "ورشة العطور",
+    "categories": [
+      {
+        "label": "العطّارون",
+        "items": ["هيثم", "نادر", "كريم", "فهد"]
+      },
+      {
+        "label": "المكوّن",
+        "items": ["العود", "المسك", "العنبر", "الورد"]
+      },
+      {
+        "label": "القارورة",
+        "items": ["البيضاوية", "المربّعة", "الأسطوانية", "الهرمية"]
+      },
+      {
+        "label": "السعة",
+        "items": ["30 مل", "50 مل", "75 مل", "100 مل"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "حضّر هيثم عطر العنبر.",
+        "relation": { "kind": "is", "category": 1, "item": 2, "primary": 0 }
+      },
+      {
+        "text": "استخدم نادر القارورة المربّعة.",
+        "relation": { "kind": "is", "category": 2, "item": 1, "primary": 1 }
+      },
+      {
+        "text": "عبّأ كريم عطره في سعة 50 مل.",
+        "relation": { "kind": "is", "category": 3, "item": 1, "primary": 2 }
+      },
+      {
+        "text": "عُبِّئ عطر المسك في سعة 30 مل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "القارورة الأسطوانية سعتها 30 مل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "حُفظ عطر الورد في القارورة البيضاوية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "عُبِّئ عطر العود في سعة 100 مل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "القارورة الهرمية سعتها 75 مل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم يضع هيثم عطره في سعة 30 مل.",
+        "relation": { "kind": "isNot", "category": 3, "item": 0, "primary": 0 }
+      }
+    ]
+  },
+  "solution": [
+    [1, 3, 0, 2],
+    [2, 1, 3, 0],
+    [3, 2, 0, 1]
+  ]
+}

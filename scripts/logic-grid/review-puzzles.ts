@@ -90,7 +90,7 @@ export function formatLogicForReview(content: LogicContent): string[] {
   for (let primaryIndex = 0; primaryIndex < content.size; primaryIndex += 1) {
     const attributes = rest
       .map((category, categoryOffset) => {
-        const itemIndex = content.solution[categoryOffset]![primaryIndex]!;
+        const itemIndex = content.solution[categoryOffset]!.indexOf(primaryIndex);
         return category.items[itemIndex]!;
       })
       .join("، ");

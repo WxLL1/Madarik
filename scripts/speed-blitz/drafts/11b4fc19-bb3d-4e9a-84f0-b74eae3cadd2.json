@@ -1,0 +1,13 @@
+{
+  "id": "11b4fc19-bb3d-4e9a-84f0-b74eae3cadd2",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ليلة، نهار، ليلة، نهار، ليلة",
+    "options": ["نهار", "قمر", "ليلة", "نهر"],
+    "cycle": ["ليلة", "نهار"],
+    "shownCount": 5
+  },
+  "answer": "نهار"
+}

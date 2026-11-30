@@ -1,0 +1,14 @@
+{
+  "id": "c13d3710-6b1a-4e50-bba3-b080d33f9200",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 8 × 6",
+    "options": ["48", "47", "50", "46"],
+    "a": 8,
+    "b": 6,
+    "op": "×"
+  },
+  "answer": "48"
+}

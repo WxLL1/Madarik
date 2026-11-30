@@ -1,0 +1,12 @@
+{
+  "id": "e578d64b-22d7-43cc-ad4e-66acc66b4adb",
+  "type": "odd_one_out",
+  "tier": 3,
+  "payload": {
+    "kind": "odd_one_out",
+    "prompt": "أيّ كلمة لا تنتمي إلى المجموعة؟",
+    "options": ["غضب", "خوف", "حزن", "فضة"],
+    "categories": ["المشاعر", "المشاعر", "المشاعر", "المعادن"]
+  },
+  "answer": "فضة"
+}

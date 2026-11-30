@@ -1,0 +1,14 @@
+{
+  "id": "b4413e09-1e54-41cb-a762-e5a15bcdf4c5",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 11 × 15",
+    "options": ["165", "155", "166", "180"],
+    "a": 11,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "165"
+}

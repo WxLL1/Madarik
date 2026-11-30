@@ -1,0 +1,14 @@
+{
+  "id": "31d7dc53-1920-4337-b302-d3ff85c5f57e",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 ÷ 6",
+    "options": ["5", "7", "6", "16"],
+    "a": 36,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "6"
+}

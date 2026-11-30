@@ -1,0 +1,55 @@
+{
+  "id": "11111111-1111-4111-8111-111111111103",
+  "size": 3,
+  "payload": {
+    "title": "مواهب النادي",
+    "categories": [
+      {
+        "label": "الأعضاء",
+        "items": ["زياد", "فيصل", "عمر"]
+      },
+      {
+        "label": "الهواية",
+        "items": ["الخطّ", "التصوير", "الشطرنج"]
+      },
+      {
+        "label": "اللون",
+        "items": ["الأزرق", "الأخضر", "البنّي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "يرتدي عمر القميص الأزرق.",
+        "relation": { "kind": "is", "category": 2, "item": 0, "primary": 2 }
+      },
+      {
+        "text": "يتقن صاحب القميص الأخضر فنّ الخطّ.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لا يرتدي فيصل القميص الأخضر.",
+        "relation": { "kind": "isNot", "category": 2, "item": 1, "primary": 1 }
+      },
+      {
+        "text": "لا يهوى المرتدي للون الأزرق الشطرنج.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [2, 0, 1]
+  ]
+}

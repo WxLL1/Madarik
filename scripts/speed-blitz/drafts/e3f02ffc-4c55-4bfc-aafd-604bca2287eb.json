@@ -1,0 +1,13 @@
+{
+  "id": "e3f02ffc-4c55-4bfc-aafd-604bca2287eb",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ سحاب، مطر، سحاب، مطر، سحاب، مطر",
+    "options": ["رمل", "سحاب", "نور", "نار"],
+    "cycle": ["سحاب", "مطر"],
+    "shownCount": 6
+  },
+  "answer": "سحاب"
+}

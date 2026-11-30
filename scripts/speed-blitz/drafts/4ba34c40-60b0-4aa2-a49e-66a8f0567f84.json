@@ -1,0 +1,14 @@
+{
+  "id": "4ba34c40-60b0-4aa2-a49e-66a8f0567f84",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 35 + 48",
+    "options": ["82", "0", "85", "83"],
+    "a": 35,
+    "b": 48,
+    "op": "+"
+  },
+  "answer": "83"
+}

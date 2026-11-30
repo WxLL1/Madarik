@@ -1,0 +1,96 @@
+{
+  "id": "22222222-2222-4222-8222-222222222201",
+  "size": 4,
+  "payload": {
+    "title": "عشاء المأكولات",
+    "categories": [
+      {
+        "label": "الضيوف",
+        "items": ["ياسر", "عادل", "سامي", "مازن"]
+      },
+      {
+        "label": "الطبق",
+        "items": ["الكبسة", "المندي", "المسقعة", "المقلوبة"]
+      },
+      {
+        "label": "الحلوى",
+        "items": ["الكنافة", "البقلاوة", "القطايف", "المعمول"]
+      },
+      {
+        "label": "المقعد",
+        "items": ["الأول", "الثاني", "الثالث", "الرابع"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "طلب ياسر طبق المسقعة.",
+        "relation": { "kind": "is", "category": 1, "item": 2, "primary": 0 }
+      },
+      {
+        "text": "جلس عادل في المقعد الأول.",
+        "relation": { "kind": "is", "category": 3, "item": 0, "primary": 1 }
+      },
+      {
+        "text": "اختار آكل الكبسة حلوى القطايف.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "اختار الجالس في المقعد الثالث حلوى الكنافة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 3,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "تناول مازن حلوى البقلاوة.",
+        "relation": { "kind": "is", "category": 2, "item": 1, "primary": 3 }
+      },
+      {
+        "text": "لم يجلس سامي في المقعد الثاني.",
+        "relation": { "kind": "isNot", "category": 3, "item": 1, "primary": 2 }
+      },
+      {
+        "text": "طلب الجالس في المقعد الرابع المعمول.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 3,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لم يأكل عادل المقلوبة.",
+        "relation": { "kind": "isNot", "category": 1, "item": 3, "primary": 1 }
+      },
+      {
+        "text": "طلب الجالس في المقعد الثاني طبق المندي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 3,
+          "itemA": 1,
+          "categoryB": 1,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يجلس ياسر في المقعد الرابع.",
+        "relation": { "kind": "isNot", "category": 3, "item": 3, "primary": 0 }
+      }
+    ]
+  },
+  "solution": [
+    [1, 3, 0, 2],
+    [0, 3, 1, 2],
+    [1, 3, 0, 2]
+  ]
+}

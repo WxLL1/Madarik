@@ -1,0 +1,14 @@
+{
+  "id": "68591695-f207-4e7b-94f9-2a6594d3755b",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 42 + 11",
+    "options": ["31", "43", "51", "53"],
+    "a": 42,
+    "b": 11,
+    "op": "+"
+  },
+  "answer": "53"
+}

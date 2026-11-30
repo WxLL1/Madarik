@@ -9,6 +9,8 @@ import { describeAuthError, signUpSchema, type SignUpInput } from "@/lib/auth-fo
 import { authClient } from "@/lib/auth-client";
 import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
 import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
+import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
+import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 
 import { SocialButtons, type SocialProvider } from "@/components/auth/social-buttons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -87,6 +89,8 @@ export function SignUpForm({
     // components see the session and land on the validated target.
     queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
     clearDailySessionCache(queryClient);
+    clearSudokuSessionCache(queryClient);
+    clearLogicSessionCache(queryClient);
     router.replace(next);
     router.refresh();
   };
@@ -113,17 +117,13 @@ export function SignUpForm({
               <FieldError>{fieldErrors.name}</FieldError>
             ) : (
               <FieldDescription>
-                اسمك بالعربية
-                الفصحى، ويظهر على
-                حسابك.
+                اسمك بالعربية الفصحى، ويظهر على حسابك.
               </FieldDescription>
             )}
           </Field>
 
           <Field data-invalid={fieldErrors.email !== undefined || undefined}>
-            <FieldLabel htmlFor="signup-email">
-              البريد الإلكتروني
-            </FieldLabel>
+            <FieldLabel htmlFor="signup-email">البريد الإلكتروني</FieldLabel>
             <Input
               id="signup-email"
               name="email"
@@ -142,9 +142,7 @@ export function SignUpForm({
           </Field>
 
           <Field data-invalid={fieldErrors.password !== undefined || undefined}>
-            <FieldLabel htmlFor="signup-password">
-              كلمة المرور
-            </FieldLabel>
+            <FieldLabel htmlFor="signup-password">كلمة المرور</FieldLabel>
             <div className="relative">
               <Input
                 id="signup-password"
@@ -162,11 +160,7 @@ export function SignUpForm({
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-pressed={showPassword}
-                aria-label={
-                  showPassword
-                    ? "إخفاء كلمة المرور"
-                    : "إظهار كلمة المرور"
-                }
+                aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                 className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                 disabled={pending}
               >
@@ -180,9 +174,7 @@ export function SignUpForm({
             {fieldErrors.password ? (
               <FieldError>{fieldErrors.password}</FieldError>
             ) : (
-              <FieldDescription>
-                8 محارف على الأقل.
-              </FieldDescription>
+              <FieldDescription>8 محارف على الأقل.</FieldDescription>
             )}
           </Field>
         </FieldGroup>
@@ -195,9 +187,7 @@ export function SignUpForm({
 
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending ? <Spinner className="size-4" /> : null}
-          {pending
-            ? "جارٍ إنشاء الحساب…"
-            : "إنشاء الحساب"}
+          {pending ? "جارٍ إنشاء الحساب…" : "إنشاء الحساب"}
         </Button>
       </form>
 

@@ -1,0 +1,108 @@
+{
+  "id": "22222222-2222-4222-8222-222222222204",
+  "size": 4,
+  "payload": {
+    "title": "أكاديمية اللغات",
+    "categories": [
+      {
+        "label": "الطالبات",
+        "items": ["عائشة", "فاطمة", "زينب", "مريم"]
+      },
+      {
+        "label": "اللغة",
+        "items": ["الفرنسية", "الإسبانية", "اليابانية", "الألمانية"]
+      },
+      {
+        "label": "المستوى",
+        "items": ["التمهيدي", "الأول", "المتقدّم", "الاحترافي"]
+      },
+      {
+        "label": "القاعة",
+        "items": ["الندى", "النخيل", "الفجر", "الروضة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "تدرس عائشة اللغة الألمانية.",
+        "relation": { "kind": "is", "category": 1, "item": 3, "primary": 0 }
+      },
+      {
+        "text": "تحضر فاطمة دروسها في قاعة الندى.",
+        "relation": { "kind": "is", "category": 3, "item": 0, "primary": 1 }
+      },
+      {
+        "text": "بدأت زينب من المستوى التمهيدي.",
+        "relation": { "kind": "is", "category": 2, "item": 0, "primary": 2 }
+      },
+      {
+        "text": "تُدرَّس اللغة الإسبانية في قاعة النخيل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "يُعقد المستوى الأول في قاعة النخيل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "تُدرَّس اللغة الفرنسية في قاعة الروضة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لا تُدرَّس اللغة اليابانية في قاعة الفجر.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "يُعقد المستوى المتقدّم في قاعة الفجر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لا تدرس زينب في قاعة الفجر.",
+        "relation": { "kind": "isNot", "category": 3, "item": 2, "primary": 2 }
+      },
+      {
+        "text": "يرتبط المستوى الاحترافي باللغة اليابانية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 3, 1, 0],
+    [2, 3, 0, 1],
+    [1, 3, 0, 2]
+  ]
+}

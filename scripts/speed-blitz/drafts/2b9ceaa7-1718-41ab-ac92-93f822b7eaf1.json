@@ -1,0 +1,13 @@
+{
+  "id": "2b9ceaa7-1718-41ab-ac92-93f822b7eaf1",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ جبل، بحر، صحراء، جبل",
+    "options": ["ثلج", "صحراء", "بحر", "ماء"],
+    "cycle": ["جبل", "بحر", "صحراء"],
+    "shownCount": 4
+  },
+  "answer": "بحر"
+}

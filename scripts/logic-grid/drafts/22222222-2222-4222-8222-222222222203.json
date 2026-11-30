@@ -1,0 +1,108 @@
+{
+  "id": "22222222-2222-4222-8222-222222222203",
+  "size": 4,
+  "payload": {
+    "title": "مهرجان الكتب",
+    "categories": [
+      {
+        "label": "المؤلفون",
+        "items": ["أنس", "باسل", "جميل", "رامي"]
+      },
+      {
+        "label": "الفئة",
+        "items": ["الرواية", "السيرة", "الرحلات", "القصص"]
+      },
+      {
+        "label": "الجناح",
+        "items": ["الشرقي", "الوسط", "الغربي", "الباحة"]
+      },
+      {
+        "label": "الغلاف",
+        "items": ["الذهبي", "الأبيض", "الكحلي", "الفضي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "أصدر أنس كتابًا في أدب الرحلات.",
+        "relation": { "kind": "is", "category": 1, "item": 2, "primary": 0 }
+      },
+      {
+        "text": "عرض باسل إصداره في جناح الباحة.",
+        "relation": { "kind": "is", "category": 2, "item": 3, "primary": 1 }
+      },
+      {
+        "text": "اختار جميل الغلاف الكحلي.",
+        "relation": { "kind": "is", "category": 3, "item": 2, "primary": 2 }
+      },
+      {
+        "text": "غلاف كتاب السيرة لونه ذهبي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "يُعرض الكتاب ذو الغلاف الذهبي في الجناح الغربي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "ليس غلاف كتاب الرواية فضيًا.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "يُعرض كتاب الرواية في جناح الباحة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "الكتاب ذو الغلاف الفضي معروض في جناح الوسط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "ليس غلاف كتاب القصص أبيض.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يعرض رامي كتابه في الجناح الشرقي.",
+        "relation": { "kind": "isNot", "category": 2, "item": 0, "primary": 3 }
+      }
+    ]
+  },
+  "solution": [
+    [1, 3, 0, 2],
+    [2, 0, 3, 1],
+    [3, 1, 2, 0]
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "86f93a37-a590-4c6d-82e5-0ccbda5f5fd9",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فجر، ظهر، عشاء، فجر",
+    "options": ["عشاء", "رمل", "سحاب", "ظهر"],
+    "cycle": ["فجر", "ظهر", "عشاء"],
+    "shownCount": 4
+  },
+  "answer": "ظهر"
+}

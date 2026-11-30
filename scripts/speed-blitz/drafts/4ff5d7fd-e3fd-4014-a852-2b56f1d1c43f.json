@@ -1,0 +1,14 @@
+{
+  "id": "4ff5d7fd-e3fd-4014-a852-2b56f1d1c43f",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 − 5",
+    "options": ["4", "3", "5", "7"],
+    "a": 10,
+    "b": 5,
+    "op": "−"
+  },
+  "answer": "5"
+}

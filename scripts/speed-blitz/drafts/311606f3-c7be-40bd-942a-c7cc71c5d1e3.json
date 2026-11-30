@@ -1,0 +1,18 @@
+{
+  "id": "311606f3-c7be-40bd-942a-c7cc71c5d1e3",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 2، 6، 18، ؟",
+    "options": ["64", "44", "54", "57"],
+    "rule": {
+      "kind": "geometric",
+      "start": 2,
+      "ratio": 3
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "54"
+}

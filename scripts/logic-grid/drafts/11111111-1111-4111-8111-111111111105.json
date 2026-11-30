@@ -1,0 +1,55 @@
+{
+  "id": "11111111-1111-4111-8111-111111111105",
+  "size": 3,
+  "payload": {
+    "title": "معمل الحِرف",
+    "categories": [
+      {
+        "label": "الحِرفيات",
+        "items": ["ريم", "دانة", "هند"]
+      },
+      {
+        "label": "الخامة",
+        "items": ["الخزف", "النحاس", "الخشب"]
+      },
+      {
+        "label": "القطعة",
+        "items": ["المزهرية", "الصينية", "الإطار"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "صنعت دانة قطعتها من الخزف.",
+        "relation": { "kind": "is", "category": 1, "item": 0, "primary": 1 }
+      },
+      {
+        "text": "القطعة المصنوعة من النحاس هي الصينية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم تصنع ريم الصينية.",
+        "relation": { "kind": "isNot", "category": 2, "item": 1, "primary": 0 }
+      },
+      {
+        "text": "المزهرية مصنوعة من الخزف.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 2, 0],
+    [1, 2, 0]
+  ]
+}

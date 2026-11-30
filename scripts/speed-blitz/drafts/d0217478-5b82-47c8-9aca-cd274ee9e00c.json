@@ -1,0 +1,14 @@
+{
+  "id": "d0217478-5b82-47c8-9aca-cd274ee9e00c",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 8 − 3",
+    "options": ["6", "5", "7", "3"],
+    "a": 8,
+    "b": 3,
+    "op": "−"
+  },
+  "answer": "5"
+}

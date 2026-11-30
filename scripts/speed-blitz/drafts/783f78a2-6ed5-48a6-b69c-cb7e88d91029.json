@@ -1,0 +1,14 @@
+{
+  "id": "783f78a2-6ed5-48a6-b69c-cb7e88d91029",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 48 + 32",
+    "options": ["79", "70", "80", "90"],
+    "a": 48,
+    "b": 32,
+    "op": "+"
+  },
+  "answer": "80"
+}

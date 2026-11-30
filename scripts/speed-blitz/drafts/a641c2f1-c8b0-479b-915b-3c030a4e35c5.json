@@ -1,0 +1,14 @@
+{
+  "id": "a641c2f1-c8b0-479b-915b-3c030a4e35c5",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 + 7",
+    "options": ["11", "0", "21", "1"],
+    "a": 4,
+    "b": 7,
+    "op": "+"
+  },
+  "answer": "11"
+}

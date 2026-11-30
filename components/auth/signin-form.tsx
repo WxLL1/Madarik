@@ -9,6 +9,8 @@ import { describeAuthError, signInSchema, type SignInInput } from "@/lib/auth-fo
 import { authClient } from "@/lib/auth-client";
 import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
 import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
+import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
+import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 
 import { SocialButtons, type SocialProvider } from "@/components/auth/social-buttons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -80,6 +82,8 @@ export function SignInForm({
     // the validated internal target.
     queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
     clearDailySessionCache(queryClient);
+    clearSudokuSessionCache(queryClient);
+    clearLogicSessionCache(queryClient);
     router.replace(next);
     router.refresh();
   };
@@ -89,9 +93,7 @@ export function SignInForm({
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <FieldGroup>
           <Field data-invalid={fieldErrors.email !== undefined || undefined}>
-            <FieldLabel htmlFor="signin-email">
-              البريد الإلكتروني
-            </FieldLabel>
+            <FieldLabel htmlFor="signin-email">البريد الإلكتروني</FieldLabel>
             <Input
               id="signin-email"
               name="email"
@@ -110,9 +112,7 @@ export function SignInForm({
           </Field>
 
           <Field data-invalid={fieldErrors.password !== undefined || undefined}>
-            <FieldLabel htmlFor="signin-password">
-              كلمة المرور
-            </FieldLabel>
+            <FieldLabel htmlFor="signin-password">كلمة المرور</FieldLabel>
             <div className="relative">
               <Input
                 id="signin-password"
@@ -130,11 +130,7 @@ export function SignInForm({
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-pressed={showPassword}
-                aria-label={
-                  showPassword
-                    ? "إخفاء كلمة المرور"
-                    : "إظهار كلمة المرور"
-                }
+                aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                 className="absolute end-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
                 disabled={pending}
               >
@@ -159,9 +155,7 @@ export function SignInForm({
 
         <Button type="submit" size="lg" className="h-11 w-full" disabled={pending}>
           {pending ? <Spinner className="size-4" /> : null}
-          {pending
-            ? "جارٍ تسجيل الدخول…"
-            : "تسجيل الدخول"}
+          {pending ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
         </Button>
       </form>
 

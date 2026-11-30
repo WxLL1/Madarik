@@ -113,6 +113,61 @@ describe("formatLogicForReview", () => {
     expect(lines[13]).toBe("نورة: الدمام، السباحة");
     expect(lines).toHaveLength(14);
   });
+
+  it("inverts non-identity solution permutations into primary-row assignments", () => {
+    const nonIdentity: LogicContent = {
+      size: 3,
+      payload: {
+        title: "رحلات العطلة",
+        categories: [
+          { label: "المسافرون", items: ["خالد", "طارق", "ماجد"] },
+          { label: "المدينة", items: ["أبها", "العُلا", "جدة"] },
+          { label: "الوسيلة", items: ["القطار", "السيارة", "الطائرة"] },
+        ],
+        clues: [
+          {
+            text: "سافر ماجد بالسيارة.",
+            relation: { kind: "is", category: 2, item: 1, primary: 2 },
+          },
+          {
+            text: "استقلّ المسافر إلى جدة القطار.",
+            relation: {
+              kind: "together",
+              categoryA: 1,
+              itemA: 2,
+              categoryB: 2,
+              itemB: 0,
+            },
+          },
+          {
+            text: "لم يسافر طارق إلى العُلا.",
+            relation: { kind: "isNot", category: 1, item: 1, primary: 1 },
+          },
+          {
+            text: "ذهب المتّجه إلى أبها بالسيارة.",
+            relation: {
+              kind: "together",
+              categoryA: 1,
+              itemA: 0,
+              categoryB: 2,
+              itemB: 1,
+            },
+          },
+        ],
+      },
+      solution: [
+        [2, 0, 1],
+        [1, 2, 0],
+      ],
+    };
+
+    const lines = formatLogicForReview(nonIdentity);
+    expect(lines.slice(-3)).toEqual([
+      "خالد: العُلا، الطائرة",
+      "طارق: جدة، القطار",
+      "ماجد: أبها، السيارة",
+    ]);
+  });
 });
 
 describe("parseReviewCliArgs", () => {

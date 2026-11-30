@@ -1,0 +1,14 @@
+{
+  "id": "7712bedd-af25-446a-8681-582cf13cb675",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 ÷ 12",
+    "options": ["3", "24", "4", "1"],
+    "a": 36,
+    "b": 12,
+    "op": "÷"
+  },
+  "answer": "3"
+}

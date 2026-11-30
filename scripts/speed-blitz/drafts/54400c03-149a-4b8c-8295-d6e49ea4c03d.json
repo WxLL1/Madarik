@@ -1,0 +1,14 @@
+{
+  "id": "54400c03-149a-4b8c-8295-d6e49ea4c03d",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 + 44",
+    "options": ["104", "102", "105", "103"],
+    "a": 60,
+    "b": 44,
+    "op": "+"
+  },
+  "answer": "104"
+}

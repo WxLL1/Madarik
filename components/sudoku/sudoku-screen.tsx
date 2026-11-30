@@ -1,0 +1,491 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
+
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  GamePostError,
+  getGamePostMessage,
+  type GamePostErrorCode,
+} from "@/lib/api/game-post";
+import type { GameResultSummary } from "@/lib/api/game-result";
+import type { SudokuNextPuzzle, SudokuUnlocksSummary } from "@/lib/api/sudoku";
+import { isCellEditable, type SudokuSize } from "@/lib/game/sudoku";
+import {
+  applyOptimisticSudokuSolve,
+  clearSudokuCell,
+  countSudokuRemainingCells,
+  createSudokuBoardState,
+  enterSudokuDigit,
+  isSudokuBoardFilled,
+  isSudokuBoardValidComplete,
+  resetSudokuBoard,
+  selectSudokuCell,
+  undoSudokuMove,
+  type SudokuBoardState,
+} from "@/lib/game/sudoku-board";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
+import { useMe } from "@/lib/hooks/use-me";
+import {
+  getSudokuFetchMessage,
+  SudokuFetchError,
+} from "@/lib/sudoku/fetch-sudoku-next";
+import { useSudokuNext } from "@/lib/sudoku/use-sudoku-next";
+import { useSudokuSubmit } from "@/lib/sudoku/use-sudoku-submit";
+import { SudokuBoard } from "./sudoku-board";
+import { SudokuKeypad } from "./sudoku-keypad";
+import { SudokuResultState } from "./sudoku-result-state";
+import { SudokuSizeSelector } from "./sudoku-size-selector";
+import { SudokuSurface } from "./sudoku-surface";
+
+interface CompletedSudokuResult {
+  readonly size: SudokuSize;
+  readonly elapsedMs: number;
+  readonly summary: GameResultSummary | null;
+  readonly newlyUnlockedSize: SudokuSize | null;
+}
+
+const DEFAULT_GUEST_UNLOCKS: SudokuUnlocksSummary = {
+  unlocked: { "4": true, "6": false, "9": false },
+  solves: { "4": 0, "6": 0, "9": 0 },
+  remainingToNext: 3,
+};
+
+function noteFirstInteraction(startedAtRef: { current: number | null }): void {
+  if (startedAtRef.current === null) {
+    startedAtRef.current = Date.now();
+  }
+}
+
+function SudokuHeader({ size }: { readonly size: SudokuSize }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold leading-snug">سودوكو الصغير</h1>
+        <Badge variant="secondary" className="tabular-nums">
+          <bdi>
+            {size}×{size}
+          </bdi>
+        </Badge>
+      </div>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.
+      </p>
+    </div>
+  );
+}
+
+function SudokuLoadingBody() {
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2" aria-hidden="true">
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+      </div>
+      <Skeleton className="aspect-square w-full rounded-lg" aria-hidden="true" />
+      <div className="grid grid-cols-4 gap-2" aria-hidden="true">
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+        <Skeleton className="h-11 rounded-lg" />
+      </div>
+      <p className="sr-only">جارٍ تحميل لغز سودوكو…</p>
+    </>
+  );
+}
+
+interface SudokuPlayableBoardProps {
+  readonly puzzle: SudokuNextPuzzle;
+  readonly repeat: boolean;
+  readonly unlocks: SudokuUnlocksSummary;
+  readonly signedIn: boolean;
+  readonly onSelectSize: (size: SudokuSize) => void;
+  readonly onComplete: (result: CompletedSudokuResult) => void;
+}
+
+/**
+ * Interactive board lifecycle for one fetched puzzle. Keyed on (puzzle.id,
+ * size, round) by the parent so loading a new puzzle resets board state and
+ * elapsed timing cleanly without effects.
+ */
+function SudokuPlayableBoard({
+  puzzle,
+  repeat,
+  unlocks,
+  signedIn,
+  onSelectSize,
+  onComplete,
+}: SudokuPlayableBoardProps) {
+  const [board, setBoard] = useState<SudokuBoardState>(() =>
+    createSudokuBoardState({
+      id: puzzle.id,
+      size: puzzle.size,
+      givens: puzzle.payload.givens,
+    }),
+  );
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const startedAtRef = useRef<number | null>(null);
+  const submit = useSudokuSubmit();
+
+  const updateBoard = (next: SudokuBoardState) => {
+    setValidationError(null);
+    if (submit.isError) {
+      submit.reset();
+    }
+    setBoard(next);
+  };
+
+  const handleSelectCell = (index: number) => {
+    noteFirstInteraction(startedAtRef);
+    setBoard((current) => selectSudokuCell(current, index));
+  };
+
+  const handleMoveSelection = (next: SudokuBoardState) => {
+    noteFirstInteraction(startedAtRef);
+    setBoard(next);
+  };
+
+  const handleEnterDigit = (digit: number) => {
+    noteFirstInteraction(startedAtRef);
+    updateBoard(enterSudokuDigit(board, digit));
+  };
+
+  const handleClearCell = () => {
+    noteFirstInteraction(startedAtRef);
+    updateBoard(clearSudokuCell(board));
+  };
+
+  const handleUndo = () => {
+    noteFirstInteraction(startedAtRef);
+    updateBoard(undoSudokuMove(board));
+  };
+
+  const handleReset = () => {
+    noteFirstInteraction(startedAtRef);
+    updateBoard(resetSudokuBoard(board));
+  };
+
+  const handleSubmit = () => {
+    if (!isSudokuBoardFilled(board)) {
+      return;
+    }
+
+    if (!isSudokuBoardValidComplete(board)) {
+      setValidationError(
+        "تحتوي الشبكة على أرقام متكررة. راجع الخانات المُعلّمة ثم أعد الإرسال.",
+      );
+      return;
+    }
+
+    const elapsedMs =
+      startedAtRef.current === null
+        ? 0
+        : Math.max(0, Date.now() - startedAtRef.current);
+
+    if (!signedIn) {
+      onComplete({
+        size: board.size,
+        elapsedMs,
+        summary: null,
+        newlyUnlockedSize: null,
+      });
+      return;
+    }
+
+    submit.mutate(
+      { puzzle_id: board.puzzleId, solution: board.grid },
+      {
+        onSuccess: (summary) => {
+          const { newlyUnlockedSize } = applyOptimisticSudokuSolve(unlocks, board.size);
+          onComplete({
+            size: board.size,
+            elapsedMs,
+            summary,
+            newlyUnlockedSize,
+          });
+        },
+      },
+    );
+  };
+
+  const canEditSelected =
+    board.selectedIndex !== null && isCellEditable(board.givens, board.selectedIndex);
+  const canClearSelected =
+    canEditSelected &&
+    board.selectedIndex !== null &&
+    (board.grid[board.selectedIndex] ?? 0) !== 0;
+  const remainingCells = countSudokuRemainingCells(board);
+  const isFilled = isSudokuBoardFilled(board);
+
+  const submitFailureCode: GamePostErrorCode | null =
+    submit.isError && submit.error instanceof GamePostError ? submit.error.code : null;
+
+  return (
+    <>
+      <SudokuSizeSelector
+        selectedSize={board.size}
+        unlocks={unlocks}
+        signedIn={signedIn}
+        disabled={submit.isPending}
+        onSelectSize={onSelectSize}
+      />
+
+      {repeat && (
+        <p
+          role="status"
+          className="rounded-lg border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground"
+        >
+          أكملتَ كل ألغاز{" "}
+          <bdi className="tabular-nums">
+            {board.size}×{board.size}
+          </bdi>{" "}
+          المتاحة حاليًا؛ هذا لغز مُعاد للتمرين.
+        </p>
+      )}
+
+      <SudokuBoard
+        board={board}
+        onSelectCell={handleSelectCell}
+        onMoveSelection={handleMoveSelection}
+        onEnterDigit={handleEnterDigit}
+        onClearCell={handleClearCell}
+      />
+
+      <div className="flex flex-col gap-2">
+        {board.conflicts.length > 0 ? (
+          <p
+            role="status"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
+          >
+            يوجد تكرار في صف أو عمود أو منطقة (
+            <bdi className="tabular-nums">{board.conflicts.length}</bdi> خلايا متعارضة).
+          </p>
+        ) : (
+          <p
+            aria-live="polite"
+            className="text-center text-sm leading-relaxed text-muted-foreground"
+          >
+            {isFilled ? (
+              "الشبكة مكتملة — جاهزة للإرسال."
+            ) : (
+              <>
+                متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+              </>
+            )}
+          </p>
+        )}
+
+        {validationError !== null && (
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{validationError}</AlertTitle>
+          </Alert>
+        )}
+
+        {submitFailureCode !== null && (
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>
+              {getGamePostMessage(submitFailureCode)}
+              {submitFailureCode === "UNAUTHORIZED" && (
+                <>
+                  {" "}
+                  <Link href="/signin?next=/sudoku" className="underline">
+                    تسجيل الدخول
+                  </Link>
+                </>
+              )}
+            </AlertTitle>
+          </Alert>
+        )}
+      </div>
+
+      <SudokuKeypad
+        size={board.size}
+        canEditSelected={canEditSelected}
+        canClearSelected={canClearSelected}
+        canUndo={board.history.length > 0}
+        canReset={
+          board.history.length > 0 ||
+          board.grid.some((value, index) => value !== board.givens[index])
+        }
+        canSubmit={isFilled}
+        submitPending={submit.isPending}
+        hasSubmitError={submitFailureCode !== null}
+        onDigit={handleEnterDigit}
+        onClear={handleClearCell}
+        onUndo={handleUndo}
+        onReset={handleReset}
+        onSubmit={handleSubmit}
+      />
+    </>
+  );
+}
+
+export function SudokuScreen() {
+  const { user } = useMadarikSession();
+  const signedIn = user !== null;
+  const me = useMe();
+  const [selectedSize, setSelectedSize] = useState<SudokuSize>(4);
+  const [round, setRound] = useState(0);
+  const [completedResult, setCompletedResult] = useState<CompletedSudokuResult | null>(
+    null,
+  );
+
+  const query = useSudokuNext(selectedSize, round);
+
+  const handleSelectSize = (nextSize: SudokuSize) => {
+    if (nextSize === selectedSize && completedResult === null) {
+      return;
+    }
+    setCompletedResult(null);
+    setSelectedSize(nextSize);
+  };
+
+  const handlePlayNext = (nextSize: SudokuSize) => {
+    setCompletedResult(null);
+    setSelectedSize(nextSize);
+    setRound((current) => current + 1);
+  };
+
+  if (completedResult !== null) {
+    return (
+      <SudokuResultState
+        size={completedResult.size}
+        elapsedMs={completedResult.elapsedMs}
+        signedIn={signedIn}
+        summary={completedResult.summary}
+        newlyUnlockedSize={completedResult.newlyUnlockedSize}
+        achievementCatalog={me.data?.achievements}
+        onPlayNext={handlePlayNext}
+      />
+    );
+  }
+
+  if (query.isPending) {
+    return (
+      <SudokuSurface aria-busy="true" aria-label="سودوكو الصغير">
+        <SudokuHeader size={selectedSize} />
+        <SudokuLoadingBody />
+      </SudokuSurface>
+    );
+  }
+
+  if (query.isError) {
+    const fetchError =
+      query.error instanceof SudokuFetchError
+        ? query.error
+        : new SudokuFetchError("INTERNAL_ERROR", "");
+
+    if (fetchError.code === "PUZZLE_UNAVAILABLE") {
+      return (
+        <SudokuSurface aria-label="سودوكو الصغير">
+          <SudokuHeader size={selectedSize} />
+          <Empty className="flex-1 border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="size-12">
+                <Grid3X3Icon aria-hidden="true" className="size-6" />
+              </EmptyMedia>
+              <EmptyTitle className="text-base font-semibold">
+                لا توجد ألغاز سودوكو متاحة حاليًا
+              </EmptyTitle>
+              <EmptyDescription>
+                حاول تحديث الصفحة أو العودة لاحقًا للتمرين.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  size="lg"
+                  className="h-11 min-w-32"
+                  onClick={() => void query.refetch()}
+                  disabled={query.isFetching}
+                >
+                  {query.isFetching ? (
+                    <Spinner aria-hidden="true" data-icon="inline-start" />
+                  ) : (
+                    <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                  )}
+                  أعد المحاولة
+                </Button>
+                <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
+                  <Link href="/">الصفحة الرئيسية</Link>
+                </Button>
+              </div>
+            </EmptyContent>
+          </Empty>
+        </SudokuSurface>
+      );
+    }
+
+    return (
+      <SudokuSurface aria-label="سودوكو الصغير">
+        <SudokuHeader size={selectedSize} />
+        <Alert variant="destructive">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertTitle>
+            {getSudokuFetchMessage(fetchError.code, fetchError.remainingToNext)}
+          </AlertTitle>
+        </Alert>
+        <div className="flex flex-wrap gap-2">
+          {fetchError.code === "ADAPTIVE_LOCKED" && selectedSize !== 4 && (
+            <Button
+              size="lg"
+              className="h-11 min-w-32"
+              onClick={() => handleSelectSize(4)}
+            >
+              العودة إلى <bdi className="tabular-nums">4×4</bdi>
+            </Button>
+          )}
+          <Button
+            variant={fetchError.code === "ADAPTIVE_LOCKED" ? "outline" : "default"}
+            size="lg"
+            className="h-11 min-w-32"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+          >
+            {query.isFetching ? (
+              <Spinner aria-hidden="true" data-icon="inline-start" />
+            ) : (
+              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+            )}
+            أعد المحاولة
+          </Button>
+        </div>
+      </SudokuSurface>
+    );
+  }
+
+  const data = query.data;
+  const unlocks = data?.unlocks ?? DEFAULT_GUEST_UNLOCKS;
+
+  return (
+    <SudokuSurface aria-label="سودوكو الصغير">
+      <SudokuHeader size={data.puzzle.size} />
+      <SudokuPlayableBoard
+        key={`${data.puzzle.id}-${selectedSize}-${round}`}
+        puzzle={data.puzzle}
+        repeat={data.repeat}
+        unlocks={unlocks}
+        signedIn={signedIn}
+        onSelectSize={handleSelectSize}
+        onComplete={setCompletedResult}
+      />
+    </SudokuSurface>
+  );
+}

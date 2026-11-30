@@ -1,0 +1,14 @@
+{
+  "id": "1d86b9c7-dc4b-483d-a092-80f25d1e1008",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 45 − 14",
+    "options": ["32", "30", "21", "31"],
+    "a": 45,
+    "b": 14,
+    "op": "−"
+  },
+  "answer": "31"
+}

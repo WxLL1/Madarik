@@ -1,0 +1,14 @@
+{
+  "id": "dc0ccdba-3f74-4871-b106-975a11a8f0f1",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 9 − 7",
+    "options": ["3", "4", "0", "2"],
+    "a": 9,
+    "b": 7,
+    "op": "−"
+  },
+  "answer": "2"
+}

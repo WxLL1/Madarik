@@ -1,0 +1,14 @@
+{
+  "id": "b2b10c88-0e08-4f30-97d2-9d79c7fdf3e6",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 ÷ 9",
+    "options": ["45", "4", "14", "3"],
+    "a": 36,
+    "b": 9,
+    "op": "÷"
+  },
+  "answer": "4"
+}

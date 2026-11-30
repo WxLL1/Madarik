@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => {
 
   return {
     connection: vi.fn(),
+    getSession: vi.fn(),
     requireUser: vi.fn(),
     UnauthorizedError,
     createSupabaseServiceRoleClient: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("next/server", () => ({
 }));
 
 vi.mock("@/lib/auth-session", () => ({
+  getSession: mocks.getSession,
   requireUser: mocks.requireUser,
   UnauthorizedError: mocks.UnauthorizedError,
 }));
@@ -25,13 +27,74 @@ vi.mock("@/lib/supabase.server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
 
-import { GET as logicNext } from "@/app/api/games/logic/next/route";
+import {
+  GET as logicNext,
+  LOGIC_GUEST_RATE_LIMIT_MAX_REQUESTS,
+} from "@/app/api/games/logic/next/route";
 import { POST as logicSubmit } from "@/app/api/games/logic/submit/route";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import { logicNextResponseSchema } from "@/lib/api/logic";
 import {
   createSupabaseClientMock,
   type SupabaseClientMock,
 } from "@/lib/testing/supabase-mock";
+
+const SAMPLE_3X3_PAYLOAD = {
+  title: "رحلات العطلة",
+  categories: [
+    { label: "المسافرون", items: ["خالد", "طارق", "ماجد"] },
+    { label: "المدينة", items: ["أبها", "العُلا", "جدة"] },
+    { label: "الوسيلة", items: ["القطار", "السيارة", "الطائرة"] },
+  ],
+  clues: [
+    {
+      text: "سافر ماجد بالسيارة.",
+      relation: { kind: "is", category: 2, item: 1, primary: 2 },
+    },
+    {
+      text: "استقلّ المسافر إلى جدة القطار.",
+      relation: {
+        kind: "together",
+        categoryA: 1,
+        itemA: 2,
+        categoryB: 2,
+        itemB: 0,
+      },
+    },
+    {
+      text: "لم يسافر طارق إلى العُلا.",
+      relation: { kind: "isNot", category: 1, item: 1, primary: 1 },
+    },
+  ],
+};
+
+const SAMPLE_4X4_PAYLOAD = {
+  title: "عشاء المأكولات",
+  categories: [
+    { label: "الضيوف", items: ["ياسر", "عادل", "سامي", "مازن"] },
+    { label: "الطبق", items: ["الكبسة", "المندي", "المسقعة", "المقلوبة"] },
+    { label: "الحلوى", items: ["الكنافة", "البقلاوة", "القطايف", "المعمول"] },
+    { label: "المقعد", items: ["الأول", "الثاني", "الثالث", "الرابع"] },
+  ],
+  clues: [
+    {
+      text: "طلب ياسر طبق المسقعة.",
+      relation: { kind: "is", category: 1, item: 2, primary: 0 },
+    },
+    {
+      text: "جلس عادل في المقعد الأول.",
+      relation: { kind: "is", category: 3, item: 0, primary: 1 },
+    },
+    {
+      text: "تناول مازن حلوى البقلاوة.",
+      relation: { kind: "is", category: 2, item: 1, primary: 3 },
+    },
+    {
+      text: "لم يجلس ياسر في المقعد الرابع.",
+      relation: { kind: "isNot", category: 3, item: 3, primary: 0 },
+    },
+  ],
+};
 
 const SUMMARY = {
   result_id: 4,
@@ -44,8 +107,17 @@ const SUMMARY = {
   new_achievements: ["first_result"],
 };
 
-function get(path: string): Request {
-  return new Request(`http://localhost${path}`);
+let nextGuestIpOctet = 1;
+function guestIp(): string {
+  const ip = `203.0.113.${nextGuestIpOctet}`;
+  nextGuestIpOctet += 1;
+  return ip;
+}
+
+function get(path: string, ip?: string): Request {
+  return new Request(`http://localhost${path}`, {
+    headers: ip === undefined ? undefined : { "x-forwarded-for": ip },
+  });
 }
 
 function submit(body: unknown): Request {
@@ -67,6 +139,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
+  mocks.getSession.mockResolvedValue({ user: { id: "user-1" } });
   mocks.requireUser.mockResolvedValue({ user: { id: "user-1" } });
 });
 
@@ -75,28 +148,63 @@ afterEach(() => {
 });
 
 describe("GET /api/games/logic/next", () => {
-  it("answers guests with a typed 401", async () => {
-    mocks.requireUser.mockRejectedValue(new mocks.UnauthorizedError());
+  it("serves approved puzzles to guests without solutions", async () => {
+    mocks.getSession.mockResolvedValue(null);
+    const client = useClient();
+    client.enqueue("logic_puzzles", {
+      data: [{ id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+      error: null,
+    });
 
-    const response = await logicNext(get("/api/games/logic/next"));
+    const response = await logicNext(get("/api/games/logic/next", guestIp()));
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(200);
+    const body = logicNextResponseSchema.parse(await response.json());
+    expect(body.repeat).toBe(false);
+    expect(body.puzzle).toEqual({ id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD });
+    expect(body.catalog).toEqual([
+      { id: 3, size: 3, title: "رحلات العطلة", solved: false },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("solution");
+  });
+
+  it("rate-limits excessive guest puzzle fetches by IP", async () => {
+    mocks.getSession.mockResolvedValue(null);
+    const ip = guestIp();
+    const client = useClient();
+
+    for (let count = 0; count < LOGIC_GUEST_RATE_LIMIT_MAX_REQUESTS; count += 1) {
+      client.enqueue("logic_puzzles", {
+        data: [{ id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+        error: null,
+      });
+      const ok = await logicNext(get("/api/games/logic/next", ip));
+      expect(ok.status).toBe(200);
+    }
+
+    const limited = await logicNext(get("/api/games/logic/next", ip));
+    expect(limited.status).toBe(429);
+    expect(gameErrorResponseSchema.parse(await limited.json()).error.code).toBe(
+      "RATE_LIMITED",
+    );
+  });
+
+  it("rejects an unsupported size or invalid id before touching the database", async () => {
+    const badSize = await logicNext(get("/api/games/logic/next?size=5"));
+    expect(badSize.status).toBe(400);
+
+    const badId = await logicNext(get("/api/games/logic/next?id=abc"));
+    expect(badId.status).toBe(400);
+
     expect(mocks.createSupabaseServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it("rejects an unsupported size", async () => {
-    const response = await logicNext(get("/api/games/logic/next?size=5"));
-
-    expect(response.status).toBe(400);
-    expect(mocks.createSupabaseServiceRoleClient).not.toHaveBeenCalled();
-  });
-
-  it("serves an unsolved approved puzzle without its solution", async () => {
+  it("serves an unsolved approved puzzle without its solution and builds the catalog", async () => {
     const client = useClient();
     client.enqueue("logic_puzzles", {
       data: [
-        { id: 1, size: 3, payload: { clues: [] } },
-        { id: 2, size: 4, payload: { clues: [] } },
+        { id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD },
+        { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
       ],
       error: null,
     });
@@ -108,10 +216,63 @@ describe("GET /api/games/logic/next", () => {
     const response = await logicNext(get("/api/games/logic/next"));
 
     expect(response.status).toBe(200);
-    const body = await response.json();
+    const body = logicNextResponseSchema.parse(await response.json());
     expect(body.repeat).toBe(false);
-    expect(body.puzzle).toEqual({ id: 2, size: 4, payload: { clues: [] } });
+    expect(body.puzzle).toEqual({ id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD });
+    expect(body.catalog).toEqual([
+      { id: 1, size: 3, title: "رحلات العطلة", solved: true },
+      { id: 2, size: 4, title: "عشاء المأكولات", solved: false },
+    ]);
     expect(JSON.stringify(body)).not.toContain("solution");
+  });
+
+  it("serves a requested puzzle by id and marks repeat when already solved", async () => {
+    const client = useClient();
+    client.enqueue("logic_puzzles", {
+      data: [
+        { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
+        { id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD },
+      ],
+      error: null,
+    });
+    client.enqueue("game_results", {
+      data: [{ payload: { puzzle_id: 1 } }],
+      error: null,
+    });
+
+    const response = await logicNext(get("/api/games/logic/next?id=1"));
+
+    expect(response.status).toBe(200);
+    const body = logicNextResponseSchema.parse(await response.json());
+    expect(body.puzzle.id).toBe(1);
+    expect(body.repeat).toBe(true);
+  });
+
+  it("rejects an unknown id or id/size mismatch with INVALID_PAYLOAD", async () => {
+    const client = useClient();
+    client.enqueue("logic_puzzles", {
+      data: [{ id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+      error: null,
+    });
+    client.enqueue("game_results", { data: [], error: null });
+
+    const missing = await logicNext(get("/api/games/logic/next?id=999"));
+    expect(missing.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await missing.json()).error.code).toBe(
+      "INVALID_PAYLOAD",
+    );
+
+    client.enqueue("logic_puzzles", {
+      data: [{ id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+      error: null,
+    });
+    client.enqueue("game_results", { data: [], error: null });
+
+    const mismatch = await logicNext(get("/api/games/logic/next?size=4&id=1"));
+    expect(mismatch.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await mismatch.json()).error.code).toBe(
+      "INVALID_PAYLOAD",
+    );
   });
 
   it("reports an exhausted bank honestly", async () => {
@@ -128,6 +289,26 @@ describe("GET /api/games/logic/next", () => {
 });
 
 describe("POST /api/games/logic/submit", () => {
+  it("answers guests with a typed 401", async () => {
+    mocks.requireUser.mockRejectedValue(new mocks.UnauthorizedError());
+
+    const response = await logicSubmit(
+      submit({
+        puzzle_id: 2,
+        mapping: [
+          [0, 1, 2],
+          [0, 1, 2],
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
+      "UNAUTHORIZED",
+    );
+    expect(mocks.createSupabaseServiceRoleClient).not.toHaveBeenCalled();
+  });
+
   it("rejects a mapping that differs from the stored solution", async () => {
     const client = useClient();
     client.enqueue("logic_puzzles", {

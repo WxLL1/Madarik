@@ -1,0 +1,13 @@
+{
+  "id": "11be935a-bdd0-45a6-8a09-b87608345fbb",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شمس، قمر، شمس، قمر",
+    "options": ["نجمة", "شمس", "ماء", "مطر"],
+    "cycle": ["شمس", "قمر"],
+    "shownCount": 4
+  },
+  "answer": "شمس"
+}

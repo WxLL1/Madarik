@@ -766,25 +766,152 @@ proves localStorage holds no progress data; suite green.
 > tier = 180 questions per the confirmed decision, balanced across the four
 > types). Gates: 1171 tests (was 1110), typecheck, eslint, prettier, next
 > build green.
-- [ ] P4.4 N-Back engine: seeded symbol sequences (~25% targets), per-step
+- [x] P4.4 N-Back engine: seeded symbol sequences (~25% targets), per-step
       match/no-match, session accuracy, 2→3 promotion + tests.
-- [ ] P4.5 Reverse-recall engine: display/hide timing model, reverse-input
+
+> P4.4 notes: pure engine in lib/game/n-back.ts (zero React/Next imports —
+> verified by purity.test.ts). NBACK_SYMBOLS pins 8 visually distinct Arabic
+> letters without dot-only minimal pairs (أ، ب، ج، د، س، ع، ك، م) paired with
+> spoken names for P5.3 accessibility; NBACK_SESSION_STEPS = 24 and
+> NBACK_STEP_DURATION_MS = 2_000 (PRD §5.14). Steps 0..N-1 act as warm-up
+> stimuli; the remaining 24−N steps (22 for 2-Back, 21 for 3-Back) accept one
+> match/no_match decision each via submitNBackDecision, while advanceNBackStep
+> leaves unanswered steps null (timeouts do not increment decisions — matching
+> accuracy = (hits + correctRejections) / decisions and PRD §5.11's ≥ 10
+> decision leaderboard gate). generateNBackSequence reuses shuffle/RandomSource
+> (lib/game/shuffle) and guarantees exact target counts (default 6 = 25% of 24
+> steps, 27.3%/28.6% of decisions) with zero accidental matches on non-targets
+> even under degenerate RNGs. calculateNBackAccuracy matches Postgres
+> round(correct * 100 / decisions, 2) (0 when decisions = 0);
+> toNBackFinishPayload emits { level, correct, decisions } matching
+> nBackFinishSchema (null while playing or at 0 decisions). 2→3 promotion
+> helpers (resolveUnlockedNBackLevel, isNBackLevelUnlocked,
+> doesSessionQualifyForPromotion, evaluateNBackPromotion) reuse
+> resolveNBackLevel and constants from lib/progression/adaptive.ts. Tests (+29):
+> sequence determinism, target counts, RNG validation, warm-up/lock/timeout
+> transitions, signal-detection outcomes, SQL-parity accuracy, finish payload
+> schema validation, and cumulative 2→3 promotion. Gates: 1200 tests (was 1171),
+> typecheck, eslint, prettier (on touched files), and next build green.
+- [x] P4.5 Reverse-recall engine: display/hide timing model, reverse-input
       check, length progression, 3 lives + tests.
-- [ ] P4.6 Seed approved content: ≥ 20 sudoku puzzles per size, ≥ 10 logic
+
+> P4.5 notes: pure engine in lib/game/reverse-recall.ts (zero React/Next
+> imports — verified by purity.test.ts). Reuses the pinned adaptive constants
+> and helpers from lib/progression/adaptive.ts (start 3, cap 9, 3 lives,
+> 600 ms/digit with 1,500 ms floor via reverseRecallDisplayMs and
+> nextReverseRecallLength) plus RandomSource from lib/game/shuffle.ts. Timing
+> model provides getReverseRecallDisplayMs, getRemainingReverseRecallDisplayMs,
+> isReverseRecallDisplayElapsed, and the display→input transition
+> hideReverseRecallSequence. generateReverseRecallSequence produces 0–9 digit
+> sequences with no adjacent duplicates (sequence[i] !== sequence[i−1]).
+> Keypad buffer helpers (appendReverseRecallDigit, backspaceReverseRecallDigit,
+> clearReverseRecallInput) and isReverseRecallMatch enforce exact reverse-order
+> checks; submitReverseRecallInput advances length +1 on success (repeating
+> length 9 at the cap with levelsCompleted capped at 6 so best_length ===
+> levels_completed + 3 holds for reverseRecallFinishSchema) and deducts 1 life
+> on mistakes (repeating the same length with a fresh sequence until 0 lives
+> transitions to game_over). toReverseRecallFinishPayload returns null while
+> playing and { levels_completed, best_length } on game_over (incl. 0-success
+> runs: { 0, 3 }). Tests (+24): timing/floor boundaries, sequence determinism
+> and non-adjacency, keypad buffer guards, reverse check, 3→9 progression and
+> cap-9 repeat, 3-life loss path, schema validation, and post-game-over no-ops.
+> Gates: 1224 tests (was 1200), typecheck, eslint, prettier (on touched files),
+> and next build green.
+- [x] P4.6 Seed approved content: ≥ 20 sudoku puzzles per size, ≥ 10 logic
       puzzles, ≥ 120 blitz questions (≥ 40 per tier) — human review mandatory
       (PRD §6); never generated during gameplay.
+
+> P4.6 notes: seeded and human-reviewed all three Phase 2 banks offline via
+> their generation/authoring, validation, import, and review pipelines:
+> 63 Mini Sudoku puzzles (21 per size 4×4 / 6×6 / 9×9, 7 per difficulty 1–3,
+> unique solutions proven via countSolutions = 1), 12 original MSA Logic Grid
+> puzzles (6 × 3×3 IDs 3–8 at xp_reward 50 and 6 × 4×4 IDs 9–14 at xp_reward
+> 90, all clues verified on solution and proven unique via exhaustive
+> countSolutions = 1), and 180 Speed Blitz questions (60 per tier 1–3, 15 of
+> each of arithmetic / sequence / odd_one_out / pattern per tier, every answer
+> independently recomputed and tier-validated). Imported first as draft,
+> reviewed with explicit checklist sign-off, and transitioned atomically from
+> draft to approved (0 drafts remaining across all three review queues; DB
+> approved counts verified: sudoku 21/21/21, logic_grid 6/6, blitz 60/60/60).
+> Fixed a non-identity permutation inversion bug discovered during live review
+> in scripts/logic-grid/review-puzzles.ts (`formatLogicForReview` now maps
+> `solution[categoryOffset].indexOf(primaryIndex)`) with regression coverage in
+> review-puzzles.test.ts. verify:rls passed across all 20 tables and 5
+> progression RPCs; validators, 1225 tests, typecheck, eslint, prettier on
+> touched files, and next build green.
 
 **Exit:** every engine covered by tests; banks validated and approved; the
 checker rejects any bank item whose clues/answers cannot be proven.
 
 ## P5 — Game pages
 
-- [ ] P5.1 /sudoku: size gating from server unlocks; fixed vs editable cells
+- [x] P5.1 /sudoku: size gating from server unlocks; fixed vs editable cells
       (shape/weight distinction, never color-only); live conflict feedback;
       server-side final validation + result.
-- [ ] P5.2 /logic-grid: puzzle picker; interactive association tables with
+
+> P5.1 notes: pure gameplay state machine in lib/game/sudoku-board.ts (immutable
+> givens, logical directional movement, undo/reset, live conflict propagation
+> via findConflicts, completion/uniqueness checks, optimistic unlock helper;
+> verified by 11 tests + purity.test.ts). API contract in lib/api/sudoku.ts;
+> GET /api/games/sudoku/next updated from requireUser() to getSession() so
+> guests play approved 4×4 puzzles instantly under a 30/min IP rate limit
+> while 6×6 and 9×9 stay ADAPTIVE_LOCKED (403, remainingToNext: 3), and signed-in
+> responses carry the unlocks summary (`unlocked`, `solves`, `remainingToNext`)
+> without ever exposing `solution`. POST /api/games/sudoku/submit stays
+> session-guarded (`401` for guests; guest completions verify locally via
+> isSudokuBoardValidComplete). Client hooks in lib/sudoku/ (fetchSudokuNext,
+> useSudokuNext keyed by userId/size/round with infinite staleTime,
+> useSudokuSubmit invalidating `me` and `leaderboards/sudoku`, plus
+> clearSudokuSessionCache wired into sign-in/sign-up/sign-out). UI in
+> app/sudoku/page.tsx + components/sudoku/ (SudokuSurface, SudokuSizeSelector
+> with lock icon + Arabic singular/dual/plural remaining solves, SudokuBoard
+> with RTL logical 2×2/2×3/3×3 box dividers, weight+surface fixed vs editable
+> cells, corner dot + destructive ring + status banner for conflicts, RTL arrow
+> + digit keyboard navigation, SudokuKeypad with ≥44px targets,
+> SudokuResultState showing XP/streak/challenge/achievements/newly unlocked
+> size or GuestSavePrompt, plus loading/error/empty/repeat states). Live browser
+> QA on production build: guest 4×4 play/conflict/keyboard/320px & 360px zero
+> overflow/win with 0 submit POSTs; signed-in 3× 4×4 solves unlocking 6×6 live
+> (+40 XP each, `البداية`), 6×6 2×3 board + solve (+80 XP, `sudoku_6x6`),
+> verified on /api/me & /profile — throwaway user cascade-deleted afterward.
+> Gates: 1243 tests (85 files), typecheck, eslint, prettier on touched files,
+> verify:rls (20 tables + 5 RPCs), physical-utility grep, and next build green.
+- [x] P5.2 /logic-grid: puzzle picker; interactive association tables with
       tri-state cells, fully editable before submit; clue-violation hints;
       server-side acceptance.
+
+> P5.2 notes: pure interactive board engine in lib/game/logic-grid-board.ts
+> (pair geometry, tri-state unknown → yes → no cycling, undo/reset, live
+> clue-violation evaluation across all 4 relation kinds incl. third-category
+> transitive hints, structural row/col and cross-table conflict checks,
+> primary mapping extraction matching logic_puzzles.solution, and completion
+> verification; covered by 9 tests + purity.test.ts). Shared payload checks
+> extracted in lib/game/logic-grid.ts and reused in lib/api/logic.ts without
+> exposing `solution`. GET /api/games/logic/next updated from requireUser() to
+> getSession() so guests play instantly under a 30/min IP rate limit while
+> signed-in players prefer unsolved puzzles and receive `catalog` solved
+> indicators and optional `?id=` selection (10 route tests); POST /api/games/
+> logic/submit stays session-guarded (canonical JSON equality against stored
+> unique solution before record_game_result). Client data layer in lib/logic/
+> (fetchLogicNext with 3 contract tests, useLogicNext keyed by user/size/id/
+> round with infinite staleTime, useLogicSubmit invalidating me + leaderboards/
+> logic_grid + stale logic-next, and clearLogicSessionCache wired into
+> sign-in/sign-up/sign-out). UI in app/logic-grid/page.tsx + components/
+> logic-grid/ (LogicSurface, LogicPuzzlePicker with size filter + catalog
+> dialog showing XP & solved status, LogicCluesList with live violation
+> indicators, LogicPairTable with semantic headers, ≥44px targets, shape+tint
+> tri-states, corner conflict dots, RTL arrow-key navigation, and
+> motion-safe:duration-150 reduced-motion fallback, plus LogicResultState and
+> loading/error/empty/repeat states). Live browser QA on production build:
+> guest picker/cycling/undo/reset/clue-violation/structural-conflict/keyboard/
+> 320px & 360px & 1280px zero overflow (all 96 4×4 cells ≥44px)/win with 0
+> submit POSTs and v2-only localStorage; signed-in 3×3 solve (+50 XP,
+> `البداية`) updating `تم حلّه` badge + 4×4 solve (+90 XP, `logic_first_4cat`
+> `منطقي بارع`) verified on /api/me + live 400 SOLUTION_MISMATCH rejection,
+> then throwaway user cascade-deleted (0 rows remain). Reduced-motion check
+> verified transition-duration 0s. Gates: 1259 tests (87 files), typecheck,
+> eslint, prettier on touched files, verify:rls (20 tables + 5 RPCs),
+> physical-utility/digit greps, and next build green.
 - [ ] P5.3 /n-back: sequential symbols, timed match/no-match controls, session
       end + accuracy result.
 - [ ] P5.4 /reverse-recall: display → hide → reverse keypad input; length

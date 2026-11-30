@@ -1,0 +1,13 @@
+{
+  "id": "187cbb78-4068-423e-ae1d-5e64ced6cb65",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ذهب، فضة، نحاس، ذهب",
+    "options": ["نور", "نار", "سحاب", "فضة"],
+    "cycle": ["ذهب", "فضة", "نحاس"],
+    "shownCount": 4
+  },
+  "answer": "فضة"
+}

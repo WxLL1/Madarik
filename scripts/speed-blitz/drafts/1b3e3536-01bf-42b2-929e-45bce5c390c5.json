@@ -1,0 +1,14 @@
+{
+  "id": "1b3e3536-01bf-42b2-929e-45bce5c390c5",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 + 6",
+    "options": ["14", "13", "3", "1"],
+    "a": 7,
+    "b": 6,
+    "op": "+"
+  },
+  "answer": "13"
+}

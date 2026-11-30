@@ -9,6 +9,8 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
 import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
+import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
+import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +44,8 @@ export function AccountMenu() {
     // account's numbers can survive into the guest state.
     queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
     clearDailySessionCache(queryClient);
+    clearSudokuSessionCache(queryClient);
+    clearLogicSessionCache(queryClient);
     router.replace("/");
     // Server components (this header included) must re-render as guest.
     router.refresh();
@@ -92,9 +96,7 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link href="/profile">
-              الملف الشخصي
-            </Link>
+            <Link href="/profile">الملف الشخصي</Link>
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={signingOut}

@@ -1,0 +1,18 @@
+{
+  "id": "96a96ca9-72cd-4897-b69c-42c448981bf9",
+  "type": "sequence",
+  "tier": 1,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ ؟، 6، 11، 16، 21",
+    "options": ["0", "1", "6", "2"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 1,
+      "step": 5
+    },
+    "missingIndex": 0,
+    "termsCount": 5
+  },
+  "answer": "1"
+}

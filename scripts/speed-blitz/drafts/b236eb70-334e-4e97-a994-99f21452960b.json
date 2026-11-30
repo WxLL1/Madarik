@@ -1,0 +1,14 @@
+{
+  "id": "b236eb70-334e-4e97-a994-99f21452960b",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 43 − 36",
+    "options": ["7", "5", "17", "8"],
+    "a": 43,
+    "b": 36,
+    "op": "−"
+  },
+  "answer": "7"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "907820d1-b626-461f-8841-e62c47d8c732",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 3، ؟، 27، 81",
+    "options": ["10", "8", "27", "9"],
+    "rule": {
+      "kind": "geometric",
+      "start": 3,
+      "ratio": 3
+    },
+    "missingIndex": 1,
+    "termsCount": 4
+  },
+  "answer": "9"
+}

@@ -1,0 +1,224 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ShuffleIcon } from "lucide-react";
+
+import { DailyGroupBand } from "@/components/daily/daily-group-band";
+import { DailyTile } from "@/components/daily/daily-tile";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  canSubmitDailyGuess,
+  deselectAll,
+  MAX_DAILY_MISTAKES,
+  startDailyAttempt,
+  submitDailyGuess,
+  toggleDailySelection,
+  type DailyGameState,
+} from "@/lib/game/daily-connections";
+import type { CivilDate } from "@/lib/game/riyadh-date";
+import { shuffle } from "@/lib/game/shuffle";
+import type { Puzzle } from "@/lib/game/schemas";
+import { cn } from "cn";
+
+function withShuffledOrder(state: DailyGameState): DailyGameState {
+  return { ...state, remainingWords: shuffle(state.remainingWords) };
+}
+
+function noteFirstInteraction(startedAt: { current: number | null }): void {
+  if (startedAt.current === null) {
+    startedAt.current = Date.now();
+  }
+}
+
+function MistakeCounter({
+  mistakes,
+  maxMistakes,
+}: {
+  readonly mistakes: number;
+  readonly maxMistakes: number;
+}) {
+  const remaining = Math.max(0, maxMistakes - mistakes);
+
+  return (
+    <div
+      role="status"
+      aria-label={`الأخطاء ${mistakes} من ${maxMistakes}`}
+      className="flex items-center justify-center gap-2"
+    >
+      <span className="text-sm leading-relaxed text-muted-foreground">
+        الأخطاء <bdi className="tabular-nums">{mistakes}</bdi> من{" "}
+        <bdi className="tabular-nums">{maxMistakes}</bdi>
+      </span>
+      <span className="flex items-center gap-1" aria-hidden="true">
+        {Array.from({ length: maxMistakes }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "size-2 rounded-full",
+              index < remaining ? "bg-foreground/70" : "bg-border",
+            )}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+interface WordConnectionsBoardProps {
+  readonly puzzle: Puzzle;
+  readonly puzzleDate?: CivilDate;
+  readonly maxMistakes?: 3 | 4 | 5;
+  readonly continueLabel?: string;
+  readonly onContinue?: (attempt: DailyGameState, timeMs: number) => void;
+  readonly onComplete?: (attempt: DailyGameState, timeMs: number) => void;
+}
+
+/**
+ * Reusable interactive 16-word connections board shared by standalone
+ * /word-connections and the Word Connections stage of /daily.
+ */
+export function WordConnectionsBoard({
+  puzzle,
+  puzzleDate = "2026-12-01",
+  maxMistakes = MAX_DAILY_MISTAKES,
+  continueLabel,
+  onContinue,
+  onComplete,
+}: WordConnectionsBoardProps) {
+  const [gameState, setGameState] = useState(() =>
+    withShuffledOrder(startDailyAttempt(puzzle, puzzleDate)),
+  );
+  const [finishedTimeMs, setFinishedTimeMs] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const startedAtRef = useRef<number | null>(null);
+
+  const handleToggle = (word: string) => {
+    noteFirstInteraction(startedAtRef);
+    setGameState((current) => toggleDailySelection(current, word));
+  };
+
+  const handleShuffle = () => {
+    noteFirstInteraction(startedAtRef);
+    setGameState((current) => ({
+      ...current,
+      remainingWords: shuffle(current.remainingWords),
+    }));
+  };
+
+  const handleSubmit = () => {
+    if (!canSubmitDailyGuess(gameState)) {
+      return;
+    }
+
+    const next = submitDailyGuess(gameState, maxMistakes);
+    setGameState(next);
+
+    if (next.status !== "in_progress") {
+      const startedAt = startedAtRef.current;
+      const elapsed = startedAt !== null ? Math.max(0, Date.now() - startedAt) : 0;
+      setFinishedTimeMs(elapsed);
+      onComplete?.(next, elapsed);
+    }
+  };
+
+  const canSubmit = canSubmitDailyGuess(gameState);
+
+  if (gameState.status !== "in_progress" && continueLabel !== undefined && onContinue) {
+    const won = gameState.status === "won";
+    return (
+      <div className="flex flex-col gap-4">
+        <Badge
+          variant={won ? "secondary" : "destructive"}
+          className="h-7 self-start px-3 text-sm"
+        >
+          {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+          {won ? "أحسنت! حللت جميع المجموعات" : "انتهت محاولات هذه المرحلة"}
+        </Badge>
+        <div className="flex flex-col gap-2" aria-label="حل المرحلة">
+          {gameState.revealedGroups.map((group) => (
+            <DailyGroupBand key={group.difficulty} group={group} />
+          ))}
+        </div>
+        <Button
+          type="button"
+          size="lg"
+          className="h-11 w-full"
+          onClick={() => onContinue(gameState, finishedTimeMs)}
+        >
+          {continueLabel}
+          <ArrowRightIcon
+            data-icon="inline-end"
+            className="rtl:-scale-x-100"
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {gameState.revealedGroups.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {gameState.revealedGroups.map((group) => (
+            <DailyGroupBand key={group.difficulty} group={group} />
+          ))}
+        </div>
+      )}
+      <ul className="grid grid-cols-4 gap-2" aria-label="كلمات اللغز">
+        {gameState.remainingWords.map((word) => (
+          <motion.li key={word} layout={reducedMotion !== true}>
+            <DailyTile
+              word={word}
+              selected={gameState.selectedWords.includes(word)}
+              onToggle={() => handleToggle(word)}
+            />
+          </motion.li>
+        ))}
+      </ul>
+      {gameState.oneAway && (
+        <p
+          role="status"
+          className="rounded-lg bg-accent px-3 py-2 text-center text-sm font-medium leading-relaxed text-accent-foreground"
+        >
+          قريب جدًا
+        </p>
+      )}
+      <MistakeCounter mistakes={gameState.mistakes} maxMistakes={maxMistakes} />
+      <div role="group" aria-label="أدوات التحكم" className="flex justify-center gap-2">
+        <Button
+          type="button"
+          size="lg"
+          className="h-11"
+          onClick={handleSubmit}
+          disabled={!canSubmit}
+        >
+          إرسال
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-11"
+          onClick={() => setGameState((current) => deselectAll(current))}
+          disabled={gameState.selectedWords.length === 0}
+        >
+          <CircleXIcon data-icon="inline-start" aria-hidden="true" />
+          إلغاء التحديد
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-11"
+          onClick={handleShuffle}
+        >
+          <ShuffleIcon data-icon="inline-start" aria-hidden="true" />
+          خلط
+        </Button>
+      </div>
+    </div>
+  );
+}

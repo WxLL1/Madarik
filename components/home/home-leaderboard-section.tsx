@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ZapIcon } from "lucide-react";
+import { AwardIcon, ZapIcon } from "lucide-react";
 
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,10 +15,8 @@ import {
 } from "@/lib/leaderboards/game-leaderboard";
 
 /**
- * Brain Challenge Leaderboard section on the home page (PRD §5.11, §5.17):
- * defaults to the Weekend Speed Blitz weekly board and offers RTL tabs for
- * every fixed-condition leaderboard game/category, backed strictly by live
- * database queries. Guests see the board with the pinned sign-in prompt.
+ * Home leaderboard section restricted strictly to Weekend Speed Blitz (weekly)
+ * and cumulative XP rankings, backed by live database queries.
  */
 export function HomeLeaderboardSection() {
   const { user, isPending: sessionPending } = useMadarikSession();
@@ -35,61 +33,75 @@ export function HomeLeaderboardSection() {
   return (
     <section
       aria-labelledby="home-leaderboards-heading"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1">
-        <h3
-          id="home-leaderboards-heading"
-          className="text-xl font-semibold leading-snug"
-        >
+        <h2 id="home-leaderboards-heading" className="text-2xl font-bold leading-snug">
           لوحة الصدارة
-        </h3>
+        </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          أفضل النتائج المسجّلة في التحدّي السريع الأسبوعي وبقيّة الألعاب.
+          أفضل النتائج في التحدّي السريع الأسبوعي وأعلى اللاعبين في نقاط الخبرة.
         </p>
       </div>
 
-      <Tabs
-        dir="rtl"
-        value={selectedGame}
-        onValueChange={(nextValue) =>
-          setSelectedGame(resolveHomeLeaderboardGame(nextValue))
-        }
-      >
-        <TabsList
-          aria-label="ألعاب لوحة الصدارة"
-          className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3"
+      <div className="lg:hidden">
+        <Tabs
+          dir="rtl"
+          value={selectedGame}
+          onValueChange={(nextValue) =>
+            setSelectedGame(resolveHomeLeaderboardGame(nextValue))
+          }
         >
-          {HOME_LEADERBOARD_TABS.map((tab) => (
-            <TabsTrigger
-              key={tab.game}
-              value={tab.game}
-              className="min-w-0 whitespace-normal px-2.5 text-center leading-snug"
-            >
-              {tab.game === "speed_blitz" ? (
-                <ZapIcon aria-hidden="true" data-icon="inline-start" />
-              ) : null}
-              {tab.labelBidi ? <bdi>{tab.label}</bdi> : tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {HOME_LEADERBOARD_TABS.map((tab) => (
-          <TabsContent key={tab.game} value={tab.game} className="pt-1">
-            {tab.game === selectedGame ? (
-              <LeaderboardPanel
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1">
+            {HOME_LEADERBOARD_TABS.map((tab) => (
+              <TabsTrigger
                 key={tab.game}
-                game={tab.game}
-                currentDisplayName={currentDisplayName}
-                signedIn={signedIn}
-                sessionPending={sessionPending}
-                signInNext="/"
-                headingAs="h4"
-              />
-            ) : null}
-          </TabsContent>
+                value={tab.game}
+                className="min-h-11 gap-1.5 px-2.5 text-xs sm:text-sm"
+              >
+                {tab.game === "speed_blitz" ? (
+                  <ZapIcon className="size-3.5 text-primary" aria-hidden="true" />
+                ) : (
+                  <AwardIcon className="size-3.5 text-primary" aria-hidden="true" />
+                )}
+                {tab.labelBidi ? <bdi>{tab.label}</bdi> : tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {HOME_LEADERBOARD_TABS.map((tab) => {
+            const isActive = selectedGame === tab.game;
+            return (
+              <TabsContent key={tab.game} value={tab.game} className="mt-3">
+                <LeaderboardPanel
+                  game={tab.game}
+                  currentDisplayName={currentDisplayName}
+                  signedIn={signedIn}
+                  sessionPending={sessionPending}
+                  deferred={!isActive}
+                  headingAs="h3"
+                  signInNext="/"
+                />
+              </TabsContent>
+            );
+          })}
+        </Tabs>
+      </div>
+
+      <div className="hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        {HOME_LEADERBOARD_TABS.map((tab) => (
+          <LeaderboardPanel
+            key={tab.game}
+            game={tab.game}
+            currentDisplayName={currentDisplayName}
+            signedIn={signedIn}
+            sessionPending={sessionPending}
+            showSignInCta={false}
+            headingAs="h3"
+            signInNext="/"
+          />
         ))}
-      </Tabs>
+      </div>
     </section>
   );
 }

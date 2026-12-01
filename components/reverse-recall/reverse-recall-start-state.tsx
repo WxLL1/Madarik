@@ -3,7 +3,6 @@
 import { PlayIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +23,6 @@ interface ReverseRecallStartStateProps {
   readonly bestLength: number;
   readonly plays: number;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly statsPending: boolean;
   readonly statsErrorCode: MeFetchErrorCode | null;
   readonly isRetryingStats: boolean;
@@ -44,7 +42,6 @@ export function ReverseRecallStartState({
   bestLength,
   plays,
   signedIn,
-  currentDisplayName,
   statsPending,
   statsErrorCode,
   isRetryingStats,
@@ -188,12 +185,6 @@ export function ReverseRecallStartState({
         <PlayIcon data-icon="inline-start" aria-hidden="true" />
         ابدأ الجلسة
       </Button>
-
-      <LeaderboardPanel
-        game="reverse_recall"
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-      />
     </ReverseRecallSurface>
   );
 }

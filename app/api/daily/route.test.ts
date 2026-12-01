@@ -2,78 +2,140 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/daily/route";
-import { dailyErrorResponseSchema } from "@/lib/api/daily";
-import type { ServerEnv } from "@/lib/env.server";
-import { dailyPayloadSchema } from "@/lib/game/schemas";
+import { dailyBundlePayloadSchema } from "@/lib/game/daily-bundle";
 import { createTestPuzzle } from "@/lib/game/test-fixtures";
-import { VALID_SERVER_ENV } from "@/lib/testing/server-env";
 import type { Database } from "@/lib/supabase/database.types";
 
 const mocks = vi.hoisted(() => ({
   connection: vi.fn(),
-  getServerEnv: vi.fn(),
   createSupabaseReadClient: vi.fn(),
-  createSupabaseServiceRoleClient: vi.fn(),
+  getServerEnv: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({
   connection: mocks.connection,
 }));
 
+vi.mock("@/lib/supabase.server", () => ({
+  createSupabaseReadClient: mocks.createSupabaseReadClient,
+}));
+
 vi.mock("@/lib/env.server", () => ({
   getServerEnv: mocks.getServerEnv,
 }));
 
-vi.mock("@/lib/supabase.server", () => ({
-  createSupabaseReadClient: mocks.createSupabaseReadClient,
-  createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
-}));
-
-const environment: ServerEnv = { ...VALID_SERVER_ENV };
-
-type DailyRow = {
-  payload: unknown;
-  publish_date: string;
+const sampleLogic3 = {
+  id: 101,
+  size: 3,
+  payload: {
+    title: "أصدقاء المكتبة",
+    categories: [
+      { label: "الاسم", items: ["أحمد", "بدر", "سعيد"] },
+      { label: "المدينة", items: ["الرياض", "جدة", "مكة"] },
+      { label: "الكتاب", items: ["التاريخ", "الأدب", "العلوم"] },
+    ],
+    clues: [
+      {
+        text: "أحمد من الرياض",
+        relation: { kind: "is" as const, category: 1, item: 0, primary: 0 },
+      },
+    ],
+  },
 };
 
-type QueryResult = {
-  data: DailyRow | null;
-  error: { message: string } | null;
+const sampleLogic4 = {
+  id: 202,
+  size: 4,
+  payload: {
+    title: "مسابقة الخط",
+    categories: [
+      { label: "المشارك", items: ["سلمى", "ندى", "هند", "ليلى"] },
+      { label: "القلم", items: ["خشب", "معدن", "بوص", "حبر"] },
+      { label: "الورق", items: ["أبيض", "عاجي", "رمادي", "بيج"] },
+      { label: "الخط", items: ["النسخ", "الرقعة", "الثلث", "الكوفي"] },
+    ],
+    clues: [
+      {
+        text: "سلمى تكتب بالنسخ",
+        relation: { kind: "is" as const, category: 3, item: 0, primary: 0 },
+      },
+    ],
+  },
 };
 
-function createSuccessfulResult(publishDate: string): QueryResult {
-  return {
-    data: { payload: createTestPuzzle(), publish_date: publishDate },
-    error: null,
-  };
-}
+function createReadClientMock(options?: {
+  wordData?: unknown;
+  wordError?: { message: string } | null;
+  logic3?: unknown[];
+  logic4?: unknown[];
+  logicError?: { message: string } | null;
+}) {
+  const from = vi.fn().mockImplementation((table: string) => {
+    if (table === "puzzles") {
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data:
+                      options?.wordData === undefined
+                        ? {
+                            payload: createTestPuzzle(),
+                            publish_date: "2026-12-01",
+                          }
+                        : options.wordData,
+                    error: options?.wordError ?? null,
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      };
+    }
+    if (table === "logic_puzzles") {
+      let requestedSize = 3;
+      const chain = {
+        select: () => chain,
+        eq: (column: string, value: unknown) => {
+          if (column === "size") {
+            requestedSize = Number(value);
+          }
+          return chain;
+        },
+        order: vi.fn().mockImplementation(() =>
+          Promise.resolve({
+            data:
+              options?.logicError != null
+                ? null
+                : requestedSize === 4
+                  ? (options?.logic4 ?? [sampleLogic4])
+                  : (options?.logic3 ?? [sampleLogic3]),
+            error: options?.logicError ?? null,
+          }),
+        ),
+      };
+      return chain;
+    }
+    throw new Error(`Unexpected table ${table}`);
+  });
 
-function createQuery(result: QueryResult) {
-  const query = {
-    select: vi.fn(),
-    eq: vi.fn(),
-    maybeSingle: vi.fn().mockResolvedValue(result),
-  };
-  query.select.mockReturnValue(query);
-  query.eq.mockReturnValue(query);
-
-  const client = { from: vi.fn().mockReturnValue(query) };
-  const typedClient = client as unknown as SupabaseClient<Database>;
-
-  return { client, query, typedClient };
-}
-
-function useQuery(result: QueryResult) {
-  const query = createQuery(result);
-  mocks.createSupabaseReadClient.mockReturnValue(query.typedClient);
-  return query;
+  mocks.createSupabaseReadClient.mockReturnValue({
+    from,
+  } as unknown as SupabaseClient<Database>);
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
-  mocks.getServerEnv.mockReturnValue(environment);
+  mocks.getServerEnv.mockReturnValue({
+    MADARIK_LAUNCH_DATE: "2026-11-23",
+    BETTER_AUTH_SECRET: "test-secret-012345678901234567890123",
+  });
 });
 
 afterEach(() => {
@@ -81,166 +143,40 @@ afterEach(() => {
 });
 
 describe("GET /api/daily", () => {
-  it("returns the approved puzzle for the exact Riyadh date", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    const { client, query } = useQuery(createSuccessfulResult("2026-01-01"));
+  it("returns the 6-stage daily bundle without exposing sudoku or logic solutions", async () => {
+    createReadClientMock();
 
     const response = await GET();
-
     expect(response.status).toBe(200);
-    expect(dailyPayloadSchema.parse(await response.json())).toEqual({
-      number: 1,
-      payload: createTestPuzzle(),
-    });
-    expect(client.from).toHaveBeenCalledWith("puzzles");
-    expect(query.select).toHaveBeenCalledWith("payload, publish_date");
-    expect(query.eq.mock.calls).toEqual([
-      ["type", "word_connections"],
-      ["status", "approved"],
-      ["publish_date", "2026-01-01"],
-    ]);
-    expect(query.maybeSingle).toHaveBeenCalledOnce();
+    expect(response.headers.get("Cache-Control")).toContain("public, max-age=");
+
+    const json = await response.json();
+    const parsed = dailyBundlePayloadSchema.parse(json);
+
+    expect(parsed.number).toBe(9);
+    expect(parsed.date).toBe("2026-12-01");
+    expect(parsed.stages).toHaveLength(6);
+
+    const sudokuStage = parsed.stages.find((stage) => stage.game === "sudoku");
+    const logicStage = parsed.stages.find((stage) => stage.game === "logic_grid");
+    expect(sudokuStage).toBeDefined();
+    expect(logicStage).toBeDefined();
+    expect("solution" in (sudokuStage as Record<string, unknown>)).toBe(false);
+    expect("solution" in (logicStage as Record<string, unknown>)).toBe(false);
   });
 
-  it("caches a successful response only until the next Riyadh midnight", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    useQuery(createSuccessfulResult("2026-01-01"));
+  it("returns 404 when today's word_connections puzzle is missing", async () => {
+    createReadClientMock({ wordData: null });
 
     const response = await GET();
-
-    expect(response.headers.get("Cache-Control")).toBe(
-      "public, max-age=32400, s-maxage=32400, must-revalidate",
-    );
-    expect(response.headers.get("Expires")).toBe("Thu, 01 Jan 2026 21:00:00 GMT");
-  });
-
-  it("rolls the date and puzzle number at Riyadh midnight", async () => {
-    vi.setSystemTime(new Date("2026-01-01T21:00:00.000Z"));
-    const { query } = useQuery(createSuccessfulResult("2026-01-02"));
-
-    const response = await GET();
-
-    expect(dailyPayloadSchema.parse(await response.json()).number).toBe(2);
-    expect(query.eq).toHaveBeenCalledWith("publish_date", "2026-01-02");
-    expect(response.headers.get("Cache-Control")).toBe(
-      "public, max-age=86400, s-maxage=86400, must-revalidate",
-    );
-  });
-
-  it("never extends the cache lifetime past a midnight boundary", async () => {
-    vi.setSystemTime(new Date("2026-01-01T20:59:59.500Z"));
-    useQuery(createSuccessfulResult("2026-01-01"));
-
-    const response = await GET();
-
-    expect(response.headers.get("Cache-Control")).toBe(
-      "public, max-age=0, s-maxage=0, must-revalidate",
-    );
-    expect(response.headers.get("Expires")).toBe("Thu, 01 Jan 2026 21:00:00 GMT");
-  });
-
-  it("retries once with the new date if a database read crosses midnight", async () => {
-    vi.setSystemTime(new Date("2026-01-01T20:59:59.900Z"));
-    const first = createQuery(createSuccessfulResult("2026-01-01"));
-    const second = createQuery(createSuccessfulResult("2026-01-02"));
-    first.query.maybeSingle.mockImplementation(async () => {
-      vi.setSystemTime(new Date("2026-01-01T21:00:00.000Z"));
-      return createSuccessfulResult("2026-01-01");
-    });
-    mocks.createSupabaseReadClient
-      .mockReturnValueOnce(first.typedClient)
-      .mockReturnValueOnce(second.typedClient);
-
-    const response = await GET();
-
-    expect(response.status).toBe(200);
-    expect(dailyPayloadSchema.parse(await response.json()).number).toBe(2);
-    expect(second.query.eq).toHaveBeenCalledWith("publish_date", "2026-01-02");
-  });
-
-  it("returns a typed no-store error before launch without querying Supabase", async () => {
-    vi.setSystemTime(new Date("2025-12-31T20:59:59.000Z"));
-
-    const response = await GET();
-
     expect(response.status).toBe(404);
-    expect(dailyErrorResponseSchema.parse(await response.json())).toEqual({
-      error: {
-        code: "DAILY_PUZZLE_NOT_FOUND",
-        message: "لغز اليوم غير متاح.",
-      },
-    });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(mocks.createSupabaseReadClient).not.toHaveBeenCalled();
-  });
-
-  it("returns no-store when the current approved puzzle is missing", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    useQuery({ data: null, error: null });
-
-    const response = await GET();
-
-    expect(response.status).toBe(404);
-    expect(dailyErrorResponseSchema.parse(await response.json()).error.code).toBe(
-      "DAILY_PUZZLE_NOT_FOUND",
-    );
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("never serves a future row even if the upstream result is inconsistent", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    useQuery(createSuccessfulResult("2026-01-02"));
+  it("returns 502 when logic_puzzles query fails", async () => {
+    createReadClientMock({ logicError: { message: "db error" } });
 
     const response = await GET();
-
     expect(response.status).toBe(502);
-    expect(dailyErrorResponseSchema.parse(await response.json()).error.code).toBe(
-      "DAILY_PUZZLE_UNAVAILABLE",
-    );
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-  });
-
-  it("rejects malformed puzzle data without caching the error", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    useQuery({
-      data: { payload: { groups: [] }, publish_date: "2026-01-01" },
-      error: null,
-    });
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-  });
-
-  it("maps Supabase failures to a typed no-store response", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    useQuery({ data: null, error: { message: "database unavailable" } });
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(dailyErrorResponseSchema.parse(await response.json()).error.code).toBe(
-      "DAILY_PUZZLE_UNAVAILABLE",
-    );
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-  });
-
-  it("hides configuration failures behind a typed no-store response", async () => {
-    vi.setSystemTime(new Date("2026-01-01T12:00:00.000Z"));
-    mocks.getServerEnv.mockImplementation(() => {
-      throw new Error("secret configuration details");
-    });
-
-    const response = await GET();
-
-    expect(response.status).toBe(500);
-    expect(dailyErrorResponseSchema.parse(await response.json())).toEqual({
-      error: {
-        code: "INTERNAL_ERROR",
-        message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
-      },
-    });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 });

@@ -108,8 +108,10 @@ export interface AchievementFacts {
   readonly streakDays?: number;
   /** Matrix best level after this run merged in (matrix_level_5). */
   readonly matrixBestLevel?: number;
-  /** Mistakes of a finished daily puzzle (daily_perfect). */
+  /** Mistakes of a finished daily puzzle (legacy daily_perfect check). */
   readonly dailyMistakes?: number;
+  /** True when all 6 daily puzzle stages passed with zero mistakes (daily_perfect). */
+  readonly dailyPuzzlePerfect?: boolean;
   /** Grid size of a solved sudoku puzzle (sudoku_6x6 / sudoku_9x9). */
   readonly sudokuSolvedSize?: number;
   /** Category count of a solved logic puzzle (logic_first_4cat). */
@@ -192,7 +194,10 @@ export function evaluateNewAchievements(
   consider("streak_7", streakDays >= 7);
   consider("streak_30", streakDays >= 30);
   consider("matrix_level_5", (facts.matrixBestLevel ?? 0) >= 5);
-  consider("daily_perfect", facts.dailyMistakes === 0);
+  consider(
+    "daily_perfect",
+    facts.dailyPuzzlePerfect === true || facts.dailyMistakes === 0,
+  );
   // A 9×9 solve presupposes the server-enforced 6×6 chain (§5.12), so it
   // satisfies both sudoku achievements.
   consider("sudoku_6x6", (facts.sudokuSolvedSize ?? 0) >= 6);

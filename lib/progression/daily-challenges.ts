@@ -8,12 +8,12 @@ import { getWeekday, type CivilDate } from "../game/riyadh-date";
 
 /**
  * Canonical game identifiers for game_results.game and game_progress.game.
- * `daily_connections` is pinned by the daily partial-unique index (P1.3);
- * the rest are locked here so the routes (P2.3) and the SQL (P2.2) share one
- * vocabulary.
+ * Locked here so the route handlers and record_game_result SQL share one
+ * vocabulary (`daily_connections` history from Phase 1 stays via imports only).
  */
 export const GAME_KEYS = [
-  "daily_connections",
+  "daily_puzzle",
+  "word_connections",
   "matrix",
   "sudoku",
   "logic_grid",
@@ -39,12 +39,12 @@ export type DailyChallengeTarget =
     }
   | { readonly game: "logic_grid"; readonly kind: "any_solve" }
   | { readonly game: "speed_blitz"; readonly kind: "score"; readonly minScore: number }
-  | { readonly game: "daily_connections"; readonly kind: "finish" };
+  | { readonly game: "daily_puzzle"; readonly kind: "finish" };
 
 /**
- * PRD §5.9's rotation, indexed by Riyadh weekday (0 = Sunday … 6 = Saturday):
+ * Daily-challenge rotation indexed by Riyadh weekday (0 = Sunday … 6 = Saturday):
  * Sunday sudoku, Monday N-Back, Tuesday matrix, Wednesday reverse recall,
- * Thursday logic grid, Friday Speed Blitz, Saturday the daily puzzle.
+ * Thursday logic grid, Friday Speed Blitz, Saturday the 6-stage daily puzzle.
  */
 const CHALLENGE_BY_WEEKDAY: readonly DailyChallengeTarget[] = [
   { game: "sudoku", kind: "any_solve" },
@@ -53,7 +53,7 @@ const CHALLENGE_BY_WEEKDAY: readonly DailyChallengeTarget[] = [
   { game: "reverse_recall", kind: "best_length", minLength: 5 },
   { game: "logic_grid", kind: "any_solve" },
   { game: "speed_blitz", kind: "score", minScore: 30 },
-  { game: "daily_connections", kind: "finish" },
+  { game: "daily_puzzle", kind: "finish" },
 ];
 
 /** Resolves the day's challenge from the Riyadh civil date. */

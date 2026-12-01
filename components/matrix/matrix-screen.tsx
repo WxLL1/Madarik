@@ -43,7 +43,6 @@ export function MatrixScreen() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const statsPending = sessionPending || (signedIn && me.data === undefined);
   const matrixProgress = signedIn ? getMatrixProgress(me.data) : undefined;
   const bestLevel = matrixProgress?.bestLevel ?? 0;
@@ -131,7 +130,6 @@ export function MatrixScreen() {
         bestLevel={bestLevel}
         plays={plays}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         statsPending={statsPending}
         onStart={startGame}
       />
@@ -150,8 +148,6 @@ export function MatrixScreen() {
         bestLevel={signedIn ? bestLevel : null}
         isNewBest={newBest}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
-        finishPending={finish.isPending}
         finishSummary={finish.data ?? null}
         achievementCatalog={me.data?.achievements}
         finishFailure={finishFailure}

@@ -28,12 +28,21 @@ function createSampleMe(overrides: Partial<MeResponse> = {}): MeResponse {
     },
     progress: [
       {
-        game: "daily_connections",
+        game: "daily_puzzle",
+        best_level: 0,
+        best_score: 5,
+        best_length: 0,
+        solves: 2,
+        plays: 6,
+        unlocked: {},
+      },
+      {
+        game: "word_connections",
         best_level: 0,
         best_score: 0,
         best_length: 0,
-        solves: 0,
-        plays: 6,
+        solves: 4,
+        plays: 5,
         unlocked: {},
       },
       {
@@ -134,11 +143,12 @@ describe("formatProfileDate", () => {
 });
 
 describe("formatProfileGameBests", () => {
-  it("formats all 7 canonical games with honest empty states when unplayed", () => {
+  it("formats all 8 canonical games with honest empty states when unplayed", () => {
     const emptyBests = formatProfileGameBests([]);
-    expect(emptyBests).toHaveLength(7);
+    expect(emptyBests).toHaveLength(8);
     expect(emptyBests.map((item) => item.game)).toEqual([
-      "daily_connections",
+      "daily_puzzle",
+      "word_connections",
       "matrix",
       "sudoku",
       "logic_grid",
@@ -153,14 +163,19 @@ describe("formatProfileGameBests", () => {
     }
   });
 
-  it("formats recorded metrics and adaptive unlocks for all 7 games", () => {
+  it("formats recorded metrics and adaptive unlocks for all 8 games", () => {
     const me = createSampleMe();
     const bests = formatProfileGameBests(me.progress);
     const byGame = new Map(bests.map((entry) => [entry.game, entry]));
 
-    expect(byGame.get("daily_connections")?.primaryMetric).toEqual({
-      prefix: "الجولات المسجّلة:",
-      numberText: "6",
+    expect(byGame.get("daily_puzzle")?.primaryMetric).toEqual({
+      prefix: "أفضل نتيجة يومية:",
+      numberText: "5/6",
+      suffix: "مراحل",
+    });
+    expect(byGame.get("word_connections")?.primaryMetric).toEqual({
+      prefix: "الألغاز المحلولة:",
+      numberText: "4",
       suffix: null,
     });
     expect(byGame.get("matrix")).toMatchObject({

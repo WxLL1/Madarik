@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { getNextRiyadhMidnight } from "@/lib/game/riyadh-date";
-import type { DailyPayload } from "@/lib/game/schemas";
+import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
 
 export const dailyErrorCodeSchema = z.enum([
   "DAILY_PUZZLE_NOT_FOUND",
@@ -60,7 +60,10 @@ export function getDailyCacheHeaders(now: Date): HeadersInit {
   };
 }
 
-export function createDailySuccessResponse(payload: DailyPayload, now: Date): Response {
+export function createDailySuccessResponse(
+  payload: DailyBundlePayload,
+  now: Date,
+): Response {
   return Response.json(payload, {
     headers: getDailyCacheHeaders(now),
   });

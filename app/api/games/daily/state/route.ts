@@ -39,7 +39,7 @@ async function handleGET(): Promise<Response> {
       .from("game_results")
       .select("payload")
       .eq("user_id", session.userId)
-      .eq("game", "daily_connections")
+      .eq("game", "daily_puzzle")
       .eq("platform_day", today)
       .maybeSingle(),
     client

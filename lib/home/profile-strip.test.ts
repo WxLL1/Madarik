@@ -113,13 +113,13 @@ describe("formatRankProgressDisplay", () => {
 
 describe("formatDailyChallengeDisplay", () => {
   it.each([
-    ["2026-11-29", "sudoku", "/sudoku", "سودوكو الصغير"],
+    ["2026-11-29", "sudoku", "/sudoku", "سودكو"],
     ["2026-11-30", "n_back", "/n-back", "N-Back"],
     ["2026-12-01", "matrix", "/matrix", "ذاكرة المصفوفة"],
     ["2026-12-02", "reverse_recall", "/reverse-recall", "الاستدعاء العكسي"],
     ["2026-12-03", "logic_grid", "/logic-grid", "الألغاز المنطقية"],
     ["2026-12-04", "speed_blitz", "/speed-blitz", "التحدّي السريع"],
-    ["2026-12-05", "daily_connections", "/daily", "لغز اليوم"],
+    ["2026-12-05", "daily_puzzle", "/daily", "لغز اليوم"],
   ])(
     "formats %s (%s) challenge with the right route and Arabic summary",
     (date, expectedGame, expectedHref, expectedTitle) => {

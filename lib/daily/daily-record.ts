@@ -1,20 +1,21 @@
 import { z } from "zod";
 
-import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
-import { difficultySchema } from "@/lib/game/schemas";
+import {
+  DAILY_STAGE_COUNT,
+  dailyStageOutcomeSchema,
+} from "@/lib/game/daily-bundle";
 
 /**
- * The daily attempt record (PRD §5.1): the facts every surface renders and
- * the server stores with the result — status, guesses, mistakes, time. A
- * shared contract for the session attempt (memory), the server's stored
- * result, and the restore draft; never a persisted localStorage shape (P3.3:
- * the store persists nothing but the anonymous ID).
+ * In-memory and post-finish snapshot of one 6-stage daily puzzle run.
+ * When `status === "in_progress"`, `completedStages.length === currentStageIndex`
+ * (0..5); when terminal (`"won" | "lost"`), `completedStages` has all 6 stages.
  */
 export const dailyRecordSchema = z.strictObject({
   status: z.enum(["in_progress", "won", "lost"]),
-  guesses: z.array(z.array(difficultySchema).length(4)),
-  mistakes: z.number().int().nonnegative().max(MAX_DAILY_MISTAKES),
-  timeMs: z.number().refine(Number.isFinite, "Must be a finite number").nonnegative(),
+  currentStageIndex: z.number().int().min(0).max(DAILY_STAGE_COUNT - 1),
+  completedStages: z.array(dailyStageOutcomeSchema).max(DAILY_STAGE_COUNT),
+  totalMistakes: z.number().int().min(0).max(1_200),
+  timeMs: z.number().int().min(0).max(3_600_000),
 });
 
 export type DailyRecord = z.infer<typeof dailyRecordSchema>;

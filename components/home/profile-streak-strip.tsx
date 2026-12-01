@@ -66,10 +66,15 @@ export function ProfileStreakStrip() {
     return (
       <section
         aria-label="ملخص الحساب والسلسلة"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+        className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <GuestSavePrompt />
-        <Button asChild variant="outline" size="lg" className="h-11 self-start">
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className="h-11 shrink-0 self-start sm:self-auto"
+        >
           <Link href="/signin?next=/">تسجيل الدخول</Link>
         </Button>
       </section>

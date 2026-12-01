@@ -4,13 +4,13 @@ import { SudokuScreen } from "@/components/sudoku/sudoku-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
-  "سودوكو الصغير بالعربية الفصحى: شبكات 4×4 و6×6 و9×9 متدرّجة، مع تحقّق فوري من التعارضات.";
+  "سودكو بالعربية الفصحى: شبكات 4×4 و6×6 و9×9 متدرّجة، مع تحقّق فوري من التعارضات.";
 
 export const metadata: Metadata = {
-  title: "سودوكو الصغير",
+  title: "سودكو",
   description: DESCRIPTION,
   openGraph: pageOpenGraph({
-    title: "سودوكو الصغير",
+    title: "سودكو",
     description: DESCRIPTION,
     url: "/sudoku",
   }),

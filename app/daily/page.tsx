@@ -4,7 +4,7 @@ import { DailyScreen } from "@/components/daily/daily-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
-  "لغز ربط الكلمات اليومي المشترك: 16 كلمة في أربع مجموعات خفية، ومحاولة واحدة كل يوم.";
+  "لغز اليوم المشترك من 6 مراحل متوازنة الصعوبة تجمع ألعاب مدارك الست، يتجدّد عند منتصف الليل بتوقيت الرياض.";
 
 export const metadata: Metadata = {
   title: "لغز اليوم",

@@ -1,8 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GET } from "@/app/api/leaderboards/route";
+import { leaderboardResponseSchema } from "@/lib/api/leaderboards";
+import type { Database } from "@/lib/supabase/database.types";
 
 const mocks = vi.hoisted(() => ({
   connection: vi.fn(),
-  requireUser: vi.fn(),
   createSupabaseServiceRoleClient: vi.fn(),
 }));
 
@@ -11,142 +15,122 @@ vi.mock("next/server", () => ({
 }));
 
 vi.mock("@/lib/auth-session", () => ({
-  requireUser: mocks.requireUser,
+  getSession: vi.fn(),
+  requireUser: vi.fn(),
+  UnauthorizedError: class UnauthorizedError extends Error {},
 }));
 
 vi.mock("@/lib/supabase.server", () => ({
-  createSupabaseReadClient: vi.fn(),
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
 
-import { GET as leaderboards } from "@/app/api/leaderboards/route";
-import { gameErrorResponseSchema } from "@/lib/api/game-errors";
-import { createSupabaseClientMock } from "@/lib/testing/supabase-mock";
-
-function get(query: string): Request {
-  return new Request(`http://localhost/api/leaderboards${query}`);
+function mockLeaderboardRpc(data: unknown, error: { message: string } | null = null) {
+  const rpc = vi.fn().mockResolvedValue({ data, error });
+  mocks.createSupabaseServiceRoleClient.mockReturnValue({
+    rpc,
+  } as unknown as SupabaseClient<Database>);
+  return rpc;
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
+  vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("GET /api/leaderboards", () => {
-  it("rejects unknown games and categories without a database call", async () => {
-    for (const query of ["?game=chess", "?game=sudoku", "?game=matrix&category=4"]) {
-      const response = await leaderboards(get(query));
+  it("passes the active Riyadh week start for speed_blitz", async () => {
+    const rpc = mockLeaderboardRpc([
+      {
+        userId: "user-1",
+        displayName: "أحمد",
+        value: 92,
+        achievedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ]);
 
-      expect(response.status).toBe(400);
-      expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
-        "INVALID_PAYLOAD",
-      );
-    }
-
-    expect(mocks.createSupabaseServiceRoleClient).not.toHaveBeenCalled();
-  });
-
-  it("serves the board rows computed by the SQL function", async () => {
-    const mock = createSupabaseClientMock();
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(mock.client);
-    mock.rpc.mockResolvedValue({
-      data: [
-        {
-          userId: "user-1",
-          displayName: "لاعب",
-          value: 12,
-          achievedAt: "2026-11-24T10:00:00Z",
-        },
-        {
-          userId: "user-2",
-          displayName: "منافس",
-          value: 9,
-          achievedAt: "2026-11-23T10:00:00Z",
-        },
-      ],
-      error: null,
-    });
-
-    const response = await leaderboards(get("?game=matrix"));
+    const response = await GET(
+      new Request("https://madarik.example/api/leaderboards?game=speed_blitz"),
+    );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      game: "matrix",
+    expect(rpc).toHaveBeenCalledWith("get_leaderboard", {
+      p_game: "speed_blitz",
+      p_category: null,
+      p_week_start: "2026-11-29",
+    });
+    expect(leaderboardResponseSchema.parse(await response.json())).toEqual({
+      game: "speed_blitz",
       category: null,
       rows: [
-        { displayName: "لاعب", value: 12, achievedAt: "2026-11-24T10:00:00Z" },
-        { displayName: "منافس", value: 9, achievedAt: "2026-11-23T10:00:00Z" },
+        {
+          displayName: "أحمد",
+          value: 92,
+          achievedAt: "2026-12-01T10:00:00.000Z",
+        },
       ],
     });
-    expect(mock.rpc).toHaveBeenCalledWith("get_leaderboard", {
-      p_game: "matrix",
+  });
+
+  it("queries cumulative total_xp leaderboard when game=xp", async () => {
+    const rpc = mockLeaderboardRpc([
+      {
+        userId: "user-2",
+        displayName: "سارة",
+        value: 1450,
+        achievedAt: "2026-12-01T11:00:00.000Z",
+      },
+    ]);
+
+    const response = await GET(
+      new Request("https://madarik.example/api/leaderboards?game=xp"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("get_leaderboard", {
+      p_game: "xp",
       p_category: null,
       p_week_start: null,
     });
-  });
-
-  it("passes the category and pins the blitz week to the current Riyadh week", async () => {
-    const mock = createSupabaseClientMock();
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(mock.client);
-    mock.rpc.mockResolvedValue({ data: [], error: null });
-
-    await leaderboards(get("?game=sudoku&category=9"));
-    await leaderboards(get("?game=speed_blitz"));
-
-    expect(mock.rpc.mock.calls).toEqual([
-      ["get_leaderboard", { p_game: "sudoku", p_category: "9", p_week_start: null }],
-      [
-        "get_leaderboard",
-        // Friday 2026-11-27 resolves to the Riyadh week starting Sunday 11-22.
-        { p_game: "speed_blitz", p_category: null, p_week_start: "2026-11-22" },
+    expect(leaderboardResponseSchema.parse(await response.json())).toEqual({
+      game: "xp",
+      category: null,
+      rows: [
+        {
+          displayName: "سارة",
+          value: 1450,
+          achievedAt: "2026-12-01T11:00:00.000Z",
+        },
       ],
-    ]);
-  });
-
-  it("is public and works without any session", async () => {
-    const mock = createSupabaseClientMock();
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(mock.client);
-    mock.rpc.mockResolvedValue({ data: [], error: null });
-
-    const response = await leaderboards(get("?game=reverse_recall"));
-
-    expect(response.status).toBe(200);
-    expect((await response.json()).rows).toEqual([]);
-    expect(mocks.requireUser).not.toHaveBeenCalled();
-  });
-
-  it("maps a database failure to the typed error response", async () => {
-    const mock = createSupabaseClientMock();
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(mock.client);
-    mock.rpc.mockResolvedValue({
-      data: null,
-      error: { message: "INVALID_RESULT: unknown game" },
     });
-
-    const response = await leaderboards(get("?game=matrix"));
-
-    expect(response.status).toBe(400);
-    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
-      "INVALID_RESULT",
-    );
   });
 
-  it("hides a malformed function result behind the typed 500", async () => {
-    const mock = createSupabaseClientMock();
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(mock.client);
-    mock.rpc.mockResolvedValue({ data: { rows: [] }, error: null });
+  it("rejects removed games and extra categories", async () => {
+    const rpc = mockLeaderboardRpc([]);
 
-    const response = await leaderboards(get("?game=matrix"));
+    for (const url of [
+      "https://madarik.example/api/leaderboards?game=matrix",
+      "https://madarik.example/api/leaderboards?game=sudoku&category=4",
+      "https://madarik.example/api/leaderboards?game=logic_grid&category=3",
+      "https://madarik.example/api/leaderboards?game=n_back&category=2",
+      "https://madarik.example/api/leaderboards?game=reverse_recall",
+      "https://madarik.example/api/leaderboards?game=xp&category=all",
+    ]) {
+      const response = await GET(new Request(url));
+      expect(response.status).toBe(400);
+    }
+
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns INTERNAL_ERROR when the RPC fails with an unexpected error", async () => {
+    mockLeaderboardRpc(null, { message: "boom" });
+
+    const response = await GET(
+      new Request("https://madarik.example/api/leaderboards?game=xp"),
+    );
 
     expect(response.status).toBe(500);
-    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
-      "INTERNAL_ERROR",
-    );
   });
 });

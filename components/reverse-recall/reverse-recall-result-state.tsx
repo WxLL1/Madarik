@@ -13,7 +13,6 @@ import Link from "next/link";
 import { cn } from "cn";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +38,6 @@ interface ReverseRecallResultStateProps {
   readonly personalBestLength: number | null;
   readonly isNewBest: boolean;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly finishPending: boolean;
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly resultSummary: GameResultSummary | null;
@@ -61,7 +59,6 @@ export function ReverseRecallResultState({
   personalBestLength,
   isNewBest,
   signedIn,
-  currentDisplayName,
   finishPending,
   finishFailure,
   resultSummary,
@@ -298,13 +295,6 @@ export function ReverseRecallResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
-
-      <LeaderboardPanel
-        game="reverse_recall"
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-        deferred={finishPending}
-      />
     </ReverseRecallSurface>
   );
 }

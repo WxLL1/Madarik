@@ -8,9 +8,10 @@ import {
 } from "./daily-challenges";
 
 describe("GAME_KEYS", () => {
-  it("covers all seven games, with the pinned daily-connections key", () => {
+  it("covers all eight games, separating daily_puzzle and word_connections", () => {
     expect(GAME_KEYS).toEqual([
-      "daily_connections",
+      "daily_puzzle",
+      "word_connections",
       "matrix",
       "sudoku",
       "logic_grid",
@@ -29,7 +30,7 @@ describe("getDailyChallengeForDate", () => {
     ["2026-12-02", "reverse_recall"],
     ["2026-12-03", "logic_grid"],
     ["2026-12-04", "speed_blitz"],
-    ["2026-12-05", "daily_connections"],
+    ["2026-12-05", "daily_puzzle"],
   ])("rotates %s (Riyadh weekday) to the %s challenge", (date, game) => {
     expect(getDailyChallengeForDate(date).game).toBe(game);
   });
@@ -146,9 +147,7 @@ describe("challengeQualifiesResult", () => {
   it("qualifies a finished daily puzzle win or loss on Saturday", () => {
     const challenge = challengeFor("2026-12-05");
 
-    expect(challengeQualifiesResult(challenge, { game: "daily_connections" })).toBe(
-      true,
-    );
+    expect(challengeQualifiesResult(challenge, { game: "daily_puzzle" })).toBe(true);
   });
 
   it("never qualifies a result of a different game", () => {

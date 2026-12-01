@@ -42,7 +42,6 @@ export function NBackScreen() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const nBackState = useNBackState();
   const finish = useNBackFinish();
 
@@ -149,7 +148,6 @@ export function NBackScreen() {
         plays={plays}
         bestScore={bestScore}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         statsPending={statsPending}
         stateErrorCode={stateErrorCode}
         isRetryingState={nBackState.isFetching}
@@ -186,7 +184,6 @@ export function NBackScreen() {
       <NBackResultState
         summary={summary}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         finishPending={finish.isPending}
         finishFailure={finishFailure}
         resultSummary={finish.data ?? null}

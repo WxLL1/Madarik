@@ -190,9 +190,13 @@ export function restoreDailyAttempt(
 
 /**
  * Resolves one four-word guess. Invalid and post-terminal submissions return
- * the original state. A fourth mistake reveals every group in puzzle order.
+ * the original state. Reaching `maxMistakes` (default 4) reveals every group in
+ * puzzle order.
  */
-export function submitDailyGuess(state: DailyGameState): DailyGameState {
+export function submitDailyGuess(
+  state: DailyGameState,
+  maxMistakes = MAX_DAILY_MISTAKES,
+): DailyGameState {
   const submittedGroups = getSubmittedGroups(state);
   if (!submittedGroups) {
     return state;
@@ -221,7 +225,7 @@ export function submitDailyGuess(state: DailyGameState): DailyGameState {
   }
 
   const mistakes = state.mistakes + 1;
-  const hasLost = mistakes >= MAX_DAILY_MISTAKES;
+  const hasLost = mistakes >= maxMistakes;
 
   return {
     ...state,
@@ -263,21 +267,23 @@ export interface DailyFinishFacts {
  * The route contract refines its payload with this so a malformed record can
  * never reach the database — restore and share both rebuild from these rows.
  */
-export function isValidDailyFinishFacts(facts: DailyFinishFacts): boolean {
+export function isValidDailyFinishFacts(
+  facts: DailyFinishFacts,
+  maxMistakes = MAX_DAILY_MISTAKES,
+): boolean {
   const uniformRows = facts.guesses.filter(isUniformDailyRow);
   const uniformDifficulties = new Set(uniformRows.map((row) => row[0]!));
   const mistakes = facts.guesses.length - uniformRows.length;
 
   return (
     facts.mistakes >= 0 &&
-    facts.mistakes <= MAX_DAILY_MISTAKES &&
+    facts.mistakes <= maxMistakes &&
     mistakes === facts.mistakes &&
-    uniformRows.length <= MAX_DAILY_MISTAKES &&
+    uniformRows.length <= DAILY_SELECTION_SIZE &&
     uniformDifficulties.size === uniformRows.length &&
     (facts.outcome === "win"
-      ? uniformRows.length === MAX_DAILY_MISTAKES && facts.mistakes < MAX_DAILY_MISTAKES
-      : facts.mistakes === MAX_DAILY_MISTAKES &&
-        uniformRows.length < MAX_DAILY_MISTAKES)
+      ? uniformRows.length === DAILY_SELECTION_SIZE && facts.mistakes < maxMistakes
+      : facts.mistakes === maxMistakes && uniformRows.length < DAILY_SELECTION_SIZE)
   );
 }
 
@@ -290,20 +296,24 @@ export interface DailyDraftFacts {
 /**
  * The draft contract: terminal guesses are never drafted — they go straight
  * to the finish route — so a draft carries at most three solved groups and
- * three mistakes, and stays internally consistent the same way. A draft can
- * therefore never hold a game-over state that restore would have to unwind.
+ * `maxMistakes - 1` mistakes, and stays internally consistent the same way. A
+ * draft can therefore never hold a game-over state that restore would have to unwind.
  */
-export function isValidDailyDraftFacts(facts: DailyDraftFacts): boolean {
+export function isValidDailyDraftFacts(
+  facts: DailyDraftFacts,
+  maxMistakes = MAX_DAILY_MISTAKES,
+): boolean {
   const uniformRows = facts.guesses.filter(isUniformDailyRow);
   const uniformDifficulties = new Set(uniformRows.map((row) => row[0]!));
   const mistakes = facts.guesses.length - uniformRows.length;
-  const maxProgress = MAX_DAILY_MISTAKES - 1;
+  const maxGroupProgress = DAILY_SELECTION_SIZE - 1;
+  const maxMistakeProgress = maxMistakes - 1;
 
   return (
     facts.mistakes >= 0 &&
-    facts.mistakes <= maxProgress &&
+    facts.mistakes <= maxMistakeProgress &&
     mistakes === facts.mistakes &&
-    uniformRows.length <= maxProgress &&
+    uniformRows.length <= maxGroupProgress &&
     uniformDifficulties.size === uniformRows.length
   );
 }

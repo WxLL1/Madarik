@@ -5,40 +5,35 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  selectDailyAttempt,
+  useDailyAttemptStore,
+} from "@/lib/daily/daily-attempt-store";
+import {
   DailyFetchError,
   getDailyFetchMessage,
   isRetryableDailyFetchErrorCode,
 } from "@/lib/daily/fetch-daily";
-import {
-  selectDailyAttempt,
-  useDailyAttemptStore,
-} from "@/lib/daily/daily-attempt-store";
-import { dailyServerStateToRecord } from "@/lib/home/puzzle-card-state";
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
 import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import { DAILY_STAGE_COUNT } from "@/lib/game/daily-bundle";
 import {
+  dailyServerStateToRecord,
   resolveHomePuzzleCardState,
   shouldShowPuzzleCardError,
   type HomePuzzlePlayStatus,
 } from "@/lib/home/puzzle-card-state";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 
-/** One line and one action per attempt state; the session layer decides, not the network. */
-const STATUS_COPY: Record<HomePuzzlePlayStatus, { line: string; action: string }> = {
-  fresh: { line: "لغز اليوم جاهز.", action: "العب لغز اليوم" },
-  in_progress: { line: "لديك محاولة لم تكتمل بعد.", action: "متابعة اللعب" },
-  won: { line: "أنهيت لغز اليوم.", action: "عرض النتيجة" },
-  lost: { line: "انتهت محاولتك لليوم.", action: "عرض النتيجة" },
+const STATUS_ACTIONS: Readonly<Record<HomePuzzlePlayStatus, string>> = {
+  fresh: "العب لغز اليوم",
+  in_progress: "متابعة اللعب",
+  won: "عرض النتيجة",
+  lost: "عرض النتيجة",
 };
 
 /**
- * The home page's entry to the daily game: the puzzle number comes from the
- * same cached query the /daily screen uses, while the status line and the
- * action come from the session layer — the database's stored day for a
- * signed-in user (PRD §5.1), the memory attempt for a guest. A fetch failure
- * only stands between the player and the game while the day is still fresh; a
- * started or finished attempt keeps its own action with the number omitted.
+ * Top home card linking into the 6-stage daily puzzle gauntlet (/daily).
  */
 export function TodayPuzzleCard() {
   const puzzleDate = useRiyadhToday();
@@ -74,33 +69,36 @@ export function TodayPuzzleCard() {
   });
 
   if (card.kind === "loading") {
-    /* Mirrors the ready layout so the swap causes no structural jump. */
     return (
       <div
-        className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4"
+        className="flex h-full flex-col gap-3 rounded-lg border bg-card px-4 py-4"
         aria-busy="true"
       >
         <Skeleton className="h-7 w-40" />
         <Skeleton className="h-6 w-56" />
-        <Skeleton className="h-11 w-40" />
+        <Skeleton className="mt-auto h-11 w-40" />
         <p className="sr-only">جارٍ تحميل لغز اليوم…</p>
       </div>
     );
   }
 
-  const copy = STATUS_COPY[card.playStatus];
-
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4">
-      <h2 className="text-2xl font-semibold leading-snug">
-        لغز اليوم
-        {card.puzzleNumber !== null && (
-          <>
-            {" "}
-            <bdi className="tabular-nums">#{card.puzzleNumber}</bdi>
-          </>
-        )}
-      </h2>
+    <div className="flex h-full flex-col gap-3 rounded-lg border border-primary/25 bg-card px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-semibold leading-snug">
+          لغز اليوم
+          {card.puzzleNumber !== null && (
+            <>
+              {" "}
+              <bdi className="tabular-nums">#{card.puzzleNumber}</bdi>
+            </>
+          )}
+        </h2>
+        <span className="text-xs font-medium text-muted-foreground">
+          <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi> مراحل متوازنة
+        </span>
+      </div>
+
       {shouldShowPuzzleCardError(card) ? (
         <>
           <p className="leading-relaxed text-muted-foreground">
@@ -109,7 +107,7 @@ export function TodayPuzzleCard() {
           {isRetryableDailyFetchErrorCode(card.fetchError) && (
             <Button
               variant="outline"
-              className="h-11 min-w-32 self-start"
+              className="mt-auto h-11 min-w-32 self-start"
               onClick={() => void query.refetch()}
             >
               إعادة المحاولة
@@ -118,9 +116,28 @@ export function TodayPuzzleCard() {
         </>
       ) : (
         <>
-          <p className="leading-relaxed text-muted-foreground">{copy.line}</p>
-          <Button asChild size="lg" className="h-11 min-w-32 self-start">
-            <Link href="/daily">{copy.action}</Link>
+          <p className="leading-relaxed text-muted-foreground">
+            {card.playStatus === "fresh" ? (
+              <>
+                جولة يومية تجمع ألعاب المنصّة الست بتدرّج متوازن (
+                <bdi className="tabular-nums">6</bdi> مراحل).
+              </>
+            ) : card.playStatus === "in_progress" ? (
+              <>
+                أنت في المرحلة{" "}
+                <bdi className="tabular-nums">{card.currentStageNumber}</bdi> من{" "}
+                <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>.
+              </>
+            ) : (
+              <>
+                أنهيت لغز اليوم (اجتزت{" "}
+                <bdi className="tabular-nums">{card.stagesPassed}</bdi> من{" "}
+                <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi> مراحل).
+              </>
+            )}
+          </p>
+          <Button asChild size="lg" className="mt-auto h-11 min-w-32 self-start">
+            <Link href="/daily">{STATUS_ACTIONS[card.playStatus]}</Link>
           </Button>
         </>
       )}

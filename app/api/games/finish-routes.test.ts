@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
     requireUser: vi.fn(),
     UnauthorizedError,
     createSupabaseServiceRoleClient: vi.fn(),
+    getServerEnv: vi.fn(),
   };
 });
 
@@ -25,11 +26,16 @@ vi.mock("@/lib/supabase.server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
 
+vi.mock("@/lib/env.server", () => ({
+  getServerEnv: mocks.getServerEnv,
+}));
+
 import { POST as dailyFinish } from "@/app/api/games/daily/finish/route";
 import { POST as matrixFinish } from "@/app/api/games/matrix/finish/route";
 import { POST as nBackFinish } from "@/app/api/games/n-back/finish/route";
 import { POST as reverseRecallFinish } from "@/app/api/games/reverse-recall/finish/route";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
 import {
   createSupabaseClientMock,
   type SupabaseClientMock,
@@ -66,6 +72,10 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
   mocks.requireUser.mockResolvedValue({ user: { id: "user-1" } });
+  mocks.getServerEnv.mockReturnValue({
+    MADARIK_LAUNCH_DATE: "2026-11-23",
+    BETTER_AUTH_SECRET: "test-secret-012345678901234567890123",
+  });
 });
 
 afterEach(() => {
@@ -117,24 +127,30 @@ describe("guest and payload guards", () => {
 });
 
 describe("POST /api/games/daily/finish", () => {
-  it("records the result with its guesses through record_game_result", async () => {
+  const plan = buildDailyStagePlan("2026-11-27");
+  const fivePassedStages = plan.map((slot, index) => ({
+    stageIndex: slot.stageIndex,
+    game: slot.game,
+    difficulty: slot.difficulty,
+    passed: slot.game !== "sudoku" && slot.game !== "logic_grid" && index !== 0,
+    mistakes: index === 0 ? 1 : 0,
+    timeMs: 10_000,
+  }));
+  const expectedStrippedFive = fivePassedStages.map((s) => ({ ...s }));
+  const expectedPassedCount = fivePassedStages.filter((s) => s.passed).length;
+
+  it("records the 6-stage result through record_game_result", async () => {
     const client = useClient();
     client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
     client.enqueue("daily_drafts", { data: null, error: null });
 
-    const guesses = [
-      [1, 1, 1, 1],
-      [2, 2, 2, 2],
-      [3, 3, 3, 3],
-      [4, 4, 4, 4],
-      [1, 1, 1, 2],
-    ];
     const response = await dailyFinish(
       post("/api/games/daily/finish", {
-        outcome: "win",
-        mistakes: 1,
+        outcome: "loss",
+        stages_passed: expectedPassedCount,
+        total_mistakes: 1,
         elapsed_ms: 65_000,
-        guesses,
+        stages: fivePassedStages,
       }),
     );
 
@@ -143,16 +159,17 @@ describe("POST /api/games/daily/finish", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(client.rpc).toHaveBeenCalledWith("record_game_result", {
       p_user: "user-1",
-      p_game: "daily_connections",
+      p_game: "daily_puzzle",
       p_platform_day: "2026-11-27",
       p_mode: null,
       p_payload: {
-        outcome: "win",
-        mistakes: 1,
+        outcome: "loss",
+        stages_passed: expectedPassedCount,
+        total_mistakes: 1,
         elapsed_ms: 65_000,
-        guesses,
+        stages: expectedStrippedFive,
       },
-      p_score: 0,
+      p_score: expectedPassedCount,
     });
   });
 
@@ -167,13 +184,9 @@ describe("POST /api/games/daily/finish", () => {
     await dailyFinish(
       post("/api/games/daily/finish", {
         outcome: "loss",
-        mistakes: 4,
-        guesses: [
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-        ],
+        stages_passed: expectedPassedCount,
+        total_mistakes: 1,
+        stages: fivePassedStages,
       }),
     );
 
@@ -188,12 +201,9 @@ describe("POST /api/games/daily/finish", () => {
     const response = await dailyFinish(
       post("/api/games/daily/finish", {
         outcome: "win",
-        mistakes: 0,
-        guesses: [
-          [1, 1, 1, 1],
-          [2, 2, 2, 2],
-          [3, 3, 3, 3],
-        ],
+        stages_passed: expectedPassedCount,
+        total_mistakes: 1,
+        stages: fivePassedStages,
       }),
     );
 
@@ -213,13 +223,9 @@ describe("POST /api/games/daily/finish", () => {
     const response = await dailyFinish(
       post("/api/games/daily/finish", {
         outcome: "loss",
-        mistakes: 4,
-        guesses: [
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-        ],
+        stages_passed: expectedPassedCount,
+        total_mistakes: 1,
+        stages: fivePassedStages,
       }),
     );
 

@@ -7,7 +7,7 @@ import { MadarikMark } from "@/components/madarik-mark";
 export function SiteFooter() {
   return (
     <footer className="border-t border-border/70 pb-safe">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-8">
         <div className="flex items-center gap-2">
           <MadarikMark className="size-5" />
           <span className="text-base font-semibold leading-snug">مدارك</span>

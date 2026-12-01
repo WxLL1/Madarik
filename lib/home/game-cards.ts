@@ -24,18 +24,47 @@ export interface HomeGameCardProgress {
   readonly suffix: string | null;
 }
 
+/** Standalone metadata for the 6-stage Daily Puzzle (used in Profile & challenges). */
+export const DAILY_PUZZLE_HOME_CARD: HomeGameCardDefinition = {
+  key: "daily_puzzle",
+  href: "/daily",
+  title: "لغز اليوم",
+  description: "جولة يومية واحدة من 6 مراحل تجمع ألعاب المنصّة الست بصعوبة موزونة.",
+  formatTag: [{ text: "6", bidi: true }, { text: "مراحل متوازنة يوميًا" }],
+  featured: false,
+  badgeNumber: null,
+  badgeUnit: null,
+};
+
+/** Featured Speed Blitz spotlight card displayed above Brain Challenges. */
+export const SPEED_BLITZ_HOME_CARD: HomeGameCardDefinition = {
+  key: "speed_blitz",
+  href: "/speed-blitz",
+  title: "التحدّي السريع",
+  description:
+    "جولة متواصلة من الأسئلة الذهنية مع نظام الكومبو ولوحة الصدارة الأسبوعية.",
+  formatTag: [{ text: "جولة" }, { text: "90", bidi: true }, { text: "ثانية · كومبو" }],
+  featured: true,
+  badgeNumber: "90",
+  badgeUnit: "ثانية",
+};
+
 /**
- * Canonical catalog for the Brain Challenge area on the home page (PRD §5.17):
- * seven individual cards in PRD order, ending with the accent-forward Weekend
- * Speed Blitz event card.
+ * The six always-available Brain Challenge games shown in the directory grid,
+ * starting with standalone "الربط اللغوي" at /word-connections.
  */
-export const HOME_GAME_CARDS: readonly HomeGameCardDefinition[] = [
+export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
   {
-    key: "daily_connections",
-    href: "/daily",
-    title: "لغز اليوم",
-    description: "16 كلمة في أربع مجموعات خفية، ومحاولة واحدة كل يوم.",
-    formatTag: [{ text: "محاولة واحدة يوميًا" }],
+    key: "word_connections",
+    href: "/word-connections",
+    title: "الربط اللغوي",
+    description: "صل 16 كلمة في أربع مجموعات مترابطة دلاليًا من بنك الألغاز المتجدد.",
+    formatTag: [
+      { text: "16", bidi: true },
+      { text: "كلمة ·" },
+      { text: "4", bidi: true },
+      { text: "مجموعات" },
+    ],
     featured: false,
     badgeNumber: null,
     badgeUnit: null,
@@ -58,7 +87,7 @@ export const HOME_GAME_CARDS: readonly HomeGameCardDefinition[] = [
   {
     key: "sudoku",
     href: "/sudoku",
-    title: "سودوكو الصغير",
+    title: "سودكو",
     description: "املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.",
     formatTag: [
       { text: "4×4", bidi: true },
@@ -116,21 +145,12 @@ export const HOME_GAME_CARDS: readonly HomeGameCardDefinition[] = [
     badgeNumber: null,
     badgeUnit: null,
   },
-  {
-    key: "speed_blitz",
-    href: "/speed-blitz",
-    title: "التحدّي السريع",
-    description:
-      "جولة متواصلة من الأسئلة الذهنية مع نظام الكومبو ولوحة الصدارة الأسبوعية.",
-    formatTag: [
-      { text: "جولة" },
-      { text: "90", bidi: true },
-      { text: "ثانية · كومبو" },
-    ],
-    featured: true,
-    badgeNumber: "90",
-    badgeUnit: "ثانية",
-  },
+];
+
+/** Canonical ordered catalog covering all 7 featured/brain-challenge cards. */
+export const HOME_GAME_CARDS: readonly HomeGameCardDefinition[] = [
+  ...BRAIN_CHALLENGE_CARDS,
+  SPEED_BLITZ_HOME_CARD,
 ];
 
 /**
@@ -147,13 +167,22 @@ export function formatHomeGameCardProgress(
   }
 
   switch (game) {
-    case "daily_connections":
+    case "daily_puzzle":
       if (row.plays <= 0) {
         return null;
       }
       return {
-        prefix: "الجولات المسجّلة:",
-        numberText: String(row.plays),
+        prefix: "أفضل نتيجة يومية:",
+        numberText: `${Math.min(6, row.bestScore)}/6`,
+        suffix: "مراحل",
+      };
+    case "word_connections":
+      if (row.solves <= 0) {
+        return null;
+      }
+      return {
+        prefix: "الألغاز المحلولة:",
+        numberText: String(row.solves),
         suffix: null,
       };
     case "matrix":

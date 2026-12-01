@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyDailyXpCap,
   blitzRunXp,
+  dailyPuzzleXp,
   dailyWinXp,
   DAILY_CHALLENGE_XP,
   DAILY_LOSS_XP,
@@ -12,9 +13,27 @@ import {
   nBackSessionXp,
   reverseRecallSessionXp,
   SUDOKU_SOLVE_XP,
+  wordConnectionsWinXp,
+  WORD_CONNECTIONS_LOSS_XP,
 } from "./xp";
 
-describe("dailyWinXp", () => {
+describe("dailyPuzzleXp", () => {
+  it.each([
+    [0, 20],
+    [1, 45],
+    [3, 95],
+    [5, 145],
+    [6, 200],
+  ])("awards 20 + 25×%i (+30 full completion) = %i XP", (stagesPassed, expected) => {
+    expect(dailyPuzzleXp(stagesPassed)).toBe(expected);
+  });
+
+  it.each([-1, 7, 1.5, Number.NaN])("rejects invalid stagesPassed %s", (stages) => {
+    expect(() => dailyPuzzleXp(stages)).toThrow(RangeError);
+  });
+});
+
+describe("wordConnectionsWinXp & dailyWinXp", () => {
   it.each([
     [0, 100],
     [1, 90],
@@ -23,7 +42,12 @@ describe("dailyWinXp", () => {
     [6, 40],
     [10, 40],
   ])("awards %i XP for %i mistakes (floor 40)", (mistakes, expected) => {
+    expect(wordConnectionsWinXp(mistakes)).toBe(expected);
     expect(dailyWinXp(mistakes)).toBe(expected);
+  });
+
+  it("pins the loss XP at 20", () => {
+    expect(WORD_CONNECTIONS_LOSS_XP).toBe(20);
   });
 
   it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(

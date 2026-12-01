@@ -8,7 +8,6 @@ import {
 import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +23,6 @@ interface SudokuResultStateProps {
   readonly size: SudokuSize;
   readonly elapsedMs: number;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly summary: GameResultSummary | null;
   readonly newlyUnlockedSize: SudokuSize | null;
   readonly achievementCatalog?: MeResponse["achievements"];
@@ -40,16 +38,15 @@ export function SudokuResultState({
   size,
   elapsedMs,
   signedIn,
-  currentDisplayName,
   summary,
   newlyUnlockedSize,
   achievementCatalog,
   onPlayNext,
 }: SudokuResultStateProps) {
   return (
-    <SudokuSurface aria-label="نتيجة سودوكو الصغير">
+    <SudokuSurface aria-label="نتيجة سودكو">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">سودوكو الصغير</h1>
+        <h1 className="text-2xl font-bold leading-snug">سودكو</h1>
         <Badge variant="secondary" className="tabular-nums">
           <bdi>
             {size}×{size}
@@ -156,13 +153,6 @@ export function SudokuResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
-
-      <LeaderboardPanel
-        game="sudoku"
-        initialCategory={String(size)}
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-      />
     </SudokuSurface>
   );
 }

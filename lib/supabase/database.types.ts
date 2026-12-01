@@ -11,6 +11,7 @@ export type Database = {
           type: string;
           payload: unknown;
           status: "draft" | "approved";
+          usage: "daily" | "bank";
           publish_date: string | null;
           created_at: string;
         };
@@ -19,6 +20,7 @@ export type Database = {
           type: string;
           payload: unknown;
           status?: "draft" | "approved";
+          usage?: "daily" | "bank";
           publish_date?: string | null;
           created_at?: string;
         };
@@ -27,6 +29,7 @@ export type Database = {
           type?: string;
           payload?: unknown;
           status?: "draft" | "approved";
+          usage?: "daily" | "bank";
           publish_date?: string | null;
           created_at?: string;
         };

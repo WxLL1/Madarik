@@ -1,11 +1,24 @@
+import {
+  DAILY_STAGE_COUNT,
+  DAILY_STAGE_GAME_LABELS,
+  type DailyStageDifficulty,
+  type DailyStageSummary,
+} from "./daily-bundle";
 import type { Difficulty } from "./schemas";
 
 export type ShareDifficulty = Difficulty;
 
-export interface DailyShareInput {
-  puzzleNumber: number;
+export interface WordConnectionsShareInput {
   guesses: readonly (readonly ShareDifficulty[])[];
   mistakes: number;
+  timeMs: number;
+  /** Display-ready final line, for example "madarik.example". */
+  siteUrl: string;
+}
+
+export interface DailyBundleShareInput {
+  puzzleNumber: number;
+  stages: readonly Pick<DailyStageSummary, "game" | "difficulty" | "passed">[];
   timeMs: number;
   /** Display-ready final line, for example "madarik.example". */
   siteUrl: string;
@@ -17,6 +30,13 @@ export const DIFFICULTY_EMOJI = {
   3: "🟦",
   4: "🟪",
 } as const satisfies Record<ShareDifficulty, string>;
+
+export const DAILY_STAGE_DIFFICULTY_EMOJI: Readonly<Record<DailyStageDifficulty, string>> =
+  {
+    easy: "🟩",
+    medium: "🟨",
+    hard: "🟥",
+  };
 
 function emojiForDifficulty(difficulty: ShareDifficulty): string {
   const emoji: string | undefined = DIFFICULTY_EMOJI[difficulty];
@@ -51,16 +71,36 @@ export function formatElapsedTime(timeMs: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-/** Builds the daily result text exactly in the PRD §5.3 layout. */
+/** Builds the shareable spoiler-free summary for the 6-stage daily puzzle. */
 export function buildDailyShareText({
   puzzleNumber,
+  stages,
+  timeMs,
+  siteUrl,
+}: DailyBundleShareInput): string {
+  const passedCount = stages.filter((stage) => stage.passed).length;
+  const stageLines = stages.map(
+    (stage) =>
+      `${DAILY_STAGE_DIFFICULTY_EMOJI[stage.difficulty]} ${DAILY_STAGE_GAME_LABELS[stage.game]} ${stage.passed ? "✅" : "❌"}`,
+  );
+
+  return [
+    `\u200Fمدارك #${puzzleNumber} — ${passedCount}/${DAILY_STAGE_COUNT}`,
+    ...stageLines,
+    `⏱ ${formatElapsedTime(timeMs)}`,
+    siteUrl,
+  ].join("\n");
+}
+
+/** Builds the spoiler-free share grid for standalone Word Connections runs. */
+export function buildWordConnectionsShareText({
   guesses,
   mistakes,
   timeMs,
   siteUrl,
-}: DailyShareInput): string {
+}: WordConnectionsShareInput): string {
   return [
-    `\u200Fمدارك #${puzzleNumber}`,
+    "\u200Fمدارك — الربط اللغوي",
     ...buildEmojiRows(guesses),
     `❌ ${mistakes} | ⏱ ${formatElapsedTime(timeMs)}`,
     siteUrl,

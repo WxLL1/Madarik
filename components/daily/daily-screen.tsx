@@ -3,40 +3,37 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { DifficultyLegend } from "@/components/difficulty-legend";
+import { trackDailyFinished, trackDailyStarted } from "@/lib/analytics/track-analytics-event";
 import { GamePostError } from "@/lib/api/game-post";
-import { DailyFetchError } from "@/lib/daily/fetch-daily";
-import { DailyStateFetchError } from "@/lib/daily/fetch-daily-state";
 import {
+  emptyDailyRecord,
   selectDailyAttempt,
   useDailyAttemptStore,
 } from "@/lib/daily/daily-attempt-store";
-import { useDailyAttemptSync } from "@/lib/daily/use-daily-attempt-sync";
+import { DailyFetchError } from "@/lib/daily/fetch-daily";
+import { DailyStateFetchError } from "@/lib/daily/fetch-daily-state";
 import { resolveDailyPageState, type DailyFetchStatus } from "@/lib/daily/page-state";
+import { useDailyAttemptSync } from "@/lib/daily/use-daily-attempt-sync";
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
 import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import {
+  DAILY_STAGE_COUNT,
+  type DailyStageOutcome,
+} from "@/lib/game/daily-bundle";
+import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
-import type { DailyGameState } from "@/lib/game/daily-connections";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
-import { dailyRecordSchema, type DailyRecord } from "@/lib/daily/daily-record";
-import { DailyResultState } from "./daily-result-state";
 import { DailyEmptyState } from "./daily-empty-state";
 import { DailyErrorState } from "./daily-error-state";
 import { DailyLoadingState } from "./daily-loading-state";
-import { DailyPlayableState } from "./daily-playable-state";
+import { DailyResultState } from "./daily-result-state";
 import { DailyRolloverPrompt } from "./daily-rollover-prompt";
+import { DailyStageRunner } from "./daily-stage-runner";
+import { DailyStepper } from "./daily-stepper";
 import { DailySurface } from "./daily-surface";
 
-/**
- * The static header shared by the loading and playable states. It must render
- * as one persistent subtree (same component type, same position) so the
- * loading→playable swap reconciles it in place instead of remounting it: a
- * remounted LCP element becomes a new candidate and can supersede the early
- * paint with a post-hydration one (M10.3: /daily LCP 3032ms → ~1s).
- */
 function DailyHeader({ rightSlot }: { readonly rightSlot: ReactNode }) {
   return (
     <>
@@ -45,27 +42,31 @@ function DailyHeader({ rightSlot }: { readonly rightSlot: ReactNode }) {
         {rightSlot}
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
+        جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة
+        الست بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
       </p>
-      <DifficultyLegend />
     </>
   );
 }
 
 export function DailyScreen() {
-  /* The Riyadh date is a client-only snapshot; see useRiyadhToday. */
   const puzzleDate = useRiyadhToday();
   const { user, isPending: authPending } = useMadarikSession();
   const userId = user?.id ?? null;
   const signedIn = user !== null;
   const me = useMe();
 
-  /* The server is the source of truth for a signed-in user's day (PRD §5.1);
-   * the query stays disabled for guests, who never issue the request. */
   const stateQuery = useDailyState(userId, puzzleDate);
   const memoryRecord = useDailyAttemptStore((state) =>
     selectDailyAttempt(state, puzzleDate),
   );
+  const seedDailyAttempt = useDailyAttemptStore(
+    (state) => state.actions.seedDailyAttempt,
+  );
+  const recordStageOutcome = useDailyAttemptStore(
+    (state) => state.actions.recordStageOutcome,
+  );
+
   const query = useDailyPuzzle(puzzleDate);
 
   const fetchStatus: DailyFetchStatus = query.isPending
@@ -95,59 +96,21 @@ export function DailyScreen() {
     payload: query.data,
   });
 
-  const handleRetry = () => {
-    /* Manual refetches bypass the query's enabled gate, so the server state
-     * is only re-requested for a signed-in user — guests never issue it. */
-    if (signedIn) {
-      void stateQuery.refetch();
-    }
-    void query.refetch();
-  };
-
-  /* The session layer (PRD §5.1): every submission lands in the memory store
-   * first — the board never waits on the network — and a signed-in user's
-   * writes go to the server: the draft upsert after each non-terminal guess,
-   * the finish post on the terminal one. */
-  const recordDailyGuess = useDailyAttemptStore(
-    (state) => state.actions.recordDailyGuess,
-  );
   const { draftSync, finish } = useDailyAttemptSync();
 
-  const handleAttemptSubmit = (attempt: DailyGameState, timeMs: number) => {
-    if (puzzleDate === null) {
+  useEffect(() => {
+    if (pageState.kind !== "ready") {
       return;
     }
-
-    const record: DailyRecord = dailyRecordSchema.parse({
-      status: attempt.status,
-      guesses: attempt.guesses,
-      mistakes: attempt.mistakes,
-      timeMs,
-    });
-    recordDailyGuess(puzzleDate, record);
-
-    if (!signedIn || attempt.status === "in_progress") {
-      if (signedIn) {
-        draftSync.mutate({
-          mistakes: attempt.mistakes,
-          guesses: record.guesses,
-        });
+    const existing = useDailyAttemptStore.getState();
+    if (existing.puzzleDate !== pageState.puzzleDate || existing.record === null) {
+      if (pageState.record === null) {
+        trackDailyStarted(pageState.puzzleDate);
       }
-      return;
+      seedDailyAttempt(pageState.puzzleDate, pageState.record ?? emptyDailyRecord());
     }
+  }, [pageState, seedDailyAttempt]);
 
-    finish.mutate({
-      outcome: attempt.status === "won" ? "win" : "loss",
-      mistakes: attempt.mistakes,
-      elapsed_ms: timeMs,
-      guesses: record.guesses,
-    });
-  };
-
-  /* Midnight rollover without reload (PRD §10): the session's day stays fixed,
-   * a timer wakes exactly at the next Riyadh boundary and a visibility check
-   * covers throttled background tabs; when the day has moved on, the player is
-   * prompted to refresh and decides when to switch. */
   const [rolloverAvailable, setRolloverAvailable] = useState(false);
 
   useEffect(() => {
@@ -184,11 +147,77 @@ export function DailyScreen() {
     };
   }, [puzzleDate]);
 
+  const handleRetry = () => {
+    if (signedIn) {
+      void stateQuery.refetch();
+    }
+    void query.refetch();
+  };
+
+  const handleStageComplete = (outcome: DailyStageOutcome) => {
+    if (pageState.kind !== "ready") {
+      return;
+    }
+
+    const currentCompleted = pageState.record?.completedStages ?? [];
+    const nextCompleted = [
+      ...currentCompleted.filter((item) => item.stageIndex !== outcome.stageIndex),
+      outcome,
+    ].sort((left, right) => left.stageIndex - right.stageIndex);
+
+    recordStageOutcome(pageState.puzzleDate, outcome);
+
+    if (!signedIn) {
+      if (nextCompleted.length >= DAILY_STAGE_COUNT) {
+        const passed = nextCompleted.filter((stage) => stage.passed).length;
+        const mistakes = nextCompleted.reduce((sum, stage) => sum + stage.mistakes, 0);
+        const timeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
+        trackDailyFinished({
+          puzzleDate: pageState.puzzleDate,
+          result: passed === DAILY_STAGE_COUNT ? "won" : "lost",
+          mistakes: Math.min(mistakes, MAX_DAILY_MISTAKES),
+          timeMs,
+        });
+      }
+      return;
+    }
+
+    if (nextCompleted.length < DAILY_STAGE_COUNT) {
+      draftSync.mutate({
+        currentStageIndex: nextCompleted.length,
+        completedStages: nextCompleted,
+      });
+      return;
+    }
+
+    const stagesPassed = nextCompleted.filter((stage) => stage.passed).length;
+    const totalMistakes = nextCompleted.reduce(
+      (sum, stage) => sum + stage.mistakes,
+      0,
+    );
+    const totalTimeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
+
+    trackDailyFinished({
+      puzzleDate: pageState.puzzleDate,
+      result: stagesPassed === DAILY_STAGE_COUNT ? "won" : "lost",
+      mistakes: Math.min(totalMistakes, MAX_DAILY_MISTAKES),
+      timeMs: totalTimeMs,
+    });
+
+    finish.mutate({
+      outcome: stagesPassed === DAILY_STAGE_COUNT ? "win" : "loss",
+      stages_passed: stagesPassed,
+      total_mistakes: totalMistakes,
+      elapsed_ms: totalTimeMs,
+      stages: nextCompleted,
+    });
+  };
+
   let screen: ReactNode;
   if (pageState.kind === "loading") {
     screen = (
       <DailySurface aria-busy="true" aria-label="لغز اليوم">
-        <DailyHeader rightSlot={<Skeleton className="h-5 w-14 rounded-4xl" />} />
+        <DailyHeader rightSlot={<span className="h-5 w-14" aria-hidden="true" />} />
         <DailyLoadingState />
       </DailySurface>
     );
@@ -227,8 +256,14 @@ export function DailyScreen() {
       />
     );
   } else {
+    const currentRecord = pageState.record ?? emptyDailyRecord();
+    const activeStage =
+      pageState.payload.stages[currentRecord.currentStageIndex] ??
+      pageState.payload.stages[0]!;
+    const isLogicStage = activeStage.game === "logic_grid";
+
     screen = (
-      <DailySurface aria-label="لغز اليوم">
+      <DailySurface wide={isLogicStage} aria-label="لغز اليوم">
         <DailyHeader
           rightSlot={
             <Badge variant="secondary" className="tabular-nums">
@@ -236,11 +271,18 @@ export function DailyScreen() {
             </Badge>
           }
         />
-        <DailyPlayableState
+        <DailyStepper
+          stages={pageState.payload.stages}
+          currentStageIndex={activeStage.stageIndex}
+          completedStages={currentRecord.completedStages}
+        />
+        <DailyStageRunner
+          key={`${pageState.puzzleDate}-${activeStage.stageIndex}`}
           puzzleDate={pageState.puzzleDate}
-          payload={pageState.payload}
-          record={pageState.record}
-          onSubmit={handleAttemptSubmit}
+          stage={activeStage}
+          isLastStage={activeStage.stageIndex === DAILY_STAGE_COUNT - 1}
+          finishPending={finish.isPending}
+          onStageComplete={handleStageComplete}
         />
       </DailySurface>
     );

@@ -66,6 +66,10 @@ describe("evaluateNewAchievements", () => {
   });
 
   it("unlocks حلّي متكامل only for a zero-mistake daily finish", () => {
+    expect(evaluateNewAchievements({ dailyPuzzlePerfect: true }, [])).toEqual([
+      "daily_perfect",
+    ]);
+    expect(evaluateNewAchievements({ dailyPuzzlePerfect: false }, [])).toEqual([]);
     expect(evaluateNewAchievements({ dailyMistakes: 0 }, [])).toEqual([
       "daily_perfect",
     ]);

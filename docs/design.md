@@ -71,8 +71,9 @@ Icons are non-directional; no RTL mirroring needed. The Lucide icons for M6/M7:
   Friendly board-game corners; never pill on game tiles.
 - 4px spacing grid (Tailwind default). Game board: `gap-2` between tiles —
   4 columns fit 360px with ~76px tiles (≥ 44px target) and 320px with ~68px.
-- Containers: page shell `max-w-3xl`; game surfaces `max-w-md`; reading
-  measure (About) `max-w-[32.5rem]` — the rendered width of 65ch at
+- Containers: page shell (home/header/footer) `max-w-5xl`; profile and wide
+  logic grid `max-w-3xl`; game surfaces `max-w-md`; reading measure (About)
+  `max-w-[32.5rem]` — the rendered width of 65ch at
   IBM Plex Sans Arabic, fixed in rem so the font swap cannot re-measure
   the column (a `ch` measure shifts with every font load). All with
   `px-4` gutters and safe-area padding (see shell).

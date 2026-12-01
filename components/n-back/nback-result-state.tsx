@@ -11,7 +11,6 @@ import {
 import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +23,10 @@ import {
 } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
-import {
-  NBACK_MIN_LEADERBOARD_DECISIONS,
-  type NBackLevel,
-  type NBackPromotionEvaluation,
-  type NBackSessionSummary,
+import type {
+  NBackLevel,
+  NBackPromotionEvaluation,
+  NBackSessionSummary,
 } from "@/lib/game/n-back";
 import { formatRemainingNBackSessionsPhrase } from "@/lib/n-back/fetch-nback-state";
 import { resolveAchievementTitle } from "@/lib/progression/achievements";
@@ -45,7 +43,6 @@ function formatAccuracyPercent(accuracy: number): string {
 interface NBackResultStateProps {
   readonly summary: NBackSessionSummary;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly finishPending: boolean;
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly resultSummary: GameResultSummary | null;
@@ -65,7 +62,6 @@ interface NBackResultStateProps {
 export function NBackResultState({
   summary,
   signedIn,
-  currentDisplayName,
   finishPending,
   finishFailure,
   resultSummary,
@@ -263,14 +259,6 @@ export function NBackResultState({
               ) : null}
             </>
           )}
-
-          {!summary.eligibleForLeaderboard && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              تُحتسب النتيجة في لوحة الصدارة عند اتخاذ{" "}
-              <bdi className="tabular-nums">{NBACK_MIN_LEADERBOARD_DECISIONS}</bdi>{" "}
-              قرارات على الأقل في الجلسة.
-            </p>
-          )}
         </div>
       ) : (
         <GuestSavePrompt />
@@ -311,14 +299,6 @@ export function NBackResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
-
-      <LeaderboardPanel
-        game="n_back"
-        initialCategory={String(summary.level)}
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-        deferred={finishPending}
-      />
     </NBackSurface>
   );
 }

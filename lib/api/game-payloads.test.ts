@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   blitzAnswerSchema,
   blitzFinishSchema,
+  dailyDraftSchema,
   dailyFinishSchema,
+  dailyVerifySchema,
   logicSizeSchema,
   logicSubmitSchema,
   matrixFinishSchema,
@@ -11,7 +13,9 @@ import {
   reverseRecallFinishSchema,
   sudokuSizeSchema,
   sudokuSubmitSchema,
+  wordConnectionsFinishSchema,
 } from "@/lib/api/game-payloads";
+import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
 import { MATRIX_MAX_LEVEL } from "@/lib/game/matrix";
 
 const UUID = "4f9a6c2e-3b1d-4a7f-9c8e-2d5b6a7c8e9f";
@@ -23,101 +27,139 @@ const WIN_GUESSES = [
   [4, 4, 4, 4],
 ];
 
+const PLAN_STAGES = buildDailyStagePlan("2026-12-01").map((slot) => ({
+  stageIndex: slot.stageIndex,
+  game: slot.game,
+  difficulty: slot.difficulty,
+  passed: true,
+  mistakes: 0,
+  timeMs: 12_000,
+}));
+
 describe("dailyFinishSchema", () => {
-  it("accepts a win and a loss with their consistent guess rows", () => {
+  it("accepts a consistent 6-stage win and loss bundle", () => {
     expect(
       dailyFinishSchema.parse({
+        outcome: "win",
+        stages_passed: 6,
+        total_mistakes: 0,
+        stages: PLAN_STAGES,
+      }),
+    ).toEqual({
+      outcome: "win",
+      stages_passed: 6,
+      total_mistakes: 0,
+      stages: PLAN_STAGES,
+    });
+
+    const lossStages = PLAN_STAGES.map((stage, index) =>
+      index === 2 ? { ...stage, passed: false, mistakes: 2 } : stage,
+    );
+    expect(
+      dailyFinishSchema.parse({
+        outcome: "loss",
+        stages_passed: 5,
+        total_mistakes: 2,
+        stages: lossStages,
+      }),
+    ).toEqual({
+      outcome: "loss",
+      stages_passed: 5,
+      total_mistakes: 2,
+      stages: lossStages,
+    });
+  });
+
+  it("rejects mismatched stage counts, duplicate games, and unknown keys", () => {
+    expect(
+      dailyFinishSchema.safeParse({
+        outcome: "win",
+        stages_passed: 6,
+        total_mistakes: 0,
+        stages: PLAN_STAGES.slice(0, 5),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      dailyFinishSchema.safeParse({
+        outcome: "win",
+        stages_passed: 5,
+        total_mistakes: 0,
+        stages: PLAN_STAGES.map((stage, index) =>
+          index === 0 ? { ...stage, passed: false } : stage,
+        ),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      dailyFinishSchema.safeParse({
+        outcome: "win",
+        stages_passed: 6,
+        total_mistakes: 0,
+        stages: PLAN_STAGES,
+        xp: 500,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("dailyDraftSchema & dailyVerifySchema", () => {
+  it("validates sequential drafts and daily verification requests", () => {
+    expect(
+      dailyDraftSchema.parse({
+        currentStageIndex: 2,
+        completedStages: PLAN_STAGES.slice(0, 2),
+      }),
+    ).toEqual({
+      currentStageIndex: 2,
+      completedStages: PLAN_STAGES.slice(0, 2),
+    });
+
+    expect(
+      dailyDraftSchema.safeParse({
+        currentStageIndex: 3,
+        completedStages: PLAN_STAGES.slice(0, 2),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      dailyVerifySchema.safeParse({
+        game: "sudoku",
+        stageIndex: 1,
+        difficulty: "easy",
+        grid: [[1]],
+      }).success,
+    ).toBe(true);
+    expect(
+      dailyVerifySchema.safeParse({
+        game: "matrix",
+        stageIndex: 1,
+        difficulty: "easy",
+        grid: [],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("wordConnectionsFinishSchema", () => {
+  it("accepts a win and loss with puzzle_id and consistent guess rows", () => {
+    expect(
+      wordConnectionsFinishSchema.parse({
+        puzzle_id: UUID,
         outcome: "win",
         mistakes: 0,
         guesses: WIN_GUESSES,
       }),
     ).toEqual({
+      puzzle_id: UUID,
       outcome: "win",
       mistakes: 0,
       guesses: WIN_GUESSES,
     });
-    expect(
-      dailyFinishSchema.parse({
-        outcome: "loss",
-        mistakes: 4,
-        guesses: [
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-        ],
-      }),
-    ).toEqual({
-      outcome: "loss",
-      mistakes: 4,
-      guesses: [
-        [1, 1, 1, 2],
-        [1, 1, 1, 2],
-        [1, 1, 1, 2],
-        [1, 1, 1, 2],
-      ],
-    });
-  });
 
-  it("requires the guess rows on every finish (they feed restore and share)", () => {
     expect(
-      dailyFinishSchema.safeParse({ outcome: "win", mistakes: 0, guesses: [] }).success,
-    ).toBe(false);
-    expect(dailyFinishSchema.safeParse({ outcome: "win", mistakes: 0 }).success).toBe(
-      false,
-    );
-  });
-
-  it("rejects impossible mistake counts and unknown keys", () => {
-    expect(dailyFinishSchema.safeParse({ outcome: "win", mistakes: 5 }).success).toBe(
-      false,
-    );
-    expect(dailyFinishSchema.safeParse({ outcome: "win", mistakes: -1 }).success).toBe(
-      false,
-    );
-    expect(
-      dailyFinishSchema.safeParse({
-        outcome: "win",
-        mistakes: 1,
-        xp: 500,
-      }).success,
-    ).toBe(false);
-    expect(dailyFinishSchema.safeParse({ outcome: "win" }).success).toBe(false);
-  });
-
-  it("rejects records whose guesses contradict the outcome and mistakes", () => {
-    // A win must carry all four solved groups.
-    expect(
-      dailyFinishSchema.safeParse({
-        outcome: "win",
-        mistakes: 0,
-        guesses: WIN_GUESSES.slice(0, 3),
-      }).success,
-    ).toBe(false);
-    // Every non-uniform row is a mistake.
-    expect(
-      dailyFinishSchema.safeParse({
-        outcome: "win",
-        mistakes: 0,
-        guesses: [...WIN_GUESSES, [1, 1, 1, 2]],
-      }).success,
-    ).toBe(false);
-    // The same group cannot be solved twice.
-    expect(
-      dailyFinishSchema.safeParse({
-        outcome: "win",
-        mistakes: 0,
-        guesses: [
-          [1, 1, 1, 1],
-          [1, 1, 1, 1],
-          [2, 2, 2, 2],
-          [3, 3, 3, 3],
-        ],
-      }).success,
-    ).toBe(false);
-    // A loss spends all four mistakes.
-    expect(
-      dailyFinishSchema.safeParse({
+      wordConnectionsFinishSchema.safeParse({
+        puzzle_id: UUID,
         outcome: "loss",
         mistakes: 3,
         guesses: [

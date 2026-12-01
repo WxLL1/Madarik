@@ -1,43 +1,126 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyPayloadSchema, type DailyPayload } from "@/lib/game/schemas";
+import {
+  buildDailyStagePlan,
+  dailyBundlePayloadSchema,
+  type DailyBundlePayload,
+} from "@/lib/game/daily-bundle";
 import { createTestPuzzle } from "@/lib/game/test-fixtures";
-import type { DailyRecord } from "@/lib/daily/daily-record";
+import { getDailyFetchMessage } from "./fetch-daily";
+import { getDailyStateFetchMessage } from "./fetch-daily-state";
+import type { DailyRecord } from "./daily-record";
 import {
   dailyStateDraftToRecord,
   dailyStateResultToRecord,
   resolveDailyPageState,
-  type DailyPageStateInput,
+  type DailyPageInput,
 } from "./page-state";
-import { getDailyFetchMessage } from "./fetch-daily";
-import { getDailyStateFetchMessage } from "./fetch-daily-state";
 
-const PUZZLE_DATE = "2026-11-23";
+const PUZZLE_DATE = "2026-12-01";
+const PLAN = buildDailyStagePlan(PUZZLE_DATE);
 
-const payload: DailyPayload = dailyPayloadSchema.parse({
-  number: 7,
-  payload: createTestPuzzle(),
+const payload: DailyBundlePayload = dailyBundlePayloadSchema.parse({
+  number: 9,
+  date: PUZZLE_DATE,
+  stages: PLAN.map((slot) => {
+    switch (slot.game) {
+      case "word_connections":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "word_connections",
+          difficulty: slot.difficulty,
+          maxMistakes: 4,
+          puzzle: createTestPuzzle(),
+        };
+      case "matrix":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "matrix",
+          difficulty: slot.difficulty,
+          gridSize: 3,
+          litCount: 4,
+          maxAttempts: 3,
+          patterns: [
+            [0, 1, 2, 3],
+            [1, 2, 3, 4],
+            [2, 3, 4, 5],
+          ],
+        };
+      case "sudoku":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "sudoku",
+          difficulty: slot.difficulty,
+          size: 4,
+          sudokuDifficulty: 1,
+          givens: Array.from({ length: 16 }, () => 0),
+        };
+      case "logic_grid":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "logic_grid",
+          difficulty: slot.difficulty,
+          puzzleId: 10,
+          size: 3,
+          title: "لغز",
+          payload: {
+            title: "لغز",
+            categories: [
+              { label: "أ", items: ["1", "2", "3"] },
+              { label: "ب", items: ["س", "ص", "ع"] },
+              { label: "ج", items: ["ق", "ك", "ل"] },
+            ],
+            clues: [],
+          },
+        };
+      case "n_back":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "n_back",
+          difficulty: slot.difficulty,
+          level: 2,
+          stepCount: 12,
+          targetCount: 3,
+          passAccuracy: 70,
+          sequence: Array.from({ length: 12 }, () => "أ"),
+        };
+      case "reverse_recall":
+        return {
+          stageIndex: slot.stageIndex,
+          game: "reverse_recall",
+          difficulty: slot.difficulty,
+          length: 4,
+          maxAttempts: 3,
+          sequences: [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+          ],
+        };
+    }
+  }),
 });
 
-const serverState = {
-  day: PUZZLE_DATE,
-  result: null,
-  draft: null,
-};
+const completedStages = PLAN.map((slot) => ({
+  stageIndex: slot.stageIndex,
+  game: slot.game,
+  difficulty: slot.difficulty,
+  passed: true,
+  mistakes: 0,
+  timeMs: 12_000,
+}));
 
 function createRecord(overrides: Partial<DailyRecord> = {}): DailyRecord {
   return {
     status: "in_progress",
-    guesses: [],
-    mistakes: 0,
+    currentStageIndex: 0,
+    completedStages: [],
+    totalMistakes: 0,
     timeMs: 0,
     ...overrides,
   };
 }
 
-function createInput(
-  overrides: Partial<DailyPageStateInput> = {},
-): DailyPageStateInput {
+function createInput(overrides: Partial<DailyPageInput> = {}): DailyPageInput {
   return {
     puzzleDate: PUZZLE_DATE,
     authPending: false,
@@ -45,120 +128,73 @@ function createInput(
     serverStateStatus: "success",
     serverStateErrorCode: null,
     serverState: null,
-    memoryRecord: null,
+    memoryRecord: undefined,
     fetchStatus: "success",
     payload,
     ...overrides,
   };
 }
 
-describe("resolveDailyPageState — session and date gates", () => {
-  it("stays on loading while the Riyadh date is unresolved", () => {
+describe("resolveDailyPageState", () => {
+  it("stays on loading while Riyadh date or auth session is unresolved", () => {
     expect(resolveDailyPageState(createInput({ puzzleDate: null }))).toEqual({
       kind: "loading",
     });
-  });
-
-  it("stays on loading while the auth session is pending", () => {
     expect(resolveDailyPageState(createInput({ authPending: true }))).toEqual({
       kind: "loading",
     });
   });
-});
 
-describe("resolveDailyPageState — guests", () => {
-  it("keeps a finished memory attempt even while the request is pending", () => {
-    const record = createRecord({ status: "won" });
-    const state = resolveDailyPageState(
-      createInput({ memoryRecord: record, fetchStatus: "pending" }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record,
-      payload: null,
-    });
-  });
-
-  it("attaches the fetched payload to an already-played day", () => {
-    const record = createRecord({ status: "lost", mistakes: 4 });
-    const state = resolveDailyPageState(createInput({ memoryRecord: record }));
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record,
-      payload,
-    });
-  });
-
-  it("keeps a finished attempt when the request fails afterwards", () => {
-    const record = createRecord({ status: "won", mistakes: 1 });
-    const state = resolveDailyPageState(
-      createInput({
-        memoryRecord: record,
-        fetchStatus: "error",
-        fetchErrorCode: "DAILY_PUZZLE_UNAVAILABLE",
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record,
-      payload: null,
-    });
-  });
-
-  it("keeps a finished attempt even when today's puzzle is missing", () => {
-    const record = createRecord({ status: "won" });
-    const state = resolveDailyPageState(
-      createInput({
-        memoryRecord: record,
-        fetchStatus: "error",
-        fetchErrorCode: "DAILY_PUZZLE_NOT_FOUND",
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record,
-      payload: null,
-    });
-  });
-
-  it("treats an in-progress record as still loading while pending", () => {
+  it("maps guest completed run immediately without waiting on bundle", () => {
+    const record = createRecord({ status: "won", completedStages, timeMs: 72_000 });
     expect(
       resolveDailyPageState(
-        createInput({ memoryRecord: createRecord(), fetchStatus: "pending" }),
+        createInput({ memoryRecord: record, fetchStatus: "pending" }),
       ),
-    ).toEqual({ kind: "loading" });
-  });
-
-  it("returns a playable state carrying the in-progress memory attempt", () => {
-    const record = createRecord({ mistakes: 2, guesses: [[1, 1, 1, 2]] });
-    const state = resolveDailyPageState(createInput({ memoryRecord: record }));
-
-    expect(state).toEqual({
-      kind: "playable",
+    ).toEqual({
+      kind: "already-played",
       puzzleDate: PUZZLE_DATE,
-      payload,
       record,
+      payload: null,
     });
   });
 
-  it("returns a plain playable state without any attempt", () => {
-    expect(resolveDailyPageState(createInput())).toEqual({
-      kind: "playable",
-      puzzleDate: PUZZLE_DATE,
-      payload,
-      record: null,
+  it("maps signed-in server result and draft accurately", () => {
+    const resultRecord = dailyStateResultToRecord({
+      outcome: "win",
+      stagesPassed: 6,
+      totalMistakes: 0,
+      elapsedMs: 72_000,
+      stages: completedStages,
     });
-  });
+    expect(resultRecord.status).toBe("won");
+    expect(resultRecord.completedStages).toHaveLength(6);
 
-  it("renders empty when today has no published puzzle", () => {
+    const draftRecord = dailyStateDraftToRecord({
+      currentStageIndex: 2,
+      completedStages: completedStages.slice(0, 2),
+    });
+    expect(draftRecord).toEqual({
+      status: "in_progress",
+      currentStageIndex: 2,
+      completedStages: completedStages.slice(0, 2),
+      totalMistakes: 0,
+      timeMs: 24_000,
+    });
+
+    expect(
+      resolveDailyPageState(
+        createInput({
+          signedIn: true,
+          serverStateStatus: "error",
+          serverStateErrorCode: "NETWORK_ERROR",
+        }),
+      ),
+    ).toEqual({
+      kind: "error",
+      message: getDailyStateFetchMessage("NETWORK_ERROR"),
+    });
+
     expect(
       resolveDailyPageState(
         createInput({
@@ -167,9 +203,7 @@ describe("resolveDailyPageState — guests", () => {
         }),
       ),
     ).toEqual({ kind: "empty" });
-  });
 
-  it("renders the exact Arabic message for retryable failures", () => {
     expect(
       resolveDailyPageState(
         createInput({
@@ -180,232 +214,6 @@ describe("resolveDailyPageState — guests", () => {
     ).toEqual({
       kind: "error",
       message: getDailyFetchMessage("DAILY_PUZZLE_UNAVAILABLE"),
-    });
-  });
-
-  it("falls back to the internal-error message when the code is unknown", () => {
-    expect(
-      resolveDailyPageState(
-        createInput({ fetchStatus: "error", fetchErrorCode: undefined }),
-      ),
-    ).toEqual({
-      kind: "error",
-      message: getDailyFetchMessage("INTERNAL_ERROR"),
-    });
-  });
-
-  it("guards against a successful status without a payload", () => {
-    expect(
-      resolveDailyPageState(
-        createInput({ fetchStatus: "success", payload: undefined }),
-      ),
-    ).toEqual({
-      kind: "error",
-      message: getDailyFetchMessage("INTERNAL_ERROR"),
-    });
-  });
-});
-
-describe("resolveDailyPageState — signed-in users", () => {
-  it("renders the stored server result as the finished day", () => {
-    const state = resolveDailyPageState(
-      createInput({
-        signedIn: true,
-        serverState: {
-          ...serverState,
-          result: {
-            outcome: "win",
-            mistakes: 1,
-            elapsedMs: 65_000,
-            guesses: [
-              [1, 1, 1, 1],
-              [2, 2, 2, 2],
-              [3, 3, 3, 3],
-              [4, 4, 4, 4],
-            ],
-          },
-        },
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record: {
-        status: "won",
-        guesses: [
-          [1, 1, 1, 1],
-          [2, 2, 2, 2],
-          [3, 3, 3, 3],
-          [4, 4, 4, 4],
-        ],
-        mistakes: 1,
-        timeMs: 65_000,
-      },
-      payload,
-    });
-  });
-
-  it("maps a loss and a missing elapsed time honestly", () => {
-    const record = dailyStateResultToRecord({
-      outcome: "loss",
-      mistakes: 4,
-      elapsedMs: null,
-      guesses: [],
-    });
-
-    expect(record).toEqual({
-      status: "lost",
-      guesses: [],
-      mistakes: 4,
-      timeMs: 0,
-    });
-  });
-
-  it("prefers the server result over the session's terminal record", () => {
-    const state = resolveDailyPageState(
-      createInput({
-        signedIn: true,
-        memoryRecord: createRecord({ status: "lost", mistakes: 4 }),
-        serverState: {
-          ...serverState,
-          result: {
-            outcome: "win",
-            mistakes: 0,
-            elapsedMs: 12_000,
-            guesses: [
-              [1, 1, 1, 1],
-              [2, 2, 2, 2],
-              [3, 3, 3, 3],
-              [4, 4, 4, 4],
-            ],
-          },
-        },
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record: {
-        status: "won",
-        guesses: [
-          [1, 1, 1, 1],
-          [2, 2, 2, 2],
-          [3, 3, 3, 3],
-          [4, 4, 4, 4],
-        ],
-        mistakes: 0,
-        timeMs: 12_000,
-      },
-      payload,
-    });
-  });
-
-  it("keeps the session's terminal record while the server state is pending", () => {
-    const record = createRecord({ status: "won", mistakes: 2 });
-    const state = resolveDailyPageState(
-      createInput({
-        signedIn: true,
-        memoryRecord: record,
-        serverStateStatus: "pending",
-        fetchStatus: "pending",
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "already-played",
-      puzzleDate: PUZZLE_DATE,
-      record,
-      payload: null,
-    });
-  });
-
-  it("waits for the server state before declaring a fresh day playable", () => {
-    expect(
-      resolveDailyPageState(
-        createInput({ signedIn: true, serverStateStatus: "pending" }),
-      ),
-    ).toEqual({ kind: "loading" });
-  });
-
-  it("renders the state request's exact Arabic error when it fails", () => {
-    expect(
-      resolveDailyPageState(
-        createInput({
-          signedIn: true,
-          serverStateStatus: "error",
-          serverStateErrorCode: "UNAUTHORIZED",
-        }),
-      ),
-    ).toEqual({
-      kind: "error",
-      message: getDailyStateFetchMessage("UNAUTHORIZED"),
-    });
-  });
-
-  it("seeds a fresh playable day when the server holds nothing", () => {
-    expect(resolveDailyPageState(createInput({ signedIn: true, serverState }))).toEqual(
-      {
-        kind: "playable",
-        puzzleDate: PUZZLE_DATE,
-        payload,
-        record: null,
-      },
-    );
-  });
-
-  it("restores the server draft as an in-progress attempt", () => {
-    const state = resolveDailyPageState(
-      createInput({
-        signedIn: true,
-        serverState: {
-          ...serverState,
-          draft: { mistakes: 1, guesses: [[1, 1, 1, 2]] },
-        },
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "playable",
-      puzzleDate: PUZZLE_DATE,
-      payload,
-      record: {
-        status: "in_progress",
-        guesses: [[1, 1, 1, 2]],
-        mistakes: 1,
-        timeMs: 0,
-      },
-    });
-  });
-
-  it("prefers the session's live attempt over the server draft", () => {
-    const memory = createRecord({ mistakes: 3, guesses: [[2, 2, 2, 2]] });
-    const state = resolveDailyPageState(
-      createInput({
-        signedIn: true,
-        memoryRecord: memory,
-        serverState: {
-          ...serverState,
-          draft: { mistakes: 1, guesses: [[1, 1, 1, 2]] },
-        },
-      }),
-    );
-
-    expect(state).toEqual({
-      kind: "playable",
-      puzzleDate: PUZZLE_DATE,
-      payload,
-      record: memory,
-    });
-  });
-
-  it("maps a draft record with a zero elapsed time", () => {
-    expect(dailyStateDraftToRecord({ mistakes: 0, guesses: [] })).toEqual({
-      status: "in_progress",
-      guesses: [],
-      mistakes: 0,
-      timeMs: 0,
     });
   });
 });

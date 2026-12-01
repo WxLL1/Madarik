@@ -78,7 +78,9 @@ support, native apps, PWA/offline mode.
 
 ## 5. Functional Requirements
 
-### 5.1 Daily Word Connections
+### 5.1 Daily Puzzle (`لغز اليوم` — `/daily`) & Word Connections (`الربط اللغوي` — `/word-connections`)
+- **`لغز اليوم` (`daily_puzzle`):** 6-stage sequential daily gauntlet combining all 6 platform games (`word_connections`, `matrix`, `sudoku`, `logic_grid`, `n_back`, `reverse_recall`) in one shared daily run with balanced alternating difficulty (2 easy, 2 medium, 2 hard). Progress is saved stage by stage in `daily_drafts` for signed-in users and in memory for guests; 1 final result per Riyadh day. Sudoku and Logic Grid stages verify answers server-side without exposing solutions.
+- **`الربط اللغوي` (`word_connections`):** Standalone, always-available 16-word connections game (4 groups of 4, max 4 mistakes) drawing approved puzzles (`usage = 'bank'` or past `publish_date < today`) with no daily attempt cap.
 - 16 shuffled word tiles, 4 hidden groups of 4. Groups have difficulty 1–4
   (easy → hard), color-coded.
 - Player selects 4 tiles → Submit. Correct: group reveals, tiles removed.
@@ -268,7 +270,8 @@ Initial set, unlocked server-side exactly once, shown on the profile:
 Unlocks are evaluated inside the same atomic result function; `user_achievements`
 guarantees one row per achievement per user.
 
-### 5.11 Leaderboards & fairness
+### 5.11 Leaderboards & fairness (Speed Blitz Weekly & Cumulative XP Only)
+- Leaderboards are strictly limited to two database-backed boards: **Weekend Speed Blitz** (weekly Sunday 00:00 → Saturday 24:00 Asia/Riyadh, top 20) and **XP** (cumulative `total_xp` top 20). Per-game leaderboards on Matrix, Sudoku, Logic Grid, N-Back, and Reverse Sequence Recall are removed.
 - **All leaderboard data comes from the database.** No hardcoded, mock, or
   static entries anywhere — ever.
 - Fairness rule: adaptive difficulty only changes what a user faces in their
@@ -408,6 +411,7 @@ guarantees one row per achievement per user.
   recomputation from validated answers only.
 
 ### 5.17 Home & Brain Challenge area
+- **Order of the home page:** Hero → `لغز اليوم` (`TodayPuzzleCard`, 6-stage daily gauntlet at `/daily`) → Middle account/profile/rank/XP/streak/daily-challenge strip (`ProfileStreakStrip`) → Weekend Speed Blitz spotlight (`90 ثانية`) + Leaderboard section (`التحدّي السريع` weekly & `نقاط الخبرة` cumulative only) → Brain Challenges directory (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي` at `/word-connections`, `ذاكرة المصفوفة`, `سودوكو الصغير`, `الألغاز المنطقية`, `N-Back`, `الاستدعاء العكسي`).
 - Hero carries the pinned §2 sentence. Below it: today's puzzle card, the
   profile/streak strip (server data; guests get the sign-in prompt), then the
   Brain Challenge area («تحديات الدماغ»).

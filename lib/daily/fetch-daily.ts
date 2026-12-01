@@ -1,11 +1,9 @@
 import { dailyErrorResponseSchema } from "@/lib/api/daily";
-import { dailyPayloadSchema, type DailyPayload } from "@/lib/game/schemas";
+import {
+  dailyBundlePayloadSchema,
+  type DailyBundlePayload,
+} from "@/lib/game/daily-bundle";
 
-/**
- * Client-side reason a daily puzzle could not be loaded. Mirrors the server
- * error codes (lib/api/daily) plus the network failure that never reaches the
- * server contract.
- */
 export const DAILY_FETCH_ERROR_CODES = [
   "NETWORK_ERROR",
   "DAILY_PUZZLE_NOT_FOUND",
@@ -15,7 +13,6 @@ export const DAILY_FETCH_ERROR_CODES = [
 
 export type DailyFetchErrorCode = (typeof DAILY_FETCH_ERROR_CODES)[number];
 
-/** A missing puzzle is a stable daily fact, never worth re-requesting. */
 export function isRetryableDailyFetchErrorCode(code: DailyFetchErrorCode): boolean {
   return code !== "DAILY_PUZZLE_NOT_FOUND";
 }
@@ -30,7 +27,6 @@ export class DailyFetchError extends Error {
   }
 }
 
-/** Fixed Modern Standard Arabic copy per code; API messages stay API-facing. */
 const DAILY_FETCH_MESSAGES = {
   NETWORK_ERROR: "تعذّر الاتصال. تحقّق من شبكتك ثم أعد المحاولة.",
   DAILY_PUZZLE_NOT_FOUND: "لا يوجد لغز لهذا اليوم بعد.",
@@ -42,24 +38,29 @@ export function getDailyFetchMessage(code: DailyFetchErrorCode): string {
   return DAILY_FETCH_MESSAGES[code];
 }
 
+/**
+ * Versioned client request URL for the 6-stage daily bundle so browsers and
+ * CDNs holding a pre-bundle cached `/api/daily` response never serve stale JSON
+ * until Riyadh midnight.
+ */
+export const DAILY_BUNDLE_API_URL = "/api/daily?v=2" as const;
+
 export interface FetchDailyPuzzleOptions {
-  /** Defaults to the Next.js route; injectable for tests and previews. */
   readonly requestUrl?: string;
   readonly fetchImplementation?: typeof fetch;
 }
 
-/**
- * Fetches and validates today's puzzle payload. Every failure — network,
- * HTTP error, or a contract violation — is thrown as a typed DailyFetchError
- * so the page can render an exact state instead of guessing.
- */
-export async function fetchDailyPuzzle({
-  requestUrl = "/api/daily",
-  fetchImplementation = fetch,
-}: FetchDailyPuzzleOptions = {}): Promise<DailyPayload> {
+async function requestDailyBundle(
+  requestUrl: string,
+  fetchImplementation: typeof fetch,
+  init?: RequestInit,
+): Promise<DailyBundlePayload | null> {
   let response: Response;
   try {
-    response = await fetchImplementation(requestUrl);
+    response =
+      init === undefined
+        ? await fetchImplementation(requestUrl)
+        : await fetchImplementation(requestUrl, init);
   } catch {
     throw new DailyFetchError("NETWORK_ERROR", "تعذّر الاتصال بالخادم.");
   }
@@ -79,10 +80,27 @@ export async function fetchDailyPuzzle({
     );
   }
 
-  const parsedPayload = dailyPayloadSchema.safeParse(body);
-  if (!parsedPayload.success) {
-    throw new DailyFetchError("INTERNAL_ERROR", "بيانات اللغز غير صالحة.");
+  const parsedPayload = dailyBundlePayloadSchema.safeParse(body);
+  return parsedPayload.success ? parsedPayload.data : null;
+}
+
+export async function fetchDailyPuzzle({
+  requestUrl = DAILY_BUNDLE_API_URL,
+  fetchImplementation = fetch,
+}: FetchDailyPuzzleOptions = {}): Promise<DailyBundlePayload> {
+  const initial = await requestDailyBundle(requestUrl, fetchImplementation);
+  if (initial !== null) {
+    return initial;
   }
 
-  return parsedPayload.data;
+  // A 200 payload that fails the bundle schema can come from a stale HTTP
+  // cache entry; re-fetch once bypassing browser cache before failing.
+  const refreshed = await requestDailyBundle(requestUrl, fetchImplementation, {
+    cache: "reload",
+  });
+  if (refreshed !== null) {
+    return refreshed;
+  }
+
+  throw new DailyFetchError("INTERNAL_ERROR", "بيانات اللغز غير صالحة.");
 }

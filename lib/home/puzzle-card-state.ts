@@ -4,40 +4,34 @@ import {
   dailyStateDraftToRecord,
   dailyStateResultToRecord,
 } from "@/lib/daily/page-state";
-import type { DailyPayload } from "@/lib/game/schemas";
-import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { DailyRecord } from "@/lib/daily/daily-record";
+import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
+import type { CivilDate } from "@/lib/game/riyadh-date";
 
 export type DailyFetchStatus = "pending" | "error" | "success";
 
 export interface HomePuzzleCardInput {
-  /** Nothing renders before the session and — for a signed-in user — the
-   *  server's daily state are known; an unready card never pretends to know
-   *  the day's outcome. */
   readonly ready: boolean;
-  /** The Riyadh date is a client-only snapshot; nothing renders before it. */
   readonly puzzleDate: CivilDate | null;
   readonly dailyRecord: DailyRecord | undefined;
   readonly fetchStatus: DailyFetchStatus;
   readonly fetchErrorCode?: DailyFetchErrorCode;
-  readonly payload?: DailyPayload;
+  readonly payload?: DailyBundlePayload;
 }
 
-/** How far today's attempt has gotten, from the local record alone. */
 export type HomePuzzlePlayStatus = "fresh" | "in_progress" | "won" | "lost";
 
 export type HomePuzzleCardState =
   | { readonly kind: "loading" }
   | {
       readonly kind: "ready";
-      /** Known only after the day's payload resolves; the card degrades without it. */
       readonly puzzleNumber: number | null;
       readonly playStatus: HomePuzzlePlayStatus;
+      readonly currentStageNumber: number;
+      readonly stagesPassed: number;
       readonly fetchError: DailyFetchErrorCode | null;
     };
 
-/** The server's stored day becomes the card's record, or undefined when the
- *  day is fresh there. The session attempt outranks it (see the card). */
 export function dailyServerStateToRecord(
   state: DailyStateResponse | undefined,
 ): DailyRecord | undefined {
@@ -53,15 +47,6 @@ export function dailyServerStateToRecord(
   return undefined;
 }
 
-/**
- * Derives the one state the home puzzle card may render. The record decides
- * the status and the call to action as soon as the session layer is ready;
- * the network only contributes the puzzle number. A fetch error matters by
- * itself only when there is no attempt yet — a finished day stays a finished
- * day regardless of the request, and the number is simply omitted. A failed
- * server-state read reads as a fresh day: the /daily screen resolves the
- * truth from the database when the player follows the card's action.
- */
 export function resolveHomePuzzleCardState(
   input: HomePuzzleCardInput,
 ): HomePuzzleCardState {
@@ -79,14 +64,23 @@ export function resolveHomePuzzleCardState(
   const puzzleNumber =
     input.fetchStatus === "success" ? (input.payload?.number ?? null) : null;
 
-  return { kind: "ready", puzzleNumber, playStatus, fetchError };
+  const currentStageNumber =
+    record === undefined ? 1 : Math.min(6, record.currentStageIndex + 1);
+  const stagesPassed =
+    record === undefined
+      ? 0
+      : record.completedStages.filter((stage) => stage.passed).length;
+
+  return {
+    kind: "ready",
+    puzzleNumber,
+    playStatus,
+    currentStageNumber,
+    stagesPassed,
+    fetchError,
+  };
 }
 
-/**
- * Whether the fetch error stands between the player and the game: it is shown
- * with a retry only for a fresh day. A started or finished attempt outranks
- * the request, so the card keeps its own action instead.
- */
 export function shouldShowPuzzleCardError(
   state: Extract<HomePuzzleCardState, { kind: "ready" }>,
 ): state is Extract<HomePuzzleCardState, { kind: "ready" }> & {

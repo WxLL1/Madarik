@@ -4,7 +4,6 @@ import { PlayIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,6 @@ interface NBackStartStateProps {
   readonly plays: number;
   readonly bestScore: number;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly statsPending: boolean;
   readonly stateErrorCode: NBackStateFetchErrorCode | null;
   readonly isRetryingState: boolean;
@@ -57,7 +55,6 @@ export function NBackStartState({
   plays,
   bestScore,
   signedIn,
-  currentDisplayName,
   statsPending,
   stateErrorCode,
   isRetryingState,
@@ -223,14 +220,6 @@ export function NBackStartState({
         <PlayIcon data-icon="inline-start" aria-hidden="true" />
         ابدأ الجلسة
       </Button>
-
-      <LeaderboardPanel
-        key={selectedLevel}
-        game="n_back"
-        initialCategory={String(selectedLevel)}
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-      />
     </NBackSurface>
   );
 }

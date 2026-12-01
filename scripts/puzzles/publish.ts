@@ -41,6 +41,7 @@ async function readPuzzleRows(
     .from("puzzles")
     .select("id,type,payload,status,publish_date,created_at")
     .eq("type", "word_connections")
+    .eq("usage", "daily")
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
 

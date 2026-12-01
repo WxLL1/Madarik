@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { dailyStateResponseSchema } from "@/lib/api/daily-state";
+import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
 import {
   DAILY_STATE_FETCH_ERROR_CODES,
   DailyStateFetchError,
@@ -14,14 +15,17 @@ const stateResponse = dailyStateResponseSchema.parse({
   day: "2026-11-29",
   result: {
     outcome: "win",
-    mistakes: 1,
+    stagesPassed: 6,
+    totalMistakes: 1,
     elapsedMs: 65_000,
-    guesses: [
-      [1, 1, 1, 1],
-      [2, 2, 2, 2],
-      [3, 3, 3, 3],
-      [4, 4, 4, 4],
-    ],
+    stages: buildDailyStagePlan("2026-11-29").map((slot, index) => ({
+      stageIndex: slot.stageIndex,
+      game: slot.game,
+      difficulty: slot.difficulty,
+      passed: true,
+      mistakes: index === 0 ? 1 : 0,
+      timeMs: 10_000,
+    })),
   },
   draft: null,
 });

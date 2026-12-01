@@ -11,11 +11,11 @@ import {
 } from "./fetch-leaderboard";
 
 const leaderboardResponse = leaderboardResponseSchema.parse({
-  game: "matrix",
+  game: "speed_blitz",
   category: null,
   rows: [
-    { displayName: "لاعب", value: 12, achievedAt: "2026-11-24T10:00:00Z" },
-    { displayName: "منافس", value: 9, achievedAt: "2026-11-23T10:00:00Z" },
+    { displayName: "لاعب", value: 120, achievedAt: "2026-11-24T10:00:00Z" },
+    { displayName: "منافس", value: 90, achievedAt: "2026-11-23T10:00:00Z" },
   ],
 });
 
@@ -47,23 +47,28 @@ describe("fetchLeaderboard", () => {
       );
 
     await expect(
-      fetchLeaderboard("matrix", null, { fetchImplementation }),
+      fetchLeaderboard("speed_blitz", null, { fetchImplementation }),
     ).resolves.toStrictEqual(leaderboardResponse);
-    expect(fetchImplementation).toHaveBeenCalledWith("/api/leaderboards?game=matrix");
+    expect(fetchImplementation).toHaveBeenCalledWith(
+      "/api/leaderboards?game=speed_blitz",
+    );
   });
 
-  it("appends the fixed-condition category to the request", async () => {
-    const fetchImplementation = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ ...leaderboardResponse, category: "9" }), {
-        status: 200,
-      }),
-    );
+  it("queries the cumulative xp leaderboard cleanly", async () => {
+    const xpResponse = leaderboardResponseSchema.parse({
+      game: "xp",
+      category: null,
+      rows: [{ displayName: "بطل", value: 1450, achievedAt: "2026-12-01T10:00:00Z" }],
+    });
+    const fetchImplementation = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(xpResponse), { status: 200 }));
 
-    await fetchLeaderboard("sudoku", "9", { fetchImplementation });
+    await expect(
+      fetchLeaderboard("xp", null, { fetchImplementation }),
+    ).resolves.toStrictEqual(xpResponse);
 
-    expect(fetchImplementation).toHaveBeenCalledWith(
-      "/api/leaderboards?game=sudoku&category=9",
-    );
+    expect(fetchImplementation).toHaveBeenCalledWith("/api/leaderboards?game=xp");
   });
 
   it("maps a network failure to a retryable NETWORK_ERROR", async () => {
@@ -71,7 +76,7 @@ describe("fetchLeaderboard", () => {
       .fn<typeof fetch>()
       .mockRejectedValue(new TypeError("Failed to fetch"));
 
-    const error = await captureLeaderboardFetchError("matrix", null, {
+    const error = await captureLeaderboardFetchError("xp", null, {
       fetchImplementation,
     });
 
@@ -105,7 +110,7 @@ describe("fetchLeaderboard", () => {
         new Response(JSON.stringify({ error: "gone" }), { status: 500 }),
       );
 
-    const error = await captureLeaderboardFetchError("matrix", null, {
+    const error = await captureLeaderboardFetchError("speed_blitz", null, {
       fetchImplementation,
     });
 
@@ -119,7 +124,7 @@ describe("fetchLeaderboard", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(JSON.stringify(invalidPayload), { status: 200 }));
 
-    const error = await captureLeaderboardFetchError("matrix", null, {
+    const error = await captureLeaderboardFetchError("speed_blitz", null, {
       fetchImplementation,
     });
 

@@ -41,7 +41,6 @@ export function ReverseRecallScreen() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const finish = useReverseRecallFinish();
 
   const progress = signedIn ? getReverseRecallProgress(me.data) : undefined;
@@ -155,7 +154,6 @@ export function ReverseRecallScreen() {
         bestLength={bestLength}
         plays={plays}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         statsPending={statsPending}
         statsErrorCode={statsErrorCode}
         isRetryingStats={me.isFetching}
@@ -188,7 +186,6 @@ export function ReverseRecallScreen() {
         personalBestLength={displayedBestLength}
         isNewBest={isNewBest}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         finishPending={finish.isPending}
         finishFailure={finishFailure}
         resultSummary={finish.data ?? null}

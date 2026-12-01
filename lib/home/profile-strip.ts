@@ -1,5 +1,6 @@
 import type { MeResponse } from "@/lib/api/me";
 import {
+  DAILY_PUZZLE_HOME_CARD,
   HOME_GAME_CARDS,
   type HomeGameCardDefinition,
   type HomeGameCardTagPart,
@@ -16,8 +17,13 @@ const WESTERN_INTEGER_FORMAT = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
 
+const ALL_PROFILE_GAME_CARDS: readonly HomeGameCardDefinition[] = [
+  DAILY_PUZZLE_HOME_CARD,
+  ...HOME_GAME_CARDS,
+];
+
 const GAME_CARD_BY_KEY = new Map<GameKey, HomeGameCardDefinition>(
-  HOME_GAME_CARDS.map((card) => [card.key, card]),
+  ALL_PROFILE_GAME_CARDS.map((card) => [card.key, card]),
 );
 
 const GAME_KEY_SET = new Set<string>(GAME_KEYS);
@@ -184,8 +190,10 @@ function buildChallengeParts(
         { text: String(threshold ?? 30), bidi: true },
         { text: "نقطة على الأقل في جولة واحدة" },
       ];
-    case "daily_connections":
-      return [{ text: "أنهِ اللغز اليومي (فوزًا أو خسارة)" }];
+    case "daily_puzzle":
+      return [{ text: "أنهِ لغز اليوم (فوزًا أو خسارة)" }];
+    case "word_connections":
+      return [{ text: "أنهِ لغزًا في الربط اللغوي" }];
   }
 }
 
@@ -198,8 +206,8 @@ export function formatDailyChallengeDisplay(
 ): ProfileStripDailyChallengeDisplay {
   const game: GameKey = GAME_KEY_SET.has(challenge.game)
     ? (challenge.game as GameKey)
-    : "daily_connections";
-  const card = GAME_CARD_BY_KEY.get(game) ?? HOME_GAME_CARDS[0];
+    : "daily_puzzle";
+  const card = GAME_CARD_BY_KEY.get(game) ?? DAILY_PUZZLE_HOME_CARD;
 
   return {
     game,

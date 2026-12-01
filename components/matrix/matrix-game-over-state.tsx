@@ -8,7 +8,6 @@ import {
 import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -32,8 +31,6 @@ interface MatrixGameOverStateProps {
   /** Whether this game set a best that did not exist before it. */
   readonly isNewBest: boolean;
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
-  readonly finishPending?: boolean;
   readonly finishSummary?: GameResultSummary | null;
   readonly achievementCatalog?: MeResponse["achievements"];
   /** The failed finish post, when the result could not be recorded. */
@@ -52,8 +49,6 @@ export function MatrixGameOverState({
   bestLevel,
   isNewBest,
   signedIn,
-  currentDisplayName,
-  finishPending = false,
   finishSummary = null,
   achievementCatalog,
   finishFailure,
@@ -157,13 +152,6 @@ export function MatrixGameOverState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
-
-      <LeaderboardPanel
-        game="matrix"
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-        deferred={finishPending}
-      />
     </MatrixSurface>
   );
 }

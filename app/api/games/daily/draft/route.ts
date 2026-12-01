@@ -1,4 +1,3 @@
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { dailyDraftResponseSchema } from "@/lib/api/daily-state";
 import { dailyDraftSchema } from "@/lib/api/game-payloads";
 import {
@@ -8,18 +7,17 @@ import {
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { isValidDailyBundleDraft } from "@/lib/game/daily-bundle";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-// Process-local fixed-window limiter (the blitz routes' pattern): at most a
-// handful of drafts per real game, so 20/min is generous headroom.
 const draftRateLimiter = new FixedWindowRateLimiter(20, 60_000);
 
 /**
- * POST /api/games/daily/draft (PRD §5.1): upserts the signed-in user's
+ * POST /api/games/daily/draft: upserts the signed-in user's stage-by-stage
  * in-progress attempt so a reload restores it from the database, without
- * localStorage. One attempt per day is enforced server-side: once today's
- * result exists, the day's draft is closed for writing.
+ * localStorage.
  */
 export async function POST(request: Request): Promise<Response> {
   return withGameRoute(() => handlePOST(request));
@@ -42,13 +40,17 @@ async function handlePOST(request: Request): Promise<Response> {
   }
 
   const today = getRiyadhToday(new Date());
+  if (!isValidDailyBundleDraft(body.data, today)) {
+    return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
   const client = createSupabaseServiceRoleClient();
 
   const { data: existing, error: existsError } = await client
     .from("game_results")
     .select("id")
     .eq("user_id", session.userId)
-    .eq("game", "daily_connections")
+    .eq("game", "daily_puzzle")
     .eq("platform_day", today)
     .maybeSingle();
 

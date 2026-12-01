@@ -1,16 +1,10 @@
 import { connection } from "next/server";
-import { z } from "zod";
 
 import { createDailyErrorResponse, createDailySuccessResponse } from "@/lib/api/daily";
+import { buildDailyBundle } from "@/lib/api/daily-server";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
-import { dailyPayloadSchema } from "@/lib/game/schemas";
 import { createSupabaseReadClient } from "@/lib/supabase.server";
-
-const dailyPuzzleRowSchema = z.strictObject({
-  payload: z.unknown(),
-  publish_date: z.iso.date(),
-});
 
 async function resolveDailyResponse(allowRolloverRetry: boolean): Promise<Response> {
   const requestTime = new Date();
@@ -27,34 +21,14 @@ async function resolveDailyResponse(allowRolloverRetry: boolean): Promise<Respon
     throw error;
   }
 
-  const { data, error } = await createSupabaseReadClient()
-    .from("puzzles")
-    .select("payload, publish_date")
-    .eq("type", "word_connections")
-    .eq("status", "approved")
-    .eq("publish_date", puzzleDate)
-    .maybeSingle();
-
-  if (error) {
-    return createDailyErrorResponse("DAILY_PUZZLE_UNAVAILABLE");
-  }
-
-  if (data === null) {
-    return createDailyErrorResponse("DAILY_PUZZLE_NOT_FOUND");
-  }
-
-  const row = dailyPuzzleRowSchema.safeParse(data);
-  if (!row.success || row.data.publish_date !== puzzleDate) {
-    return createDailyErrorResponse("DAILY_PUZZLE_UNAVAILABLE");
-  }
-
-  const dailyPayload = dailyPayloadSchema.safeParse({
+  const built = await buildDailyBundle({
+    client: createSupabaseReadClient(),
+    puzzleDate,
     number,
-    payload: row.data.payload,
   });
 
-  if (!dailyPayload.success) {
-    return createDailyErrorResponse("DAILY_PUZZLE_UNAVAILABLE");
+  if (!built.ok) {
+    return createDailyErrorResponse(built.code);
   }
 
   const responseTime = new Date();
@@ -65,7 +39,7 @@ async function resolveDailyResponse(allowRolloverRetry: boolean): Promise<Respon
       : createDailyErrorResponse("DAILY_PUZZLE_UNAVAILABLE");
   }
 
-  return createDailySuccessResponse(dailyPayload.data, responseTime);
+  return createDailySuccessResponse(built.bundle, responseTime);
 }
 
 export async function GET(): Promise<Response> {

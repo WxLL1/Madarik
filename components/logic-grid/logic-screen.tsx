@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { GameLeaderboardDialog } from "@/components/leaderboards/game-leaderboard-dialog";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,15 +85,9 @@ function formatRemainingMatchesPhrase(count: number): string {
 function LogicHeader({
   title,
   size,
-  initialCategory,
-  signedIn,
-  currentDisplayName,
 }: {
   readonly title?: string;
   readonly size?: LogicGridSize;
-  readonly initialCategory?: string | null;
-  readonly signedIn: boolean;
-  readonly currentDisplayName: string | null;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -109,12 +102,6 @@ function LogicHeader({
             </Badge>
           )}
         </div>
-        <GameLeaderboardDialog
-          game="logic_grid"
-          initialCategory={size !== undefined ? String(size) : initialCategory}
-          currentDisplayName={currentDisplayName}
-          signedIn={signedIn}
-        />
       </div>
       {title !== undefined ? (
         <p className="text-sm font-medium leading-relaxed text-foreground">
@@ -438,7 +425,6 @@ export function LogicScreen() {
   const { user } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const [sizeFilter, setSizeFilter] = useState<LogicGridSize | null>(null);
   const [selectedPuzzleId, setSelectedPuzzleId] = useState<number | null>(null);
   const [round, setRound] = useState(0);
@@ -487,7 +473,6 @@ export function LogicScreen() {
         size={completedResult.size}
         elapsedMs={completedResult.elapsedMs}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         summary={completedResult.summary}
         achievementCatalog={me.data?.achievements}
         onPlayNext={handlePickRandom}
@@ -498,11 +483,7 @@ export function LogicScreen() {
   if (query.isPending) {
     return (
       <LogicSurface aria-busy="true" aria-label="الألغاز المنطقية">
-        <LogicHeader
-          initialCategory={sizeFilter !== null ? String(sizeFilter) : null}
-          signedIn={signedIn}
-          currentDisplayName={currentDisplayName}
-        />
+        <LogicHeader />
         <LogicLoadingBody />
       </LogicSurface>
     );
@@ -517,11 +498,7 @@ export function LogicScreen() {
     if (fetchError.code === "PUZZLE_UNAVAILABLE") {
       return (
         <LogicSurface aria-label="الألغاز المنطقية">
-          <LogicHeader
-            initialCategory={sizeFilter !== null ? String(sizeFilter) : null}
-            signedIn={signedIn}
-            currentDisplayName={currentDisplayName}
-          />
+          <LogicHeader />
           <Empty className="flex-1 border">
             <EmptyHeader>
               <EmptyMedia variant="icon" className="size-12">
@@ -561,11 +538,7 @@ export function LogicScreen() {
 
     return (
       <LogicSurface aria-label="الألغاز المنطقية">
-        <LogicHeader
-          initialCategory={sizeFilter !== null ? String(sizeFilter) : null}
-          signedIn={signedIn}
-          currentDisplayName={currentDisplayName}
-        />
+        <LogicHeader />
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>{getLogicFetchMessage(fetchError.code)}</AlertTitle>
@@ -602,8 +575,6 @@ export function LogicScreen() {
       <LogicHeader
         title={data.puzzle.payload.title}
         size={data.puzzle.size}
-        signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
       />
       <LogicPlayableBoard
         key={`${data.puzzle.id}-${round}`}

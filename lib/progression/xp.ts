@@ -9,6 +9,7 @@ import type { SudokuSize } from "./adaptive";
 export const DAILY_XP_CAP = 1_000;
 
 export const DAILY_LOSS_XP = 20;
+export const WORD_CONNECTIONS_LOSS_XP = 20;
 export const DAILY_CHALLENGE_XP = 50;
 
 /** PRD §5.7: fixed solve XP per sudoku grid size. */
@@ -36,10 +37,24 @@ function assertNonNegativeInteger(value: number, label: string): number {
   return value;
 }
 
-/** Daily puzzle win: 100 − 10 × mistakes, floored at 40. */
-export function dailyWinXp(mistakes: number): number {
+/** Word Connections win: 100 − 10 × mistakes, floored at 40. */
+export function wordConnectionsWinXp(mistakes: number): number {
   assertNonNegativeInteger(mistakes, "Mistakes");
   return Math.max(40, 100 - 10 * mistakes);
+}
+
+/** Alias preserved for shared puzzle win scoring. */
+export function dailyWinXp(mistakes: number): number {
+  return wordConnectionsWinXp(mistakes);
+}
+
+/** 6-stage daily puzzle XP: 20 + 25 × stagesPassed + 30 completion bonus (20–200). */
+export function dailyPuzzleXp(stagesPassed: number): number {
+  assertNonNegativeInteger(stagesPassed, "Stages passed");
+  if (stagesPassed > 6) {
+    throw new RangeError("Stages passed must be between 0 and 6.");
+  }
+  return 20 + 25 * stagesPassed + (stagesPassed === 6 ? 30 : 0);
 }
 
 /** Visual Matrix run: 10 × the best level reached in the run. */

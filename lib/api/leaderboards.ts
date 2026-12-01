@@ -6,14 +6,7 @@ import { z } from "zod";
  * Public: guests see the board with a sign-in prompt; they never appear on it.
  */
 
-export const leaderboardGameSchema = z.enum([
-  "matrix",
-  "reverse_recall",
-  "speed_blitz",
-  "n_back",
-  "sudoku",
-  "logic_grid",
-]);
+export const leaderboardGameSchema = z.enum(["speed_blitz", "xp"]);
 export type LeaderboardGame = z.infer<typeof leaderboardGameSchema>;
 
 export const leaderboardRowSchema = z.strictObject({
@@ -34,12 +27,8 @@ export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
 export const leaderboardCategories: Readonly<
   Record<LeaderboardGame, readonly string[] | null>
 > = {
-  matrix: null,
-  reverse_recall: null,
   speed_blitz: null,
-  n_back: ["2", "3"],
-  sudoku: ["4", "6", "9"],
-  logic_grid: ["3", "4"],
+  xp: null,
 };
 
 export const leaderboardQuerySchema = z.strictObject({

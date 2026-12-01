@@ -1,47 +1,48 @@
-import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameCardsGrid } from "@/components/home/game-cards-grid";
 import { HomeLeaderboardSection } from "@/components/home/home-leaderboard-section";
-import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
-import { ImportOffer } from "@/components/progress-import/import-offer";
+import { SpeedBlitzSpotlightCard } from "@/components/home/speed-blitz-spotlight-card";
 import { MadarikMark } from "@/components/madarik-mark";
+import { ImportOffer } from "@/components/progress-import/import-offer";
 import { TodayPuzzleCard } from "@/components/today-puzzle-card";
+
+/** Pinned home hero (PRD §2, §5.18) — verified by the copy audit test. */
+export const PINNED_HOME_HERO = "تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى";
 
 export default function Home() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-12 sm:py-16">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:py-10">
       <div className="flex flex-col items-start gap-4">
         <MadarikMark className="size-12" />
         <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
         <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
-          تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى
+          {PINNED_HOME_HERO}
         </p>
       </div>
-      <div className="flex flex-col gap-4">
+
+      <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
         <ImportOffer />
-        <TodayPuzzleCard />
-        <ProfileStreakStrip />
-      </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+          <TodayPuzzleCard />
+          <SpeedBlitzSpotlightCard />
+        </div>
+      </section>
+
       <section
         aria-labelledby="brain-challenge-heading"
         className="flex flex-col gap-6"
       >
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2
-              id="brain-challenge-heading"
-              className="text-2xl font-semibold leading-snug"
-            >
-              تحديات الدماغ
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              اختر التحدّي المناسب لك وابدأ اللعب مباشرة.
-            </p>
-          </div>
-          <GameCardsGrid />
+        <div className="flex flex-col gap-1">
+          <h2 id="brain-challenge-heading" className="text-2xl font-bold leading-snug">
+            تحديات الدماغ
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            ست ألعاب قصيرة متاحة دائمًا في اللغة والذاكرة والمنطق.
+          </p>
         </div>
-        <HomeLeaderboardSection />
+        <GameCardsGrid />
       </section>
-      <DifficultyLegend />
+
+      <HomeLeaderboardSection />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GameLeaderboardDialog } from "@/components/leaderboards/game-leaderboard-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,16 +76,12 @@ function noteFirstInteraction(startedAtRef: { current: number | null }): void {
 
 function SudokuHeader({
   size,
-  signedIn,
-  currentDisplayName,
   showNewPuzzle = false,
   onNewPuzzle,
   newPuzzleDisabled = false,
   newPuzzlePending = false,
 }: {
   readonly size: SudokuSize;
-  readonly signedIn: boolean;
-  readonly currentDisplayName: string | null;
   readonly showNewPuzzle?: boolean;
   readonly onNewPuzzle?: () => void;
   readonly newPuzzleDisabled?: boolean;
@@ -96,38 +91,30 @@ function SudokuHeader({
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold leading-snug">سودوكو الصغير</h1>
+          <h1 className="text-2xl font-bold leading-snug">سودكو</h1>
           <Badge variant="secondary" className="tabular-nums">
             <bdi>
               {size}×{size}
             </bdi>
           </Badge>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {(showNewPuzzle || onNewPuzzle !== undefined) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={newPuzzleDisabled || onNewPuzzle === undefined}
-              onClick={onNewPuzzle}
-              className="h-11 shrink-0 px-3"
-            >
-              {newPuzzlePending ? (
-                <Spinner data-icon="inline-start" aria-hidden="true" />
-              ) : (
-                <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-              )}
-              لغز جديد
-            </Button>
-          )}
-          <GameLeaderboardDialog
-            game="sudoku"
-            initialCategory={String(size)}
-            currentDisplayName={currentDisplayName}
-            signedIn={signedIn}
-          />
-        </div>
+        {(showNewPuzzle || onNewPuzzle !== undefined) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={newPuzzleDisabled || onNewPuzzle === undefined}
+            onClick={onNewPuzzle}
+            className="h-11 shrink-0 px-3"
+          >
+            {newPuzzlePending ? (
+              <Spinner data-icon="inline-start" aria-hidden="true" />
+            ) : (
+              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+            )}
+            لغز جديد
+          </Button>
+        )}
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.
@@ -402,7 +389,6 @@ export function SudokuScreen() {
   const { user } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const [selectedSize, setSelectedSize] = useState<SudokuSize>(4);
   const [round, setRound] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -453,7 +439,6 @@ export function SudokuScreen() {
         size={completedResult.size}
         elapsedMs={completedResult.elapsedMs}
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         summary={completedResult.summary}
         newlyUnlockedSize={completedResult.newlyUnlockedSize}
         achievementCatalog={me.data?.achievements}
@@ -464,11 +449,9 @@ export function SudokuScreen() {
 
   if (query.isPending) {
     return (
-      <SudokuSurface aria-busy="true" aria-label="سودوكو الصغير">
+      <SudokuSurface aria-busy="true" aria-label="سودكو">
         <SudokuHeader
           size={selectedSize}
-          signedIn={signedIn}
-          currentDisplayName={currentDisplayName}
           showNewPuzzle
           newPuzzleDisabled
           newPuzzlePending={round > 0}
@@ -486,12 +469,8 @@ export function SudokuScreen() {
 
     if (fetchError.code === "PUZZLE_UNAVAILABLE") {
       return (
-        <SudokuSurface aria-label="سودوكو الصغير">
-          <SudokuHeader
-            size={selectedSize}
-            signedIn={signedIn}
-            currentDisplayName={currentDisplayName}
-          />
+        <SudokuSurface aria-label="سودكو">
+          <SudokuHeader size={selectedSize} />
           <Empty className="flex-1 border">
             <EmptyHeader>
               <EmptyMedia variant="icon" className="size-12">
@@ -530,12 +509,8 @@ export function SudokuScreen() {
     }
 
     return (
-      <SudokuSurface aria-label="سودوكو الصغير">
-        <SudokuHeader
-          size={selectedSize}
-          signedIn={signedIn}
-          currentDisplayName={currentDisplayName}
-        />
+      <SudokuSurface aria-label="سودكو">
+        <SudokuHeader size={selectedSize} />
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>
@@ -575,11 +550,9 @@ export function SudokuScreen() {
   const unlocks = data?.unlocks ?? DEFAULT_GUEST_UNLOCKS;
 
   return (
-    <SudokuSurface aria-label="سودوكو الصغير">
+    <SudokuSurface aria-label="سودكو">
       <SudokuHeader
         size={data.puzzle.size}
-        signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         onNewPuzzle={() => handlePlayNext(data.puzzle.size)}
         newPuzzleDisabled={query.isFetching || isSubmitting}
       />

@@ -6,7 +6,7 @@ import { MadarikMark } from "@/components/madarik-mark";
 export function SiteHeader() {
   return (
     <header className="pt-safe border-b border-border/70">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center px-4">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-4">
         <Link
           href="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"

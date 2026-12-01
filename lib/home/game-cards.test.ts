@@ -1,246 +1,154 @@
 import { describe, expect, it } from "vitest";
 
 import { buildMeResponse, type MeResponse } from "@/lib/api/me";
-import { GAME_KEYS, type GameKey } from "@/lib/progression/daily-challenges";
-import { formatHomeGameCardProgress, HOME_GAME_CARDS } from "./game-cards";
+import {
+  BRAIN_CHALLENGE_CARDS,
+  DAILY_PUZZLE_HOME_CARD,
+  formatHomeGameCardProgress,
+  HOME_GAME_CARDS,
+  SPEED_BLITZ_HOME_CARD,
+} from "@/lib/home/game-cards";
 
-function buildMeWithProgress(progress: MeResponse["progress"]): MeResponse {
-  const base = buildMeResponse({
-    today: "2026-11-30",
-    profile: null,
-    stats: null,
-    progress: [],
-    achievementCatalog: [],
-    unlockedAchievements: [],
-    challengeCompleted: false,
-  });
+const sampleMe: MeResponse = buildMeResponse({
+  today: "2026-12-01",
+  profile: { display_name: "طارق", timezone: "Asia/Riyadh" },
+  stats: {
+    total_xp: 540,
+    xp_today: 120,
+    xp_day: "2026-12-01",
+    current_streak: 4,
+    best_streak: 6,
+    streak_last_day: "2026-12-01",
+  },
+  progress: [
+    {
+      game: "daily_puzzle",
+      plays: 3,
+      solves: 2,
+      best_level: 0,
+      best_score: 5,
+      best_length: 0,
+      unlocked: {},
+    },
+    {
+      game: "word_connections",
+      plays: 7,
+      solves: 6,
+      best_level: 0,
+      best_score: 0,
+      best_length: 0,
+      unlocked: {},
+    },
+    {
+      game: "matrix",
+      plays: 5,
+      solves: 0,
+      best_level: 6,
+      best_score: 0,
+      best_length: 0,
+      unlocked: {},
+    },
+    {
+      game: "sudoku",
+      plays: 4,
+      solves: 4,
+      best_level: 0,
+      best_score: 0,
+      best_length: 0,
+      unlocked: {},
+    },
+    {
+      game: "logic_grid",
+      plays: 2,
+      solves: 2,
+      best_level: 0,
+      best_score: 0,
+      best_length: 0,
+      unlocked: {},
+    },
+    {
+      game: "n_back",
+      plays: 4,
+      solves: 0,
+      best_level: 0,
+      best_score: 88,
+      best_length: 0,
+      unlocked: { level: 2 },
+    },
+    {
+      game: "reverse_recall",
+      plays: 3,
+      solves: 0,
+      best_level: 0,
+      best_score: 0,
+      best_length: 6,
+      unlocked: {},
+    },
+    {
+      game: "speed_blitz",
+      plays: 2,
+      solves: 0,
+      best_level: 0,
+      best_score: 64,
+      best_length: 0,
+      unlocked: {},
+    },
+  ],
+  achievementCatalog: [],
+  unlockedAchievements: [],
+  challengeCompleted: false,
+});
 
-  return {
-    ...base,
-    progress,
-  };
-}
-
-describe("HOME_GAME_CARDS", () => {
-  it("lists all seven canonical games in PRD §5.17 order with unique routes", () => {
-    expect(HOME_GAME_CARDS).toHaveLength(GAME_KEYS.length);
-
-    const keys = HOME_GAME_CARDS.map((card) => card.key);
-    expect(new Set(keys)).toEqual(new Set<GameKey>(GAME_KEYS));
-    expect(keys).toEqual([
-      "daily_connections",
+describe("Home game cards catalog", () => {
+  it("opens Brain Challenges with standalone الربط اللغوي at /word-connections", () => {
+    expect(BRAIN_CHALLENGE_CARDS).toHaveLength(6);
+    expect(BRAIN_CHALLENGE_CARDS.map((card) => card.key)).toEqual([
+      "word_connections",
       "matrix",
       "sudoku",
       "logic_grid",
       "n_back",
       "reverse_recall",
-      "speed_blitz",
     ]);
-
-    expect(HOME_GAME_CARDS.map((card) => card.title)).toEqual([
-      "لغز اليوم",
-      "ذاكرة المصفوفة",
-      "سودوكو الصغير",
-      "الألغاز المنطقية",
-      "N-Back",
-      "الاستدعاء العكسي",
-      "التحدّي السريع",
-    ]);
-
-    const hrefs = HOME_GAME_CARDS.map((card) => card.href);
-    expect(new Set(hrefs).size).toBe(HOME_GAME_CARDS.length);
-    for (const href of hrefs) {
-      expect(href.startsWith("/")).toBe(true);
-    }
+    expect(BRAIN_CHALLENGE_CARDS[0]?.title).toBe("الربط اللغوي");
+    expect(BRAIN_CHALLENGE_CARDS[0]?.href).toBe("/word-connections");
   });
 
-  it("marks only speed_blitz as the accent-forward featured card", () => {
-    const featuredCards = HOME_GAME_CARDS.filter((card) => card.featured);
-    expect(featuredCards).toHaveLength(1);
-    expect(featuredCards[0]?.key).toBe("speed_blitz");
-    expect(featuredCards[0]?.badgeNumber).toBe("90");
-    expect(featuredCards[0]?.badgeUnit).toBe("ثانية");
+  it("keeps Speed Blitz spotlight and Daily Puzzle card definitions separate", () => {
+    expect(SPEED_BLITZ_HOME_CARD.key).toBe("speed_blitz");
+    expect(SPEED_BLITZ_HOME_CARD.badgeNumber).toBe("90");
+    expect(DAILY_PUZZLE_HOME_CARD.key).toBe("daily_puzzle");
+    expect(DAILY_PUZZLE_HOME_CARD.href).toBe("/daily");
+    expect(HOME_GAME_CARDS).toHaveLength(7);
   });
 });
 
 describe("formatHomeGameCardProgress", () => {
-  it("returns null for guests, empty accounts, and zero-play rows", () => {
-    for (const key of GAME_KEYS) {
-      expect(formatHomeGameCardProgress(key, undefined)).toBeNull();
-    }
-
-    const zeroed = buildMeWithProgress([
-      {
-        game: "daily_connections",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 0,
-        unlocked: {},
-      },
-      {
-        game: "matrix",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 0,
-        unlocked: {},
-      },
-      {
-        game: "sudoku",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 1,
-        unlocked: {},
-      },
-      {
-        game: "logic_grid",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 1,
-        unlocked: {},
-      },
-      {
-        game: "n_back",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 0,
-        unlocked: {},
-      },
-      {
-        game: "reverse_recall",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 0,
-        unlocked: {},
-      },
-      {
-        game: "speed_blitz",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 0,
-        unlocked: {},
-      },
-    ]);
-
-    for (const key of GAME_KEYS) {
-      expect(formatHomeGameCardProgress(key, zeroed)).toBeNull();
-    }
-  });
-
-  it("formats signed-in server progress accurately for every game", () => {
-    const me = buildMeWithProgress([
-      {
-        game: "daily_connections",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 5,
-        unlocked: {},
-      },
-      {
-        game: "matrix",
-        bestLevel: 6,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 0,
-        plays: 3,
-        unlocked: {},
-      },
-      {
-        game: "sudoku",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 4,
-        plays: 4,
-        unlocked: { "6": true, "9": false },
-      },
-      {
-        game: "logic_grid",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 0,
-        solves: 2,
-        plays: 2,
-        unlocked: {},
-      },
-      {
-        game: "n_back",
-        bestLevel: 0,
-        bestScore: 105,
-        bestLength: 0,
-        solves: 0,
-        plays: 3,
-        unlocked: { level: 3 },
-      },
-      {
-        game: "reverse_recall",
-        bestLevel: 0,
-        bestScore: 0,
-        bestLength: 7,
-        solves: 0,
-        plays: 2,
-        unlocked: {},
-      },
-      {
-        game: "speed_blitz",
-        bestLevel: 0,
-        bestScore: 42,
-        bestLength: 0,
-        solves: 0,
-        plays: 4,
-        unlocked: {},
-      },
-    ]);
-
-    expect(formatHomeGameCardProgress("daily_connections", me)).toEqual({
-      prefix: "الجولات المسجّلة:",
-      numberText: "5",
+  it("formats signed-in server progress for daily_puzzle, word_connections, and other games", () => {
+    expect(formatHomeGameCardProgress("daily_puzzle", sampleMe)).toEqual({
+      prefix: "أفضل نتيجة يومية:",
+      numberText: "5/6",
+      suffix: "مراحل",
+    });
+    expect(formatHomeGameCardProgress("word_connections", sampleMe)).toEqual({
+      prefix: "الألغاز المحلولة:",
+      numberText: "6",
       suffix: null,
     });
-    expect(formatHomeGameCardProgress("matrix", me)).toEqual({
+    expect(formatHomeGameCardProgress("matrix", sampleMe)).toEqual({
       prefix: "أفضل مستوى:",
       numberText: "6",
       suffix: null,
     });
-    expect(formatHomeGameCardProgress("sudoku", me)).toEqual({
-      prefix: "الألغاز المحلولة:",
-      numberText: "4",
-      suffix: null,
-    });
-    expect(formatHomeGameCardProgress("logic_grid", me)).toEqual({
-      prefix: "الألغاز المحلولة:",
-      numberText: "2",
-      suffix: null,
-    });
-    expect(formatHomeGameCardProgress("n_back", me)).toEqual({
-      prefix: "أفضل دقّة:",
-      numberText: "100%",
-      suffix: null,
-    });
-    expect(formatHomeGameCardProgress("reverse_recall", me)).toEqual({
-      prefix: "أفضل طول:",
-      numberText: "7",
-      suffix: "أرقام",
-    });
-    expect(formatHomeGameCardProgress("speed_blitz", me)).toEqual({
+    expect(formatHomeGameCardProgress("speed_blitz", sampleMe)).toEqual({
       prefix: "أفضل نتيجة شخصية:",
-      numberText: "42",
+      numberText: "64",
       suffix: "نقطة",
     });
+  });
+
+  it("returns null for guests", () => {
+    expect(formatHomeGameCardProgress("word_connections", undefined)).toBeNull();
+    expect(formatHomeGameCardProgress("daily_puzzle", undefined)).toBeNull();
   });
 });

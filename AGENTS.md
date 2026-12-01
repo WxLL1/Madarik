@@ -83,8 +83,7 @@ Implement the following:
    (2-Back → 3-Back), Reverse Sequence Recall, Weekend Speed Blitz (90 s,
    combo, weekly DB leaderboard with automatic weekly reset and preserved
    personal bests).
-5. Home page: all games as individual cards + a leaderboard section in the
-   Brain Challenge area.
+5. Home page: hero + Daily Puzzle (`لغز اليوم` at `/daily`) at the top → account/profile/streak strip in the middle → Weekend Speed Blitz spotlight & Leaderboards (`speed_blitz` weekly + cumulative `xp`) → Brain Challenges (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي`).
 6. Pinned copy replacements (PRD §2, §5.18) and removal of every retired
    string.
 
@@ -100,19 +99,13 @@ Game logic must be implemented as pure, independently testable functions
 inside `lib/` (game engines in `lib/game/`, progression rules in
 `lib/progression/`).
 
-### Daily Word Connections
-- Exactly 16 unique words divided into 4 groups of 4.
-- Difficulty levels range from 1 to 4.
-- Maximum 4 mistakes.
-- Selecting more than 4 tiles is prohibited.
-- Detect the one-away condition when exactly 3 selected tiles belong to the
-  same group.
-- Correct submissions reveal and remove the corresponding group.
-- Failed games reveal all solutions.
-- One attempt per day, enforced server-side for signed-in users.
-- All users receive the same daily puzzle.
-- Daily rollover follows `Asia/Riyadh` timezone.
-- Puzzle numbering starts from the configured launch date.
+### Daily Puzzle (`لغز اليوم` — `/daily`) & Word Connections (`الربط اللغوي` — `/word-connections`)
+- **`لغز اليوم` (`daily_puzzle`, `/daily`):** shared daily 6-stage gauntlet combining all 6 games (`word_connections`, `matrix`, `sudoku`, `logic_grid`, `n_back`, `reverse_recall`) in one run with balanced alternating difficulties (2 easy, 2 medium, 2 hard).
+  - Stage-by-stage progress saved server-side (`daily_drafts`) for signed-in users and in memory for guests; 1 finished result/day (`game = 'daily_puzzle'`).
+  - `sudoku` and `logic_grid` stage answers are verified server-side (`POST /api/games/daily/verify` and `finish`) without ever exposing solutions to the client.
+  - All users receive the same deterministic daily bundle per Riyadh day (`Asia/Riyadh`); puzzle numbering starts from the configured launch date.
+- **`الربط اللغوي` (`word_connections`, `/word-connections`):** standalone, always-available game drawing approved puzzles (`usage = 'bank'` or past `publish_date < today`), never exposing today's or future daily puzzles.
+  - Exactly 16 unique words divided into 4 groups of 4; difficulty 1–4; maximum 4 mistakes; selecting >4 tiles prohibited; one-away detected; completed games reveal all groups.
 
 Never calculate the daily puzzle date using the visitor's local timezone.
 
@@ -194,7 +187,7 @@ Patterns must be generated client-side.
   double-count.
 - Daily challenges rotate deterministically by Riyadh weekday and are
   credited server-side once per user per day.
-- Leaderboards use fixed-condition categories; all data comes from the
+- Leaderboards are restricted strictly to **Weekend Speed Blitz** (weekly top 20) and **XP** (cumulative `total_xp` top 20); all data comes from the
   database — never from hardcoded, mock, or static entries.
 
 ### Important
@@ -304,14 +297,14 @@ Treat all client-provided data as untrusted.
 
 ## 8. Puzzle & Content Validation
 
-Daily puzzles (`daily_connections`) keep the existing pipeline unchanged
-(offline generation via OpenRouter, Zod + normalization validation, founder
-review with the 5-point checklist, `approved` only, `publish_date` schedule).
+- Daily/Word Connections puzzles (`puzzles` with `usage = 'daily' | 'bank'`) keep the existing pipeline unchanged
+  (offline generation via OpenRouter, Zod + normalization validation, founder
+  review with the 5-point checklist, `approved` only, `publish_date` schedule for `usage = 'daily'`).
 The remaining content pipelines follow strict bank/solver rules:
 
 **Requirements (all content):**
 - Validate structure using Zod.
-- For `daily_connections`, `logic_grid`, and `speed_blitz`: only `approved`
+- For `puzzles` (`word_connections` / daily connections), `logic_grid`, and `speed_blitz`: only `approved`
   items can be published; never generate production content dynamically during
   gameplay, and never publish unreviewed content.
 - **Sole runtime-generation exception (Mini Sudoku):** `sudoku` generates

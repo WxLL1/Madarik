@@ -1,22 +1,28 @@
 import {
+  verifyDailyLogicSolution,
+  verifyDailySudokuSolution,
+} from "@/lib/api/daily-server";
+import { dailyFinishSchema } from "@/lib/api/game-payloads";
+import {
+  createGameErrorResponse,
   createGameSuccessResponse,
   gameSession,
   parseGameBody,
   recordGameResult,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { dailyFinishSchema } from "@/lib/api/game-payloads";
+import {
+  isValidDailyBundleFinish,
+  stripDailyStageProofs,
+} from "@/lib/game/daily-bundle";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 /**
- * POST /api/games/daily/finish (PRD §5.1): the atomic record_game_result rpc
- * stores the finished day (status, guesses, mistakes, time), awards XP within
- * the daily cap, and makes the day final — the partial unique index plus the
- * rpc's DAILY_RESULT_EXISTS guard enforce one attempt per day server-side.
- * The stored result carries the guess rows, so already-played, share, and
- * restore all read from the database. The day's draft is inert afterwards;
- * its cleanup is best-effort.
+ * POST /api/games/daily/finish: validates the completed 6-stage bundle against
+ * today's deterministic plan and server-verified Sudoku / Logic Grid solutions,
+ * stores `daily_puzzle` once per Riyadh day via record_game_result, and cleans up
+ * the draft row.
  */
 export async function POST(request: Request): Promise<Response> {
   return withGameRoute(() => handlePOST(request));
@@ -33,22 +39,86 @@ async function handlePOST(request: Request): Promise<Response> {
     return body.response;
   }
 
+  const today = getRiyadhToday(new Date());
+  const strippedStages = stripDailyStageProofs(body.data.stages);
+
+  if (
+    !isValidDailyBundleFinish(
+      {
+        outcome: body.data.outcome,
+        stagesPassed: body.data.stages_passed,
+        totalMistakes: body.data.total_mistakes,
+        stages: strippedStages,
+      },
+      today,
+    )
+  ) {
+    return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
+  const client = createSupabaseServiceRoleClient();
+
+  for (const stage of body.data.stages) {
+    if (!stage.passed) {
+      continue;
+    }
+    if (stage.game === "sudoku") {
+      if (
+        stage.sudokuSolution === undefined ||
+        !verifyDailySudokuSolution(
+          today,
+          stage.stageIndex,
+          stage.difficulty,
+          stage.sudokuSolution,
+        )
+      ) {
+        return createGameErrorResponse("SOLUTION_MISMATCH");
+      }
+    } else if (stage.game === "logic_grid") {
+      if (stage.logicSolution === undefined) {
+        return createGameErrorResponse("SOLUTION_MISMATCH");
+      }
+      const logicCheck = await verifyDailyLogicSolution(
+        client,
+        today,
+        stage.stageIndex,
+        stage.difficulty,
+        stage.logicSolution,
+      );
+      if (!logicCheck.ok) {
+        return createGameErrorResponse("PUZZLE_UNAVAILABLE");
+      }
+      if (!logicCheck.valid) {
+        return createGameErrorResponse("SOLUTION_MISMATCH");
+      }
+    }
+  }
+
   const result = await recordGameResult({
     userId: session.userId,
-    game: "daily_connections",
+    game: "daily_puzzle",
     mode: null,
-    payload: body.data,
-    score: 0,
+    payload: {
+      outcome: body.data.outcome,
+      stages_passed: body.data.stages_passed,
+      total_mistakes: body.data.total_mistakes,
+      ...(body.data.elapsed_ms !== undefined
+        ? { elapsed_ms: body.data.elapsed_ms }
+        : {}),
+      stages: strippedStages,
+    },
+    score: body.data.stages_passed,
   });
+
   if (!result.ok) {
     return result.response;
   }
 
-  await createSupabaseServiceRoleClient()
+  await client
     .from("daily_drafts")
     .delete()
     .eq("user_id", session.userId)
-    .eq("platform_day", getRiyadhToday(new Date()));
+    .eq("platform_day", today);
 
   return createGameSuccessResponse(result.data);
 }

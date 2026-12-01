@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { getGameProgress, type MeResponse } from "@/lib/api/me";
-import { HOME_GAME_CARDS } from "@/lib/home/game-cards";
+import { DAILY_PUZZLE_HOME_CARD, HOME_GAME_CARDS } from "@/lib/home/game-cards";
 import {
   formatDailyChallengeDisplay,
   formatRankProgressDisplay,
@@ -183,15 +183,26 @@ function buildGameBestForRow(
   const playsText = formatWesternInteger(row.plays);
 
   switch (game) {
-    case "daily_connections":
+    case "daily_puzzle":
       return {
         hasData: true,
         primaryMetric: {
-          prefix: "الجولات المسجّلة:",
-          numberText: playsText,
+          prefix: "أفضل نتيجة يومية:",
+          numberText: `${Math.min(6, row.bestScore)}/6`,
+          suffix: "مراحل",
+        },
+        playsText,
+        detailBadges: [],
+      };
+    case "word_connections":
+      return {
+        hasData: true,
+        primaryMetric: {
+          prefix: "الألغاز المحلولة:",
+          numberText: formatWesternInteger(row.solves),
           suffix: null,
         },
-        playsText: null,
+        playsText,
         detailBadges: [],
       };
     case "matrix":
@@ -310,7 +321,7 @@ export function formatProfileGameBests(
 ): readonly ProfileGameBest[] {
   const meSlice: Pick<MeResponse, "progress"> = { progress: [...progress] };
 
-  return HOME_GAME_CARDS.map((card) => {
+  return [DAILY_PUZZLE_HOME_CARD, ...HOME_GAME_CARDS].map((card) => {
     const row = getGameProgress(meSlice as MeResponse, card.key);
     const formatted = buildGameBestForRow(card.key, row);
 

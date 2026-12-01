@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { Difficulty } from "@/lib/game/schemas";
+import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
 import {
   createInitialDailyAttemptState,
   emptyDailyRecord,
@@ -8,114 +8,63 @@ import {
   useDailyAttemptStore,
 } from "./daily-attempt-store";
 
-const DATE = "2026-11-23";
-const OTHER_DATE = "2026-11-24";
+const DATE = "2026-12-01";
+const OTHER_DATE = "2026-12-02";
+const PLAN = buildDailyStagePlan(DATE);
 
-function record(overrides: Partial<ReturnType<typeof emptyDailyRecord>> = {}) {
-  return { ...emptyDailyRecord(), ...overrides };
-}
-
-describe("daily attempt store (in-memory session attempt)", () => {
+describe("daily attempt store (in-memory 6-stage attempt)", () => {
   beforeEach(() => {
-    // One module-level store backs the whole session; every test starts from
-    // the empty state the app boots with.
     useDailyAttemptStore.setState(createInitialDailyAttemptState());
   });
-  it("seeds the attempt once and ignores same-day reseeding", () => {
+
+  it("seeds once per day and ignores same-day reseeding", () => {
     const store = useDailyAttemptStore;
 
-    store.getState().actions.seedDailyAttempt(DATE, record());
-    store
-      .getState()
-      .actions.seedDailyAttempt(DATE, record({ mistakes: 3, guesses: [[2, 2, 2, 2]] }));
-
-    expect(selectDailyAttempt(store.getState(), DATE)).toEqual(record());
-  });
-
-  it("resets to the initial empty state", () => {
-    expect(createInitialDailyAttemptState()).toEqual({
-      puzzleDate: null,
-      record: null,
+    store.getState().actions.seedDailyAttempt(DATE, emptyDailyRecord());
+    store.getState().actions.seedDailyAttempt(DATE, {
+      ...emptyDailyRecord(),
+      currentStageIndex: 3,
+      totalMistakes: 5,
     });
-    expect(selectDailyAttempt(createInitialDailyAttemptState(), DATE)).toBeNull();
+
+    expect(selectDailyAttempt(store.getState(), DATE)).toEqual(emptyDailyRecord());
   });
 
-  it("appends exactly one new engine result per call", () => {
+  it("records completed stages sequentially and finishes after stage 6", () => {
     const store = useDailyAttemptStore;
-    store.getState().actions.seedDailyAttempt(DATE, record());
+    store.getState().actions.seedDailyAttempt(DATE, emptyDailyRecord());
 
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ mistakes: 1, guesses: [[1, 1, 1, 2]] }));
-    // A stale submission (no new row) is ignored.
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ mistakes: 1, guesses: [[1, 1, 1, 2]] }));
+    for (let index = 0; index < 5; index += 1) {
+      const slot = PLAN[index]!;
+      store.getState().actions.recordStageOutcome(DATE, {
+        stageIndex: slot.stageIndex,
+        game: slot.game,
+        difficulty: slot.difficulty,
+        passed: index !== 2,
+        mistakes: index === 2 ? 2 : 0,
+        timeMs: 10_000,
+      });
 
-    expect(selectDailyAttempt(store.getState(), DATE)).toEqual(
-      record({ mistakes: 1, guesses: [[1, 1, 1, 2]] }),
-    );
-  });
+      const current = selectDailyAttempt(store.getState(), DATE)!;
+      expect(current.status).toBe("in_progress");
+      expect(current.currentStageIndex).toBe(index + 1);
+    }
 
-  it("ignores submissions for another day or an unseeded store", () => {
-    const store = useDailyAttemptStore;
-
-    store
-      .getState()
-      .actions.recordDailyGuess(OTHER_DATE, record({ guesses: [[1, 1, 1, 1]] }));
-    expect(store.getState().record).toBeNull();
-
-    store.getState().actions.seedDailyAttempt(DATE, record());
-    store
-      .getState()
-      .actions.recordDailyGuess(OTHER_DATE, record({ guesses: [[1, 1, 1, 1]] }));
-    expect(selectDailyAttempt(store.getState(), DATE)).toEqual(record());
-    expect(selectDailyAttempt(store.getState(), OTHER_DATE)).toBeNull();
-  });
-
-  it("locks the attempt once it reaches a terminal status", () => {
-    const store = useDailyAttemptStore;
-    store.getState().actions.seedDailyAttempt(DATE, record());
-
-    const guesses: Difficulty[][] = [
-      [1, 1, 1, 1],
-      [2, 2, 2, 2],
-      [3, 3, 3, 3],
-      [4, 4, 4, 4],
-    ];
-    // One row per submit, exactly like the board's engine flow.
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ guesses: guesses.slice(0, 1) }));
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ guesses: guesses.slice(0, 2) }));
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ guesses: guesses.slice(0, 3) }));
-
-    const won = record({
-      status: "won",
-      timeMs: 65_000,
-      guesses,
+    const lastSlot = PLAN[5]!;
+    store.getState().actions.recordStageOutcome(DATE, {
+      stageIndex: lastSlot.stageIndex,
+      game: lastSlot.game,
+      difficulty: lastSlot.difficulty,
+      passed: true,
+      mistakes: 1,
+      timeMs: 15_000,
     });
-    store.getState().actions.recordDailyGuess(DATE, won);
 
-    // A terminal record is immutable: no further guess can extend it.
-    store
-      .getState()
-      .actions.recordDailyGuess(DATE, record({ status: "lost", mistakes: 4 }));
-
-    expect(selectDailyAttempt(store.getState(), DATE)).toEqual(won);
-  });
-
-  it("clears the session attempt for sign-in/out hygiene", () => {
-    const store = useDailyAttemptStore;
-    store.getState().actions.seedDailyAttempt(DATE, record({ mistakes: 1 }));
-
-    store.getState().actions.clearDailyAttempt();
-
-    expect(store.getState().puzzleDate).toBeNull();
-    expect(store.getState().record).toBeNull();
+    const finished = selectDailyAttempt(store.getState(), DATE)!;
+    expect(finished.status).toBe("lost");
+    expect(finished.completedStages).toHaveLength(6);
+    expect(finished.totalMistakes).toBe(3);
+    expect(finished.timeMs).toBe(65_000);
+    expect(selectDailyAttempt(store.getState(), OTHER_DATE)).toBeUndefined();
   });
 });

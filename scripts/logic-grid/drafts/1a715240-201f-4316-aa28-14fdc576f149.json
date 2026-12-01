@@ -1,0 +1,65 @@
+{
+  "id": "1a715240-201f-4316-aa28-14fdc576f149",
+  "size": 3,
+  "payload": {
+    "title": "متحف العملات",
+    "categories": [
+      {
+        "label": "الباحثون",
+        "items": ["جلال", "معتز", "رؤوف"]
+      },
+      {
+        "label": "العملة",
+        "items": ["الدينار", "الدرهم", "القرش"]
+      },
+      {
+        "label": "الحقبة",
+        "items": ["الأموية", "العباسية", "الأندلسية"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يدرس رؤوف عملة الدينار.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "لا يعود الدينار إلى الحقبة الأندلسية.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "ينتمي القرش إلى الحقبة العباسية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "وثّق معتز عملات الحقبة الأندلسية.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 1, 2],
+    [0, 2, 1]
+  ]
+}

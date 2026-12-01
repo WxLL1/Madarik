@@ -1,0 +1,65 @@
+{
+  "id": "8f6e6d22-543d-4b24-bf3f-32fb1d221ddf",
+  "size": 3,
+  "payload": {
+    "title": "نادي المناظرات",
+    "categories": [
+      {
+        "label": "المتحدثات",
+        "items": ["ليان", "أمل", "شهد"]
+      },
+      {
+        "label": "المحور",
+        "items": ["البيئة", "التعليم", "الاقتصاد"]
+      },
+      {
+        "label": "الترتيب",
+        "items": ["الجلسة الأولى", "الجلسة الثانية", "الجلسة الثالثة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم تشارك ليان في الجلسة الأولى.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "نوقش محور التعليم في الجلسة الثالثة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "أُدرج محور الاقتصاد ضمن الجلسة الثانية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "تحدّثت أمل في الجلسة الثالثة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 1, 0],
+    [2, 0, 1]
+  ]
+}

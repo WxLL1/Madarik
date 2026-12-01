@@ -1,0 +1,65 @@
+{
+  "id": "ff82d60d-404d-4d8e-8465-da2476ad6fb7",
+  "size": 3,
+  "payload": {
+    "title": "معرض الفيزياء",
+    "categories": [
+      {
+        "label": "الطالبات",
+        "items": ["بشرى", "دانيا", "لجين"]
+      },
+      {
+        "label": "التجربة",
+        "items": ["المنشور", "البندول", "المغناطيس"]
+      },
+      {
+        "label": "القاعة",
+        "items": ["الشرقية", "الوسطى", "الغربية"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "قدّمت لجين عرضها في القاعة الوسطى.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 2
+        }
+      },
+      {
+        "text": "لم تُعرض تجربة المنشور في القاعة الشرقية.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم تشارك دانيا في القاعة الشرقية.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "وُضع نموذج المغناطيس داخل القاعة الغربية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 0, 1],
+    [0, 2, 1]
+  ]
+}

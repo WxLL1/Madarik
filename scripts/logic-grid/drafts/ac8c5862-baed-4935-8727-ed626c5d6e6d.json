@@ -1,0 +1,108 @@
+{
+  "id": "ac8c5862-baed-4935-8727-ed626c5d6e6d",
+  "size": 4,
+  "payload": {
+    "title": "مخيم النجوم",
+    "categories": [
+      {
+        "label": "الفلكيّون",
+        "items": ["أنس", "بلال", "صقر", "زيدان"]
+      },
+      {
+        "label": "الجرم",
+        "items": ["المشتري", "زحل", "السديم", "الثريا"]
+      },
+      {
+        "label": "العدسة",
+        "items": ["الصغرى", "الوسطى", "الكبرى", "العريضة"]
+      },
+      {
+        "label": "الساعة",
+        "items": ["العاشرة", "الحادية عشرة", "الثانية عشرة", "الواحدة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يرصد بلال بالعدسة العريضة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 3,
+          "primary": 1
+        }
+      },
+      {
+        "text": "استُخدمت العدسة العريضة عند الساعة الواحدة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "تولّى بلال رصد كوكب المشتري.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "رُصدت الأجرام بالعدسة الوسطى في الثانية عشرة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم يرصد زيدان عند الساعة العاشرة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 3,
+          "item": 0,
+          "primary": 3
+        }
+      },
+      {
+        "text": "اكتمل رصد عنقود الثريا في الساعة العاشرة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "شوهد جرم السديم عبر العدسة الصغرى.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "تأمّل أنس كوكب زحل.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 0, 3, 2],
+    [3, 1, 2, 0],
+    [2, 3, 1, 0]
+  ]
+}

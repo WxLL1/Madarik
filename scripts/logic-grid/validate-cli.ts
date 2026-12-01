@@ -5,10 +5,11 @@ import { formatLogicValidationReport, validateLogicPath } from "./validation";
 
 const USAGE = `Usage: npm run logic-grid:validate -- [--path <file-or-directory>]
 
-Validates logic grid drafts with Zod: grid structure, MSA clue texts, the
-clue-count window, every clue holding on the stored solution, and the
-exhaustive uniqueness proof. Also rejects duplicate UUIDs, solutions, or
-payloads across files. The default path is scripts/logic-grid/drafts.`;
+Validates logic grid drafts with Zod: grid structure, unique normalized titles,
+MSA clue texts matching machine relations, Western digits (no English or
+excessive tashkeel), the clue-count window, every clue holding on the stored
+solution, and the exhaustive uniqueness proof. Also rejects duplicate UUIDs,
+solutions, or payloads across files. The default path is scripts/logic-grid/drafts.`;
 
 interface ValidationCliWriters {
   readonly log: (message: string) => void;

@@ -1,0 +1,65 @@
+{
+  "id": "ea61c4df-f724-4a77-a137-a0173bdff1b3",
+  "size": 3,
+  "payload": {
+    "title": "مسابقة الشطرنج المدرسية",
+    "categories": [
+      {
+        "label": "الطالبات",
+        "items": ["مي", "سلمى", "يارا"]
+      },
+      {
+        "label": "القطعة",
+        "items": ["الوزير", "القلعة", "الحصان"]
+      },
+      {
+        "label": "الجولة",
+        "items": ["الأولى", "الثانية", "الثالثة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "تميّزت تحركات الحصان في الجولة الثالثة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم تعتمد مي على الحصان.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 0
+        }
+      },
+      {
+        "text": "شاركت يارا في الجولة الثانية.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 2
+        }
+      },
+      {
+        "text": "حسمت حركة الوزير نتيجة الجولة الأولى.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [0, 2, 1]
+  ]
+}

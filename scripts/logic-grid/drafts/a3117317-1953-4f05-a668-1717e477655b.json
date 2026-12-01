@@ -1,0 +1,108 @@
+{
+  "id": "a3117317-1953-4f05-a668-1717e477655b",
+  "size": 4,
+  "payload": {
+    "title": "مسابقة الطهي",
+    "categories": [
+      {
+        "label": "الطهاة",
+        "items": ["شادي", "راكان", "عمار", "زهير"]
+      },
+      {
+        "label": "الطبق",
+        "items": ["الشوربة", "المشوي", "الباستا", "المخبوز"]
+      },
+      {
+        "label": "التوابل",
+        "items": ["الكمون", "الزعتر", "الكزبرة", "الفلفل"]
+      },
+      {
+        "label": "التوقيت",
+        "items": ["الظهيرة", "العصر", "المساء", "السهرة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "استُخدمت الكزبرة في جولة الظهيرة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "قدّم راكان طبقه في جولة الظهيرة.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "لم يُحضَّر الطبق المخبوز في فترة المساء.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "نُكّهت الباستا بتوابل الزعتر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "أعدّ زهير الطبق المخبوز.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 3,
+          "primary": 3
+        }
+      },
+      {
+        "text": "قُدّمت الشوربة في فترة العصر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "نافس شادي في جولة العصر.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يستعمل شادي توابل الفلفل.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 3,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 1, 2, 3],
+    [0, 2, 1, 3],
+    [1, 0, 2, 3]
+  ]
+}

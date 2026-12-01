@@ -1,0 +1,119 @@
+{
+  "id": "8236ad78-01ce-4e3d-a8d8-6cb1112307cd",
+  "size": 4,
+  "payload": {
+    "title": "بطولة السباحة",
+    "categories": [
+      {
+        "label": "السباحون",
+        "items": ["نواف", "هشام", "عماد", "كريم"]
+      },
+      {
+        "label": "السباق",
+        "items": ["الحرة", "الظهر", "الصدر", "الفراشة"]
+      },
+      {
+        "label": "المسافة",
+        "items": ["50 مترًا", "100 متر", "200 متر", "400 متر"]
+      },
+      {
+        "label": "الحارة",
+        "items": ["الأولى", "الثانية", "الثالثة", "الرابعة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم ينطلق متسابق سباحة الصدر من الحارة الأولى.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم يسبح نواف مسافة 100 متر.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "انطلقت السباحة الحرة من الحارة الرابعة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "أُقيم سباق الظهر في الحارة الثالثة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "تخصّص عماد في سباحة الفراشة.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 3,
+          "primary": 2
+        }
+      },
+      {
+        "text": "لم تسبح فئة 100 متر في الحارة الثانية.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "امتدّ سباق الحرة لمسافة 50 مترًا.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "أُقيم سباق 200 متر في الحارة الأولى.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "سبح كريم في الحارة الرابعة.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 3,
+          "primary": 3
+        }
+      }
+    ]
+  },
+  "solution": [
+    [3, 1, 0, 2],
+    [3, 1, 2, 0],
+    [2, 0, 1, 3]
+  ]
+}

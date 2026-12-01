@@ -1,0 +1,65 @@
+{
+  "id": "bc956c1d-4e40-437b-8ae0-66d2631ed6ec",
+  "size": 3,
+  "payload": {
+    "title": "سباق الفروسية",
+    "categories": [
+      {
+        "label": "الفرسان",
+        "items": ["عزام", "منذر", "سلطان"]
+      },
+      {
+        "label": "الجواد",
+        "items": ["الأدهم", "الأشهب", "الأشقر"]
+      },
+      {
+        "label": "الميدان",
+        "items": ["العشبي", "الرملي", "الدائري"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "نافس الجواد الأشقر في الميدان العشبي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم يتسابق سلطان في الميدان العشبي.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "امتطى عزام الجواد الأشهب.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يركض الجواد الأدهم في الميدان الرملي.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 0, 1],
+    [1, 0, 2]
+  ]
+}

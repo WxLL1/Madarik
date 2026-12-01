@@ -1,0 +1,65 @@
+{
+  "id": "01252907-4718-4a58-b137-94fcdef114cd",
+  "size": 3,
+  "payload": {
+    "title": "رحلة القطار السريع",
+    "categories": [
+      {
+        "label": "المسافرون",
+        "items": ["وائل", "قاسم", "أنس"]
+      },
+      {
+        "label": "المدينة",
+        "items": ["أبها", "الطائف", "تبوك"]
+      },
+      {
+        "label": "المقعد",
+        "items": ["النافذة", "الممرّ", "المقدمة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يتّجه أنس إلى مدينة تبوك.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "سافر وائل إلى الطائف.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "جلس المسافر إلى تبوك بجوار الممرّ.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "استمتع المسافر إلى الطائف بمقعد النافذة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 0, 1],
+    [0, 1, 2]
+  ]
+}

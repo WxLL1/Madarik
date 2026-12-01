@@ -1,0 +1,65 @@
+{
+  "id": "9e045031-661a-4618-879e-3d8559b77bcc",
+  "size": 3,
+  "payload": {
+    "title": "مهرجان الشعر",
+    "categories": [
+      {
+        "label": "الشعراء",
+        "items": ["حسان", "تميم", "مازن"]
+      },
+      {
+        "label": "البحر",
+        "items": ["الطويل", "الكامل", "البسيط"]
+      },
+      {
+        "label": "الموضوع",
+        "items": ["الحكمة", "الطبيعة", "الوطن"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "نُظمت قصيدة الطبيعة على بحر البسيط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "أنشد تميم أبياتًا في الحكمة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "جاءت قصيدة الوطن على بحر الطويل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم يلقِ حسان قصيدة عن الوطن.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 2,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 1, 0],
+    [1, 0, 2]
+  ]
+}

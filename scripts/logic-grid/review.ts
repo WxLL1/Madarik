@@ -4,11 +4,16 @@ import { z } from "zod";
 import type { Database } from "../../lib/supabase/database.types";
 import { parsePuzzleImportEnvironment } from "../puzzles/import-puzzles";
 import {
-  formatLogicForReview,
-  parseReviewableLogic,
-  parseReviewCliArgs,
   LOGIC_REVIEW_CHECKLIST,
+  approveLogicReviewBatch,
+  formatLogicBatchSummary,
+  formatLogicForReview,
+  parseReviewCliArgs,
+  parseReviewableLogic,
+  verifyReviewableLogicItem,
 } from "./review-puzzles";
+
+const DRAFT_PAGE_SIZE = 1000;
 
 const checklistUsage = LOGIC_REVIEW_CHECKLIST.map(
   (item) => `  ${item.flag}   ${item.requirement}`,
@@ -17,18 +22,23 @@ const checklistUsage = LOGIC_REVIEW_CHECKLIST.map(
 const USAGE = `Usage:
   npm run logic-grid:review                 List draft puzzles waiting for review.
   npm run logic-grid:review -- --list       Same as the default listing.
+  npm run logic-grid:review -- --summary    Show batch totals plus every draft's clues and solution.
   npm run logic-grid:review -- --approve <id> \\
     --confirm-msa --confirm-solvable --confirm-fit
+  npm run logic-grid:review -- --approve-batch \\
+    --confirm-msa --confirm-solvable --confirm-fit
 
-Approve one reviewed logic grid puzzle by its numeric logic_puzzles id. Every
-checklist point must be confirmed separately; a single generic switch is
-intentionally not accepted.
+Approve one reviewed logic grid puzzle or an entire verified batch after
+inspecting every puzzle's categories, clues, and solution. Every checklist
+point must be confirmed separately; a single generic switch is intentionally
+not accepted.
 
 Checklist (docs/PRD.md §6):
 ${checklistUsage}
 
-Approval changes status from draft to approved only. Requires SUPABASE_URL and
-SUPABASE_SERVICE_ROLE_KEY.`;
+Approval changes status from draft to approved only (re-verifying schema,
+unique solution, Arabic text hygiene, and clue-text ↔ relation matching first).
+Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.`;
 
 const approvedRowSchema = z.strictObject({
   id: z.number().int().positive(),
@@ -54,20 +64,37 @@ function createReviewClient(environment: {
   );
 }
 
+async function fetchDraftLogicRows(
+  client: SupabaseClient<Database>,
+): Promise<unknown[]> {
+  const rows: unknown[] = [];
+
+  for (let offset = 0; ; offset += DRAFT_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("logic_puzzles")
+      .select("id,size,payload,solution,xp_reward,status")
+      .eq("status", "draft")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + DRAFT_PAGE_SIZE - 1);
+
+    if (error) {
+      throw new Error(`Unable to list draft logic puzzles: ${error.message}`);
+    }
+
+    rows.push(...data);
+    if (data.length < DRAFT_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return rows;
+}
+
 async function listReviewableLogicPuzzles(
   client: SupabaseClient<Database>,
 ): Promise<void> {
-  const { data, error } = await client
-    .from("logic_puzzles")
-    .select("id,size,payload,solution,xp_reward,status")
-    .eq("status", "draft")
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
-
-  if (error) {
-    throw new Error(`Unable to list draft logic puzzles: ${error.message}`);
-  }
-
+  const data = await fetchDraftLogicRows(client);
   const puzzles = data.map((row) => parseReviewableLogic(row));
   if (puzzles.length === 0) {
     console.log("No draft logic puzzles are waiting for review.");
@@ -80,6 +107,21 @@ async function listReviewableLogicPuzzles(
     for (const line of formatLogicForReview(content)) {
       console.log(line);
     }
+  }
+}
+
+async function summarizeReviewableLogicPuzzles(
+  client: SupabaseClient<Database>,
+): Promise<void> {
+  const data = await fetchDraftLogicRows(client);
+  const puzzles = data.map((row) => parseReviewableLogic(row));
+  if (puzzles.length === 0) {
+    console.log("No draft logic puzzles are waiting for review.");
+    return;
+  }
+
+  for (const line of formatLogicBatchSummary(puzzles)) {
+    console.log(line);
   }
 }
 
@@ -100,7 +142,7 @@ async function approveReviewedLogicPuzzle(
     throw new Error(`No logic puzzle exists with id ${id}.`);
   }
 
-  const { content } = parseReviewableLogic(data);
+  const { content } = verifyReviewableLogicItem(data);
   console.log(`Approving logic puzzle ${id} after the confirmed review points:`);
   for (const line of formatLogicForReview(content)) {
     console.log(line);
@@ -130,6 +172,46 @@ async function approveReviewedLogicPuzzle(
   console.log(`Approved logic puzzle ${id}.`);
 }
 
+async function approveDraftLogicBatch(client: SupabaseClient<Database>): Promise<void> {
+  const result = await approveLogicReviewBatch({
+    fetchDraftRows: () => fetchDraftLogicRows(client),
+    approveChunk: async (ids) => {
+      const { data: updated, error: updateError } = await client
+        .from("logic_puzzles")
+        .update({ status: "approved" })
+        .in("id", [...ids])
+        .eq("status", "draft")
+        .select("id,status");
+
+      if (updateError) {
+        throw new Error(`Unable to approve logic batch chunk: ${updateError.message}`);
+      }
+      if (updated === null) {
+        return 0;
+      }
+
+      for (const entry of updated) {
+        const parsed = approvedRowSchema.safeParse(entry);
+        if (!parsed.success || parsed.data.status !== "approved") {
+          throw new Error("Supabase returned an unexpected batch approval row.");
+        }
+      }
+
+      return updated.length;
+    },
+  });
+
+  if (result.approved === 0) {
+    console.log("No draft logic puzzles are waiting for review.");
+    return;
+  }
+
+  for (const line of formatLogicBatchSummary(result.items)) {
+    console.log(line);
+  }
+  console.log(`Approved ${result.approved} draft logic puzzle(s).`);
+}
+
 async function main(): Promise<void> {
   const options = parseReviewCliArgs(process.argv.slice(2));
   if (options.help) {
@@ -141,6 +223,14 @@ async function main(): Promise<void> {
   const client = createReviewClient(environment);
   if (options.mode === "list") {
     await listReviewableLogicPuzzles(client);
+    return;
+  }
+  if (options.mode === "summary") {
+    await summarizeReviewableLogicPuzzles(client);
+    return;
+  }
+  if (options.mode === "approve-batch") {
+    await approveDraftLogicBatch(client);
     return;
   }
 

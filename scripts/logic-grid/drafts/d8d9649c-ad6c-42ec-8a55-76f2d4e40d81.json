@@ -1,0 +1,65 @@
+{
+  "id": "d8d9649c-ad6c-42ec-8a55-76f2d4e40d81",
+  "size": 3,
+  "payload": {
+    "title": "حديقة الطيور المغرّدة",
+    "categories": [
+      {
+        "label": "الهواة",
+        "items": ["عصام", "رأفت", "نبيل"]
+      },
+      {
+        "label": "الطائر",
+        "items": ["البلبل", "الحسون", "الكناري"]
+      },
+      {
+        "label": "القفص",
+        "items": ["الخشبي", "النحاسي", "المعلّق"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "اعتنى عصام بطائر الحسون.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يُوضع طائر الحسون في القفص المعلّق.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "سكن الكناري داخل القفص الخشبي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم يربِّ نبيل طائر البلبل.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 0,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 0, 2],
+    [2, 0, 1]
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "c9b403cb-2c0d-4539-a0fa-c58823c8555c",
+  "size": 3,
+  "payload": {
+    "title": "بساتين النخيل",
+    "categories": [
+      {
+        "label": "البستانيون",
+        "items": ["زيد", "غانم", "نايف"]
+      },
+      {
+        "label": "الريّ",
+        "items": ["التنقيط", "الساقية", "الرشّ"]
+      },
+      {
+        "label": "البستان",
+        "items": ["الروضة", "الفردوس", "الغدير"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يعتمد غانم نظام التنقيط.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "لم يعمل نايف في بستان الروضة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "تُروى أشجار الفردوس بطريقة الساقية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "أشرف زيد على بستان الغدير.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [1, 2, 0]
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "0815286a-1139-4cc5-9beb-19c28c142090",
+  "size": 3,
+  "payload": {
+    "title": "جولة المتاحف",
+    "categories": [
+      {
+        "label": "الزائرات",
+        "items": ["رغد", "سمية", "خلود"]
+      },
+      {
+        "label": "القاعة",
+        "items": ["الآثار", "المخطوطات", "الفنون"]
+      },
+      {
+        "label": "الدليل",
+        "items": ["المطوية", "الخريطة", "السماعة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "وُزّعت المطوية في قاعة الآثار.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "استعملت خلود السماعة الصوتية.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "حملت رغد الخريطة الإرشادية.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم تبدأ خلود جولتها في قاعة الفنون.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 2, 0],
+    [1, 0, 2]
+  ]
+}

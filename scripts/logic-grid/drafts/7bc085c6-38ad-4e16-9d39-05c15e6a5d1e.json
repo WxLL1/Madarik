@@ -1,0 +1,118 @@
+{
+  "id": "7bc085c6-38ad-4e16-9d39-05c15e6a5d1e",
+  "size": 4,
+  "payload": {
+    "title": "بطولة الرماية",
+    "categories": [
+      {
+        "label": "الرماة",
+        "items": ["أكرم", "ضرار", "قيس", "منصور"]
+      },
+      {
+        "label": "القوس",
+        "items": ["التقليدي", "المركّب", "الأولمبي", "الخشبي"]
+      },
+      {
+        "label": "المسافة",
+        "items": ["18 مترًا", "30 مترًا", "50 مترًا", "70 مترًا"]
+      },
+      {
+        "label": "الميدان",
+        "items": ["الشرقي", "الجنوبي", "الشمالي", "الغربي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "نافس حامل القوس الأولمبي في الميدان الشمالي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "سجّل القوس التقليدي رمياته في الميدان الغربي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "امتدّت منافسة القوس الخشبي إلى 70 مترًا.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لم يصوّب ضرار على مسافة 30 مترًا.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 1,
+          "primary": 1
+        }
+      },
+      {
+        "text": "رمى صاحب القوس الخشبي في الميدان الجنوبي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يستخدم أكرم القوس المركّب.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "اختصّ قيس بالرمي على مسافة 18 مترًا.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "نافس صاحب القوس الأولمبي على مسافة 50 مترًا.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "تنافس منصور في الميدان الجنوبي.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 1,
+          "primary": 3
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1, 3],
+    [2, 0, 1, 3],
+    [2, 3, 1, 0]
+  ]
+}

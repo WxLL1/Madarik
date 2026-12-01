@@ -6,6 +6,8 @@ import {
 } from "../../lib/game/logic-grid";
 import { createLogicValidationReport } from "./validation";
 
+export const LOGIC_IMPORT_CHUNK_SIZE = 25;
+
 export interface LogicDraftRow {
   readonly size: LogicGridSize;
   readonly payload: LogicBankItem["payload"];
@@ -28,6 +30,15 @@ export interface ImportLogicDraftsResult {
   readonly skippedIds: readonly string[];
 }
 
+export interface ImportLogicDraftsOptions {
+  /**
+   * When true, drafts matching already-approved DB rows are added to
+   * `skippedIds` instead of aborting the whole import (useful when staging a
+   * cumulative drafts folder alongside previously approved batches).
+   */
+  readonly skipApproved?: boolean;
+}
+
 export interface ImportLogicDraftsDependencies {
   readonly findExistingBySizes: (
     sizes: readonly LogicGridSize[],
@@ -44,14 +55,15 @@ function contentFingerprint(item: {
 }
 
 /**
- * Revalidates every draft, refuses to duplicate approved bank content, skips
- * drafts the bank already holds, and inserts the rest as one all-draft batch
- * carrying the pinned per-size xp_reward (PRD §5.7). Approval stays a separate
- * manual step.
+ * Revalidates every draft, refuses to duplicate approved bank content unless
+ * `skipApproved` is set, skips drafts the bank already holds, and inserts the
+ * rest in bounded chunks of LOGIC_IMPORT_CHUNK_SIZE rows carrying the pinned
+ * per-size xp_reward (PRD §5.7). Approval stays a separate manual step.
  */
 export async function importLogicDrafts(
   items: readonly LogicBankItem[],
   dependencies: ImportLogicDraftsDependencies,
+  options: ImportLogicDraftsOptions = {},
 ): Promise<ImportLogicDraftsResult> {
   if (items.length === 0) {
     throw new Error("No logic grid drafts were provided for import.");
@@ -72,7 +84,10 @@ export async function importLogicDrafts(
     ...new Set(items.map((item) => item.size)),
   ]);
 
-  const existingFingerprints = existing.map((row) => {
+  const approvedFingerprints = new Set<string>();
+  const existingFingerprints = new Set<string>();
+
+  for (const row of existing) {
     const parsed = logicPuzzleContentSchema.safeParse({
       size: row.size,
       payload: row.payload,
@@ -83,35 +98,33 @@ export async function importLogicDrafts(
         `Existing logic_puzzles row ${row.id} has invalid content; refusing to import against it.`,
       );
     }
-    return {
-      id: row.id,
-      status: row.status,
-      fingerprint: contentFingerprint(parsed.data),
-    };
-  });
+    const fingerprint = contentFingerprint(parsed.data);
+    existingFingerprints.add(fingerprint);
+    if (row.status === "approved") {
+      approvedFingerprints.add(fingerprint);
+    }
+  }
 
-  const approvedCollisions = items
-    .filter((item) =>
-      existingFingerprints.some(
-        (row) =>
-          row.status === "approved" && row.fingerprint === contentFingerprint(item),
-      ),
-    )
-    .map((item) => item.id);
-  if (approvedCollisions.length > 0) {
-    throw new Error(
-      `Refusing to import content already approved in the bank: ${approvedCollisions.join(", ")}`,
-    );
+  if (!options.skipApproved) {
+    const approvedCollisions = items
+      .filter((item) => approvedFingerprints.has(contentFingerprint(item)))
+      .map((item) => item.id);
+    if (approvedCollisions.length > 0) {
+      throw new Error(
+        `Refusing to import content already approved in the bank: ${approvedCollisions.join(", ")}`,
+      );
+    }
   }
 
   const rows: LogicDraftRow[] = [];
   const skippedIds: string[] = [];
   for (const item of items) {
     const fingerprint = contentFingerprint(item);
-    if (existingFingerprints.some((row) => row.fingerprint === fingerprint)) {
+    if (existingFingerprints.has(fingerprint)) {
       skippedIds.push(item.id);
       continue;
     }
+    existingFingerprints.add(fingerprint);
     rows.push({
       size: item.size,
       payload: {
@@ -125,8 +138,10 @@ export async function importLogicDrafts(
     });
   }
 
-  if (rows.length > 0) {
-    await dependencies.insertDrafts(rows);
+  for (let offset = 0; offset < rows.length; offset += LOGIC_IMPORT_CHUNK_SIZE) {
+    await dependencies.insertDrafts(
+      rows.slice(offset, offset + LOGIC_IMPORT_CHUNK_SIZE),
+    );
   }
   return { inserted: rows.length, skippedIds };
 }

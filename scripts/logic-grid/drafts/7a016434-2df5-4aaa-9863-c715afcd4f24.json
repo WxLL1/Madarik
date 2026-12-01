@@ -1,0 +1,65 @@
+{
+  "id": "7a016434-2df5-4aaa-9863-c715afcd4f24",
+  "size": 3,
+  "payload": {
+    "title": "ورشة الخزف",
+    "categories": [
+      {
+        "label": "الفنانات",
+        "items": ["عبير", "هالة", "روان"]
+      },
+      {
+        "label": "القطعة",
+        "items": ["الإبريق", "الصحن", "المبخرة"]
+      },
+      {
+        "label": "الطلاء",
+        "items": ["الفيروزي", "الرمادي", "العاجي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "طُلي الصحن باللون العاجي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "شكّلت عبير قطعة الإبريق.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يُطلَ الإبريق باللون الفيروزي.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم تصنع روان الصحن.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 1, 2],
+    [2, 0, 1]
+  ]
+}

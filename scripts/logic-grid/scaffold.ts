@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import {
   LOGIC_GRID_SIZES,
   type LogicBankItem,
+  type LogicCategory,
   type LogicGridSize,
 } from "../../lib/game/logic-grid";
 
@@ -14,12 +15,24 @@ export const DEFAULT_LOGIC_DRAFT_DIRECTORY = fileURLToPath(
   new URL("./drafts", import.meta.url),
 );
 
-const PERSON_PLACEHOLDERS = [
+export const PERSON_PLACEHOLDERS = [
   "الشخص الأول",
   "الشخص الثاني",
   "الشخص الثالث",
   "الشخص الرابع",
-];
+] as const;
+
+/** Builds placeholder category labels and items for un-authored draft templates. */
+export function buildPlaceholderCategories(size: LogicGridSize): LogicCategory[] {
+  return Array.from({ length: size }, (_, categoryIndex) => ({
+    label: categoryIndex === 0 ? "الأشخاص" : `الفئة ${categoryIndex + 1}`,
+    items: Array.from({ length: size }, (_, itemIndex) =>
+      categoryIndex === 0
+        ? PERSON_PLACEHOLDERS[itemIndex]!
+        : `عنصر ${categoryIndex + 1}-${itemIndex + 1}`,
+    ),
+  }));
+}
 
 /**
  * Builds a blank draft the founder fills by hand. The placeholder clue texts
@@ -35,14 +48,7 @@ export function buildScaffoldTemplate(
     size,
     payload: {
       title: title?.trim() || "عنوان اللغز",
-      categories: Array.from({ length: size }, (_, categoryIndex) => ({
-        label: categoryIndex === 0 ? "الأشخاص" : `الفئة ${categoryIndex + 1}`,
-        items: Array.from({ length: size }, (_, itemIndex) =>
-          categoryIndex === 0
-            ? PERSON_PLACEHOLDERS[itemIndex]!
-            : `عنصر ${categoryIndex + 1}-${itemIndex + 1}`,
-        ),
-      })),
+      categories: buildPlaceholderCategories(size),
       clues: Array.from({ length: size }, () => ({
         text: "",
         relation: { kind: "is", category: 1, item: 0, primary: 0 },

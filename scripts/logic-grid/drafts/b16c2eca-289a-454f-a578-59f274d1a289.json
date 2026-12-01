@@ -1,0 +1,118 @@
+{
+  "id": "b16c2eca-289a-454f-a578-59f274d1a289",
+  "size": 4,
+  "payload": {
+    "title": "محطات القطار",
+    "categories": [
+      {
+        "label": "المسافرات",
+        "items": ["سحر", "نوف", "أروى", "ياسمين"]
+      },
+      {
+        "label": "الوجهة",
+        "items": ["الدمام", "الهفوف", "حائل", "الجبيل"]
+      },
+      {
+        "label": "العربة",
+        "items": ["الهادئة", "العائلية", "الضيافة", "السياحية"]
+      },
+      {
+        "label": "الرصيف",
+        "items": ["الأول", "الثاني", "الثالث", "الرابع"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "ينطلق قطار الهفوف من الرصيف الأول.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "حجزت سحر في عربة الضيافة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 0
+        }
+      },
+      {
+        "text": "جلست ياسمين في العربة العائلية.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 3
+        }
+      },
+      {
+        "text": "تغادر رحلة حائل عبر الرصيف الثاني.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "سافرت نوف إلى الدمام.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "تقف رحلة الدمام على الرصيف الرابع.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "سافرت المتجهة إلى الجبيل في عربة الضيافة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لا تتبع العربة الهادئة قطار الرصيف الرابع.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 2,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لم تسافر أروى إلى الهفوف.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 3, 2, 0],
+    [2, 3, 0, 1],
+    [3, 2, 0, 1]
+  ]
+}

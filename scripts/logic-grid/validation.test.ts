@@ -9,8 +9,11 @@ import {
   type LogicRelation,
 } from "../../lib/game/logic-grid";
 import {
+  clueMentionsRelationItem,
+  collectArabicTextIssues,
   createLogicValidationReport,
   formatLogicValidationReport,
+  normalizeArabicKey,
   validateLogicPath,
 } from "./validation";
 
@@ -31,7 +34,7 @@ function createMixedContent(): LogicContent {
         },
         {
           text: "ليلى ليست في الدمام.",
-          relation: { kind: "isNot", category: 1, item: 1, primary: 2 },
+          relation: { kind: "isNot", category: 1, item: 2, primary: 1 },
         },
         {
           text: "هواية سارة هي القراءة.",
@@ -61,10 +64,16 @@ function createMixedContent(): LogicContent {
 }
 
 function createSize4Content(): LogicContent {
+  const categories = [
+    { label: "الأشخاص", items: ["أحمد", "خالد", "عمر", "سعد"] },
+    { label: "المدن", items: ["جدة", "الرياض", "الدمام", "مكة"] },
+    { label: "الهوايات", items: ["القراءة", "الرسم", "السباحة", "المشي"] },
+    { label: "الحيوانات", items: ["قطة", "كلب", "أرنب", "عصفور"] },
+  ];
   const clues: { text: string; relation: LogicRelation }[] = [1, 2, 3].flatMap(
     (category) =>
       [0, 1, 2].map((item) => ({
-        text: `ربط مباشر ${category}-${item}.`,
+        text: `${categories[0]!.items[item + 1]!} يرتبط بـ ${categories[category]!.items[item]!}.`,
         relation: { kind: "is", category, item, primary: item + 1 },
       })),
   );
@@ -72,12 +81,7 @@ function createSize4Content(): LogicContent {
     size: 4,
     payload: {
       title: "لغز رباعي",
-      categories: [
-        { label: "الأشخاص", items: ["أحمد", "خالد", "عمر", "سعد"] },
-        { label: "المدن", items: ["جدة", "الرياض", "الدمام", "مكة"] },
-        { label: "الهوايات", items: ["القراءة", "الرسم", "السباحة", "المشي"] },
-        { label: "الحيوانات", items: ["قطة", "كلب", "أرنب", "عصفور"] },
-      ],
+      categories,
       clues,
     },
     solution: [
@@ -193,7 +197,7 @@ describe("createLogicValidationReport", () => {
       },
       {
         text: "ليلى ليست في الدمام.",
-        relation: { kind: "isNot", category: 1, item: 1, primary: 2 },
+        relation: { kind: "isNot", category: 1, item: 2, primary: 1 },
       },
       {
         text: "هواية سارة هي القراءة.",
@@ -223,6 +227,125 @@ describe("createLogicValidationReport", () => {
     expect(report.items).toHaveLength(0);
     expect(report.issues[0]?.filePath).toBe("broken.json");
     expect(report.issues[0]?.message).toContain("unique across the grid");
+  });
+
+  it("rejects duplicate normalized titles across files", () => {
+    const first = createItem(
+      createMixedContent(),
+      "0b8dfad6-2f52-4c31-9ac4-1d6f0d9de401",
+    );
+    const sameNormalizedTitle = {
+      ...createItem(createSize4Content(), "0b8dfad6-2f52-4c31-9ac4-1d6f0d9de402"),
+      payload: {
+        ...createSize4Content().payload,
+        title: "  لُغزُ   الاشخاص والمدن ",
+      },
+    };
+
+    const report = createLogicValidationReport([
+      { filePath: "a.json", input: first },
+      { filePath: "b.json", input: sameNormalizedTitle },
+    ]);
+
+    expect(
+      report.issues.some(
+        (issue) =>
+          issue.filePath === "b.json" &&
+          issue.path === "payload.title" &&
+          issue.message.includes("Duplicate normalized title"),
+      ),
+    ).toBe(true);
+    expect(normalizeArabicKey("  لُغزُ   الاشخاص والمدن ")).toBe(
+      normalizeArabicKey(first.payload.title),
+    );
+  });
+
+  it("rejects clue texts missing a referenced relation item", () => {
+    const swapped = createItem(
+      createMixedContent(),
+      "0b8dfad6-2f52-4c31-9ac4-1d6f0d9de401",
+    );
+    swapped.payload.clues[0] = {
+      text: "نورة تسكن في جدة.",
+      relation: { kind: "is", category: 1, item: 0, primary: 0 },
+    };
+
+    const report = createLogicValidationReport([
+      { filePath: "swapped.json", input: swapped },
+    ]);
+
+    expect(
+      report.issues.some(
+        (issue) =>
+          issue.path === "payload.clues.0.text" &&
+          issue.message.includes('references "سارة"') &&
+          issue.message.includes("الأشخاص[0]"),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects Arabic-Indic digits, English text, Latin punctuation, and excessive tashkeel", () => {
+    const broken = createItem(
+      createMixedContent(),
+      "0b8dfad6-2f52-4c31-9ac4-1d6f0d9de401",
+    );
+    broken.payload.title = "لغز ٣٠";
+    broken.payload.categories[0]!.label = "People";
+    broken.payload.clues[0]!.text = "سارة, تسكن في جدة.";
+    broken.payload.clues[1]!.text = "لَيْلَى لَيْسَتْ فِي الدَّمَّامِ.";
+
+    const report = createLogicValidationReport([
+      { filePath: "hygiene.json", input: broken },
+    ]);
+
+    const messages = report.issues.map((issue) => `${issue.path}: ${issue.message}`);
+    expect(messages.some((m) => m.includes("payload.title: Arabic-Indic digits"))).toBe(
+      true,
+    );
+    expect(
+      messages.some((m) =>
+        m.includes("payload.categories.0.label: English/Latin characters"),
+      ),
+    ).toBe(true);
+    expect(
+      messages.some((m) => m.includes("payload.clues.0.text: Use Arabic punctuation")),
+    ).toBe(true);
+    expect(
+      messages.some((m) =>
+        m.includes("payload.clues.1.text: Excessive tashkeel density"),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("clueMentionsRelationItem and collectArabicTextIssues", () => {
+  it("matches Arabic proclitics, الـ variations, tanween, and multi-word phrases without substring leaks", () => {
+    expect(clueMentionsRelationItem("سافر ماجد بالسيارة.", "السيارة")).toBe(true);
+    expect(clueMentionsRelationItem("ذهب المتّجه للرياض.", "الرياض")).toBe(true);
+    expect(clueMentionsRelationItem("غلاف كتاب السيرة لونه ذهبي.", "الذهبي")).toBe(
+      true,
+    );
+    expect(clueMentionsRelationItem("ليس غلاف كتاب الرواية فضيًا.", "الفضي")).toBe(true);
+    expect(
+      clueMentionsRelationItem("رُصد كوكب الزهرة عبر تلسكوب الشمال.", "تلسكوب الشمال"),
+    ).toBe(true);
+    expect(clueMentionsRelationItem("عبّأ عطره في سعة 50 مل.", "50 مل")).toBe(true);
+
+    expect(clueMentionsRelationItem("قرأت سارة كتاب الشمسية.", "الشمس")).toBe(false);
+    expect(clueMentionsRelationItem("غلاف كتاب السيرة ذهبي.", "الذهب")).toBe(false);
+  });
+
+  it("allows minimal disambiguating tashkeel while rejecting stacked diacritics", () => {
+    expect(collectArabicTextIssues("عُبِّئ عطر المسك في سعة 30 مل.", "clue")).toEqual([]);
+    expect(
+      collectArabicTextIssues("تُدرَّس اللغة الإسبانية في قاعة النخيل.", "clue"),
+    ).toEqual([]);
+    expect(collectArabicTextIssues("بَِت", "clue")[0]?.message).toContain(
+      "stacked tashkeel",
+    );
+    expect(collectArabicTextIssues("بَُّت", "clue")[0]?.message).toContain(
+      "stacked tashkeel",
+    );
   });
 });
 

@@ -1,0 +1,109 @@
+{
+  "id": "ed0f8980-0ee4-497d-9839-2d45fd9f7f3a",
+  "size": 4,
+  "payload": {
+    "title": "أبحاث الطاقة الشمسية",
+    "categories": [
+      {
+        "label": "المهندسات",
+        "items": ["تسنيم", "ربى", "لينا", "عبلة"]
+      },
+      {
+        "label": "اللوح",
+        "items": ["السيليكون", "المرن", "الشفاف", "المزدوج"]
+      },
+      {
+        "label": "الموقع",
+        "items": ["السطح", "الصحراء", "المزرعة", "الميناء"]
+      },
+      {
+        "label": "القدرة",
+        "items": ["10 كيلوواط", "25 كيلوواط", "50 كيلوواط", "100 كيلوواط"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "ولّد نظام الميناء قدرة 50 كيلوواط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم تختبر تسنيم اللوح المزدوج.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 3,
+          "primary": 0
+        }
+      },
+      {
+        "text": "أنتج اللوح المزدوج قدرة 25 كيلوواط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "رُكّب اللوح المرن في موقع الميناء.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "أمدّت ألواح الصحراء الشبكة بقدرة 25 كيلوواط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "حقّق اللوح الشفاف قدرة 100 كيلوواط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "صمّمت عبلة منظومة موقع السطح.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 3
+        }
+      },
+      {
+        "text": "أشرفت لينا على محطة 10 كيلوواط.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 0,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 0, 3, 1],
+    [3, 1, 2, 0],
+    [2, 1, 0, 3]
+  ]
+}

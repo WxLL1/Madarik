@@ -1,0 +1,107 @@
+{
+  "id": "2c5aa0f1-e3db-4c15-8482-c4af95b7ac47",
+  "size": 4,
+  "payload": {
+    "title": "ملتقى التصوير الضوئي",
+    "categories": [
+      {
+        "label": "المصوّرات",
+        "items": ["آلاء", "جود", "مها", "تالا"]
+      },
+      {
+        "label": "العدسة",
+        "items": ["الواسعة", "المقربة", "الدقيقة", "القياسية"]
+      },
+      {
+        "label": "الموضوع",
+        "items": ["العمارة", "الطبيعة", "البحر", "النجوم"]
+      },
+      {
+        "label": "التوقيت",
+        "items": ["الفجر", "الشروق", "الغسق", "الليل"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "صوّرت جود مشاهد النجوم.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 3,
+          "primary": 1
+        }
+      },
+      {
+        "text": "التقطت آلاء صورها في الليل.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 3,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم تخرج مها للتصوير وقت الغسق.",
+        "relation": {
+          "kind": "isNot",
+          "category": 3,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "رصدت العدسة المقربة أمواج البحر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم تصوّر جود لقطاتها وقت الغسق.",
+        "relation": {
+          "kind": "isNot",
+          "category": 3,
+          "item": 2,
+          "primary": 1
+        }
+      },
+      {
+        "text": "استُخدمت العدسة القياسية عند الفجر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "وثّقت العدسة الواسعة سماء النجوم.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "اختارت آلاء تصوير الطبيعة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 3, 0, 2],
+    [2, 0, 3, 1],
+    [2, 1, 3, 0]
+  ]
+}

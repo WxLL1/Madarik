@@ -1,0 +1,118 @@
+{
+  "id": "bb298bd9-7dfa-48ac-a0f9-70f2c5e3383e",
+  "size": 4,
+  "payload": {
+    "title": "متحف الجيولوجيا",
+    "categories": [
+      {
+        "label": "الجيولوجيّون",
+        "items": ["نضال", "باسل", "عمرو", "سهيل"]
+      },
+      {
+        "label": "الصخر",
+        "items": ["الجرانيت", "البازلت", "الرخام", "الكوارتز"]
+      },
+      {
+        "label": "العصر",
+        "items": ["القديم", "الوسيط", "الحديث", "الجليدي"]
+      },
+      {
+        "label": "القاعة",
+        "items": ["الأولى", "الثانية", "الثالثة", "الرابعة"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "فحص نضال صخور العصر الوسيط.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "تنتمي عيّنة البازلت إلى العصر الوسيط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "عُرضت مكتشفات سهيل في القاعة الرابعة.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 3,
+          "primary": 3
+        }
+      },
+      {
+        "text": "وُضعت عيّنة الرخام في القاعة الثالثة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لا تعود عيّنة الكوارتز إلى القاعة الرابعة.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "بحث عمرو في طبقات العصر الحديث.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "اختصّ عمرو بدراسة صخر الرخام.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "تُعرض صخور العصر الجليدي في القاعة الرابعة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "استقرّ صخر البازلت داخل القاعة الأولى.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [3, 0, 2, 1],
+    [1, 0, 2, 3],
+    [0, 1, 2, 3]
+  ]
+}

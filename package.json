@@ -20,6 +20,7 @@
     "sudoku:import": "tsx --env-file=.env.local scripts/sudoku/import-drafts.ts",
     "sudoku:review": "tsx --env-file=.env.local scripts/sudoku/review.ts",
     "logic-grid:new": "tsx scripts/logic-grid/new.ts",
+    "logic-grid:skeleton": "tsx scripts/logic-grid/generate-skeleton.ts",
     "logic-grid:validate": "tsx scripts/logic-grid/validate.ts",
     "logic-grid:import": "tsx --env-file=.env.local scripts/logic-grid/import-drafts.ts",
     "logic-grid:review": "tsx --env-file=.env.local scripts/logic-grid/review.ts",

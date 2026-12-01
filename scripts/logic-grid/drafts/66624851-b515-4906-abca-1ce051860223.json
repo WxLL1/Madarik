@@ -1,0 +1,65 @@
+{
+  "id": "66624851-b515-4906-abca-1ce051860223",
+  "size": 3,
+  "payload": {
+    "title": "سوق التوابل",
+    "categories": [
+      {
+        "label": "التجّار",
+        "items": ["مراد", "تحسين", "داود"]
+      },
+      {
+        "label": "البهار",
+        "items": ["القرفة", "الهيل", "الزنجبيل"]
+      },
+      {
+        "label": "الوزن",
+        "items": ["250 غرامًا", "500 غرام", "1000 غرام"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يبع داود وزن 500 غرام.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 1,
+          "primary": 2
+        }
+      },
+      {
+        "text": "وُزنت القرفة بمقدار 500 غرام.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "عُبّئ الزنجبيل بوزن 250 غرامًا.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "جهّز مراد حصة 250 غرامًا.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 2, 0],
+    [0, 1, 2]
+  ]
+}

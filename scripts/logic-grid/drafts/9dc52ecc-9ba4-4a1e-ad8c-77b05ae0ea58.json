@@ -1,0 +1,65 @@
+{
+  "id": "9dc52ecc-9ba4-4a1e-ad8c-77b05ae0ea58",
+  "size": 3,
+  "payload": {
+    "title": "ركن القهوة العربية",
+    "categories": [
+      {
+        "label": "المضيفون",
+        "items": ["جابر", "فيصل", "كامل"]
+      },
+      {
+        "label": "التحميص",
+        "items": ["الخفيف", "الوسط", "الداكن"]
+      },
+      {
+        "label": "النكهة",
+        "items": ["الهيل", "القرنفل", "الزعفران"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "فضّل فيصل التحميص الوسط.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 1
+        }
+      },
+      {
+        "text": "تُحضَّر قهوة التحميص الوسط بنكهة القرنفل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يختر كامل نكهة الزعفران.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "يمتزج التحميص الخفيف بنكهة الهيل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 1, 0],
+    [2, 1, 0]
+  ]
+}

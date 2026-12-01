@@ -148,11 +148,16 @@ afterEach(() => {
 });
 
 describe("GET /api/games/logic/next", () => {
-  it("serves approved puzzles to guests without solutions", async () => {
+  it("serves approved puzzles to guests without solutions using lightweight catalog + single row", async () => {
     mocks.getSession.mockResolvedValue(null);
     const client = useClient();
+    const fromSpy = vi.spyOn(client.client, "from");
+    client.rpc.mockResolvedValue({
+      data: [{ id: 3, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: false }],
+      error: null,
+    });
     client.enqueue("logic_puzzles", {
-      data: [{ id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+      data: { id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD },
       error: null,
     });
 
@@ -166,16 +171,36 @@ describe("GET /api/games/logic/next", () => {
       { id: 3, size: 3, title: "رحلات العطلة", solved: false },
     ]);
     expect(JSON.stringify(body)).not.toContain("solution");
+
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(client.rpc).toHaveBeenCalledWith("get_logic_catalog", {
+      p_user_id: null,
+    });
+    expect(fromSpy).toHaveBeenCalledTimes(1);
+    expect(fromSpy).toHaveBeenCalledWith("logic_puzzles");
+    const query = fromSpy.mock.results[0]?.value as {
+      select: ReturnType<typeof vi.fn>;
+      eq: ReturnType<typeof vi.fn>;
+      maybeSingle: ReturnType<typeof vi.fn>;
+    };
+    expect(query.select).toHaveBeenCalledWith("id, size, payload");
+    expect(query.eq).toHaveBeenCalledWith("id", 3);
+    expect(query.eq).toHaveBeenCalledWith("status", "approved");
+    expect(query.maybeSingle).toHaveBeenCalledTimes(1);
   });
 
   it("rate-limits excessive guest puzzle fetches by IP", async () => {
     mocks.getSession.mockResolvedValue(null);
     const ip = guestIp();
     const client = useClient();
+    client.rpc.mockResolvedValue({
+      data: [{ id: 3, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: false }],
+      error: null,
+    });
 
     for (let count = 0; count < LOGIC_GUEST_RATE_LIMIT_MAX_REQUESTS; count += 1) {
       client.enqueue("logic_puzzles", {
-        data: [{ id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+        data: { id: 3, size: 3, payload: SAMPLE_3X3_PAYLOAD },
         error: null,
       });
       const ok = await logicNext(get("/api/games/logic/next", ip));
@@ -199,17 +224,18 @@ describe("GET /api/games/logic/next", () => {
     expect(mocks.createSupabaseServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it("serves an unsolved approved puzzle without its solution and builds the catalog", async () => {
+  it("serves an unsolved approved puzzle without its solution and sorts the RPC catalog", async () => {
     const client = useClient();
-    client.enqueue("logic_puzzles", {
+    const fromSpy = vi.spyOn(client.client, "from");
+    client.rpc.mockResolvedValue({
       data: [
-        { id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD },
-        { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
+        { id: 2, size: 4, title: SAMPLE_4X4_PAYLOAD.title, solved: false },
+        { id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: true },
       ],
       error: null,
     });
-    client.enqueue("game_results", {
-      data: [{ payload: { puzzle_id: 1 } }],
+    client.enqueue("logic_puzzles", {
+      data: { id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD },
       error: null,
     });
 
@@ -224,19 +250,29 @@ describe("GET /api/games/logic/next", () => {
       { id: 2, size: 4, title: "عشاء المأكولات", solved: false },
     ]);
     expect(JSON.stringify(body)).not.toContain("solution");
+
+    expect(client.rpc).toHaveBeenCalledWith("get_logic_catalog", {
+      p_user_id: "user-1",
+    });
+    expect(fromSpy).toHaveBeenCalledTimes(1);
+    expect(fromSpy).toHaveBeenCalledWith("logic_puzzles");
+    const query = fromSpy.mock.results[0]?.value as {
+      eq: ReturnType<typeof vi.fn>;
+    };
+    expect(query.eq).toHaveBeenCalledWith("id", 2);
   });
 
   it("serves a requested puzzle by id and marks repeat when already solved", async () => {
     const client = useClient();
-    client.enqueue("logic_puzzles", {
+    client.rpc.mockResolvedValue({
       data: [
-        { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
-        { id: 2, size: 4, payload: SAMPLE_4X4_PAYLOAD },
+        { id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: true },
+        { id: 2, size: 4, title: SAMPLE_4X4_PAYLOAD.title, solved: false },
       ],
       error: null,
     });
-    client.enqueue("game_results", {
-      data: [{ payload: { puzzle_id: 1 } }],
+    client.enqueue("logic_puzzles", {
+      data: { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
       error: null,
     });
 
@@ -250,11 +286,11 @@ describe("GET /api/games/logic/next", () => {
 
   it("rejects an unknown id or id/size mismatch with INVALID_PAYLOAD", async () => {
     const client = useClient();
-    client.enqueue("logic_puzzles", {
-      data: [{ id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+    client.rpc.mockResolvedValueOnce({
+      data: [{ id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: false }],
       error: null,
     });
-    client.enqueue("game_results", { data: [], error: null });
+    client.enqueue("logic_puzzles", { data: null, error: null });
 
     const missing = await logicNext(get("/api/games/logic/next?id=999"));
     expect(missing.status).toBe(400);
@@ -262,11 +298,14 @@ describe("GET /api/games/logic/next", () => {
       "INVALID_PAYLOAD",
     );
 
-    client.enqueue("logic_puzzles", {
-      data: [{ id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD }],
+    client.rpc.mockResolvedValueOnce({
+      data: [{ id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: false }],
       error: null,
     });
-    client.enqueue("game_results", { data: [], error: null });
+    client.enqueue("logic_puzzles", {
+      data: { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
+      error: null,
+    });
 
     const mismatch = await logicNext(get("/api/games/logic/next?size=4&id=1"));
     expect(mismatch.status).toBe(400);
@@ -275,14 +314,58 @@ describe("GET /api/games/logic/next", () => {
     );
   });
 
-  it("reports an exhausted bank honestly", async () => {
+  it("allows replaying solved puzzles when all puzzles in the requested size are solved", async () => {
     const client = useClient();
-    client.enqueue("logic_puzzles", { data: [], error: null });
+    client.rpc.mockResolvedValue({
+      data: [
+        { id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: true },
+        { id: 2, size: 4, title: SAMPLE_4X4_PAYLOAD.title, solved: false },
+      ],
+      error: null,
+    });
+    client.enqueue("logic_puzzles", {
+      data: { id: 1, size: 3, payload: SAMPLE_3X3_PAYLOAD },
+      error: null,
+    });
 
     const response = await logicNext(get("/api/games/logic/next?size=3"));
 
-    expect(response.status).toBe(502);
-    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
+    expect(response.status).toBe(200);
+    const body = logicNextResponseSchema.parse(await response.json());
+    expect(body.puzzle.id).toBe(1);
+    expect(body.repeat).toBe(true);
+  });
+
+  it("reports an exhausted bank, RPC failure, or missing selected puzzle honestly", async () => {
+    const client = useClient();
+    const fromSpy = vi.spyOn(client.client, "from");
+
+    client.rpc.mockResolvedValueOnce({ data: [], error: null });
+    const empty = await logicNext(get("/api/games/logic/next?size=3"));
+    expect(empty.status).toBe(502);
+    expect(gameErrorResponseSchema.parse(await empty.json()).error.code).toBe(
+      "PUZZLE_UNAVAILABLE",
+    );
+    expect(fromSpy).not.toHaveBeenCalled();
+
+    client.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: "rpc unavailable" },
+    });
+    const rpcErr = await logicNext(get("/api/games/logic/next"));
+    expect(rpcErr.status).toBe(502);
+    expect(gameErrorResponseSchema.parse(await rpcErr.json()).error.code).toBe(
+      "PUZZLE_UNAVAILABLE",
+    );
+
+    client.rpc.mockResolvedValueOnce({
+      data: [{ id: 1, size: 3, title: SAMPLE_3X3_PAYLOAD.title, solved: false }],
+      error: null,
+    });
+    client.enqueue("logic_puzzles", { data: null, error: null });
+    const missingSelected = await logicNext(get("/api/games/logic/next?size=3"));
+    expect(missingSelected.status).toBe(502);
+    expect(gameErrorResponseSchema.parse(await missingSelected.json()).error.code).toBe(
       "PUZZLE_UNAVAILABLE",
     );
   });

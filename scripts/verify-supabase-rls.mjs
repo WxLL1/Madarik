@@ -55,6 +55,7 @@ const progressionFunctions = [
   "get_leaderboard",
   "import_local_progress",
   "draw_blitz_questions",
+  "get_logic_catalog",
 ];
 
 for (const fn of progressionFunctions) {

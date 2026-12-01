@@ -1,0 +1,108 @@
+{
+  "id": "d9044009-1cae-4ccd-83d1-fa75ada035a2",
+  "size": 4,
+  "payload": {
+    "title": "أسبوع القراءة",
+    "categories": [
+      {
+        "label": "القارئات",
+        "items": ["ريم", "صفاء", "وداد", "سمر"]
+      },
+      {
+        "label": "المجال",
+        "items": ["السيرة", "الرحلات", "التاريخ", "الأدب"]
+      },
+      {
+        "label": "الصفحات",
+        "items": ["120 صفحة", "180 صفحة", "240 صفحة", "300 صفحة"]
+      },
+      {
+        "label": "القاعة",
+        "items": ["النور", "البيان", "الحكمة", "الندى"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "عُرضت كتب السيرة في قاعة الحكمة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "نُوقش الكتاب ذو 180 صفحة في قاعة النور.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "قُدّم الكتاب ذو 240 صفحة في قاعة البيان.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم تختر سمر قراءة التاريخ.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 3
+        }
+      },
+      {
+        "text": "أتمّت صفاء كتابًا من 300 صفحة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 3,
+          "primary": 1
+        }
+      },
+      {
+        "text": "قرأت ريم كتابًا في السيرة.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "طالعت سمر كتابًا يبلغ 240 صفحة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 3
+        }
+      },
+      {
+        "text": "بلغ كتاب الأدب 180 صفحة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 3, 1, 2],
+    [0, 2, 3, 1],
+    [2, 3, 0, 1]
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "90e82af0-c3f5-44a4-8fab-3702d4d6cc7d",
+  "size": 3,
+  "payload": {
+    "title": "مرصد الأرصاد",
+    "categories": [
+      {
+        "label": "الراصدون",
+        "items": ["نادر", "عدنان", "راشد"]
+      },
+      {
+        "label": "الظاهرة",
+        "items": ["الضباب", "الصقيع", "النسيم"]
+      },
+      {
+        "label": "الفصل",
+        "items": ["الخريف", "الشتاء", "الربيع"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يتابع راشد حالة الضباب.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "سجّل عدنان قراءاته في فصل الخريف.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "رُصد النسيم خلال فصل الخريف.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "تشكّل الضباب في فصل الشتاء.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [1, 0, 2]
+  ]
+}

@@ -515,6 +515,17 @@ export type Database = {
           payload: unknown;
         }>;
       };
+      get_logic_catalog: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: Array<{
+          id: number;
+          size: number;
+          title: string;
+          solved: boolean;
+        }>;
+      };
     };
   };
 };

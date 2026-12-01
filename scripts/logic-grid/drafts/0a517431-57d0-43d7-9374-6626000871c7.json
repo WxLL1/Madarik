@@ -1,0 +1,65 @@
+{
+  "id": "0a517431-57d0-43d7-9374-6626000871c7",
+  "size": 3,
+  "payload": {
+    "title": "مخبز الحيّ",
+    "categories": [
+      {
+        "label": "الخبازون",
+        "items": ["نور", "أمين", "فادي"]
+      },
+      {
+        "label": "المخبوز",
+        "items": ["الخبز", "الكعك", "الفطيرة"]
+      },
+      {
+        "label": "الإضافة",
+        "items": ["السمسم", "الشمر", "اليانسون"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "نُكّه الخبز ببذور الشمر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يخبز أمين الفطيرة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 1
+        }
+      },
+      {
+        "text": "أضاف فادي بذور السمسم.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "رُشّ السمسم على وجه الكعك.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 2, 0],
+    [2, 1, 0]
+  ]
+}

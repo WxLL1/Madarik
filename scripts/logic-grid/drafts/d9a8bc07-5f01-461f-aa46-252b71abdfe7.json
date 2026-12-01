@@ -1,0 +1,65 @@
+{
+  "id": "d9a8bc07-5f01-461f-aa46-252b71abdfe7",
+  "size": 3,
+  "payload": {
+    "title": "سوق الحرفيين",
+    "categories": [
+      {
+        "label": "الحِرفيّون",
+        "items": ["صالح", "منير", "غسان"]
+      },
+      {
+        "label": "المصنوع",
+        "items": ["السيف", "الخنجر", "الفانوس"]
+      },
+      {
+        "label": "المعدن",
+        "items": ["النحاس", "الفضّة", "الحديد"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يصنع صالح الخنجر.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "صيغ الخنجر من معدن الحديد.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "زُيّن السيف بمعدن الفضّة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "أنجز غسان صناعة السيف.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 1, 0],
+    [0, 2, 1]
+  ]
+}

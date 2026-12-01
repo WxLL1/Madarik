@@ -1,0 +1,109 @@
+{
+  "id": "25ad7243-e6b7-4184-a30a-af5d0d2e180c",
+  "size": 4,
+  "payload": {
+    "title": "معرض الابتكار",
+    "categories": [
+      {
+        "label": "المخترعون",
+        "items": ["أيمن", "رافع", "بدر", "معاذ"]
+      },
+      {
+        "label": "الابتكار",
+        "items": ["الروبوت", "المستشعر", "الطائرة", "الشاحن"]
+      },
+      {
+        "label": "الجناح",
+        "items": ["الطاقة", "النقل", "التعليم", "الصناعة"]
+      },
+      {
+        "label": "الجائزة",
+        "items": ["الدرع", "الشهادة", "الكأس", "الميدالية"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "نال مبتكر المستشعر الشهادة التقديرية.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يحصل مشروع جناح الطاقة على الميدالية.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 2,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "صمّم رافع الطائرة المسيّرة.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 2,
+          "primary": 1
+        }
+      },
+      {
+        "text": "عُرضت الطائرة في جناح الصناعة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لم يطوّر بدر جهاز المستشعر.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 2
+        }
+      },
+      {
+        "text": "شارك مشروع المستشعر ضمن جناح النقل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "تسلّم أيمن الميدالية الذهبية.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 3,
+          "primary": 0
+        }
+      },
+      {
+        "text": "فاز مشروع الروبوت بجائزة الكأس.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 3, 1, 0],
+    [2, 3, 0, 1],
+    [1, 3, 2, 0]
+  ]
+}

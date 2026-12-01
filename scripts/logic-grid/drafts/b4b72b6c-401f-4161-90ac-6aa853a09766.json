@@ -1,0 +1,118 @@
+{
+  "id": "b4b72b6c-401f-4161-90ac-6aa853a09766",
+  "size": 4,
+  "payload": {
+    "title": "مشروع العمارة",
+    "categories": [
+      {
+        "label": "المهندسون",
+        "items": ["وسام", "تميم", "فؤاد", "زياد"]
+      },
+      {
+        "label": "المبنى",
+        "items": ["المتحف", "المكتبة", "البرج", "الجسر"]
+      },
+      {
+        "label": "المادة",
+        "items": ["الرخام", "الزجاج", "الخشب", "الحجر"]
+      },
+      {
+        "label": "الحيّ",
+        "items": ["الشرقي", "الغربي", "الأوسط", "الشمالي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "شُيّدت المكتبة في الحيّ الشمالي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "لم يستخدم فؤاد مادة الزجاج.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 1,
+          "primary": 2
+        }
+      },
+      {
+        "text": "اختار زياد البناء بمادة الحجر.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 3,
+          "primary": 3
+        }
+      },
+      {
+        "text": "يمتد الجسر في الحيّ الشرقي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 3,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "اكتسى المبنى في الحيّ الأوسط بمادة الرخام.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "يرتفع البرج في الحيّ الأوسط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "أشرف زياد على المشروع في الحيّ الغربي.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 1,
+          "primary": 3
+        }
+      },
+      {
+        "text": "عمل وسام في الحيّ الشمالي.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 3,
+          "primary": 0
+        }
+      },
+      {
+        "text": "استُخدم الخشب في تصميم الحيّ الشمالي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      }
+    ]
+  },
+  "solution": [
+    [3, 0, 2, 1],
+    [2, 1, 0, 3],
+    [1, 3, 2, 0]
+  ]
+}

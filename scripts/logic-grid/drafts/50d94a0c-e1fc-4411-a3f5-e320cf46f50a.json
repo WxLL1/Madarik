@@ -1,0 +1,65 @@
+{
+  "id": "50d94a0c-e1fc-4411-a3f5-e320cf46f50a",
+  "size": 3,
+  "payload": {
+    "title": "ورشة النجارة",
+    "categories": [
+      {
+        "label": "النجّارون",
+        "items": ["عامر", "هاني", "سراج"]
+      },
+      {
+        "label": "القطعة",
+        "items": ["الباب", "المكتب", "الرفّ"]
+      },
+      {
+        "label": "الخشب",
+        "items": ["البلوط", "الزان", "الأرز"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم يصنع هاني المكتب.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 1,
+          "primary": 1
+        }
+      },
+      {
+        "text": "اختار عامر خشب البلوط.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "صُنع الباب من خشب البلوط.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "نُفّذ الرفّ من خشب الزان.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [0, 1, 2]
+  ]
+}

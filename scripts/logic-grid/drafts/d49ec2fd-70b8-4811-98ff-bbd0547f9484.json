@@ -1,0 +1,64 @@
+{
+  "id": "d49ec2fd-70b8-4811-98ff-bbd0547f9484",
+  "size": 3,
+  "payload": {
+    "title": "محمية الطيور",
+    "categories": [
+      {
+        "label": "الباحثون",
+        "items": ["باسم", "طارق", "زياد"]
+      },
+      {
+        "label": "الطائر",
+        "items": ["الصقر", "العقاب", "البوم"]
+      },
+      {
+        "label": "المنطقة",
+        "items": ["الواحة", "الجبل", "الساحل"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "رصد طارق طائر الصقر.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "لم يزر زياد منطقة الواحة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      },
+      {
+        "text": "وثّق زياد ظهور طائر البوم.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 2,
+          "primary": 2
+        }
+      },
+      {
+        "text": "شوهد طائر العقاب في منطقة الساحل.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 0, 2],
+    [1, 2, 0]
+  ]
+}

@@ -30,15 +30,16 @@
 ```bash
 npm run logic-grid:new -- --size 3
 npm run logic-grid:new -- --size 4 --title "لغز رباعي" --output <directory>
-# المقرّر في C3.1 لتوليد هيكل منطقي حتمي فريد الحل قبل الصياغة الفصيحة:
 npm run logic-grid:skeleton -- --size 3 --count 12
+npm run logic-grid:skeleton -- --size 4 --count 12 --seed 42 --guide scripts/logic-grid/guides/batch.md
 ```
 
 - يكتب `logic-grid:new` قالبًا فارغًا يفشل التحقق عمدًا (نصوص البنود فارغة)،
   فلا يمكن استيراده قبل ملء العنوان والفئات والعناصر والبنود الفصيحة وحلّها
   الفريد.
-- **المسار الهجين المقرّر في `C3.1` (دون أي استدعاء AI API):** يولّد أمر
-  `logic-grid:skeleton` حلًّا عشوائيًا غير مكرر ضد `scripts/logic-grid/drafts/`
+- **المسار الهجين (`C3.1`، دون أي استدعاء AI API):** يولّد أمر
+  `logic-grid:skeleton` (الذي يدعم `--size` و`--count` و`--seed` و`--output`
+  و`--guide`) حلًّا عشوائيًا غير مكرر ضد `scripts/logic-grid/drafts/`
   ومجموعة `relations` دنيا مثبَتة بالتعداد (`countSolutions(..., 2) === 1`،
   ضمن 3–9 بنود لـ3×3 و4–16 بندًا لـ4×4) مع وصف مقروء لكل علاقة، ثم تُصاغ
   المواضيع والفئات والجمل العربية الفصيحة أوفلاين وتُمرَّر عبر المدقق الآلي.
@@ -67,6 +68,7 @@ npm run logic-grid:validate -- --path scripts/logic-grid/drafts
 
 ```bash
 npm run logic-grid:import
+npm run logic-grid:import -- --skip-approved --path scripts/logic-grid/drafts
 ```
 
 يتحقق من جميع المسودات بالفحوص نفسها أولًا، ثم يتصل بـSupabase عبر
@@ -74,9 +76,9 @@ npm run logic-grid:import
 مسار الألغاز اليومية؛ فلا يقبل مفتاح `anon` ولا publishable).
 
 - يقارن بالبصمة `(size, payload, solution)`: فما يطابق صفًّا معتمدًا يرفض
-  الاستيراد كله، وما يطابق صفًّا مسودة يُتخطى، والباقي يُدرج بحالة `draft` و
-  `xp_reward` المثبتة دائمًا (وفي `C3.2` عبر دفعات مجزّأة لتفادي حدود حجم طلب
-  PostgREST).
+  الاستيراد كله ما لم يُمرَّر `--skip-approved`، وما يطابق صفًّا مسودة يُتخطى،
+  والباقي يُدرج بحالة `draft` و`xp_reward` المثبتة دائمًا على دفعات مجزّأة
+  (`25` صفًا لكل طلب) لتفادي حدود حجم طلب PostgREST.
 - **خدمة الكتالوج الخفيف (`C3.4`–`C3.5`):** يجلب مسار `/api/games/logic/next`
   بيانات الكتالوج الخفيفة (`id` و`size` و`title` و`solved`) وحمولة `payload`
   للغز المختار فقط، مع شريط بحث بالعنوان المطبّع وتصفية المحلولة/غير المحلولة.
@@ -87,18 +89,19 @@ npm run logic-grid:import
 
 ```bash
 npm run logic-grid:review
+npm run logic-grid:review -- --summary
 npm run logic-grid:review -- --approve <id> --confirm-msa --confirm-solvable --confirm-fit
-# المقرّر في C3.2 للاعتماد الجماعي بعد مراجعة ملخص كل لغز والبنود والحل:
 npm run logic-grid:review -- --approve-batch --confirm-msa --confirm-solvable --confirm-fit
 ```
 
 يعرض الأمر كل مسودات `logic_puzzles` فئاتٍ وبنودًا وحلًّا كاملًا حسب ترتيب
-الإنشاء. الاعتماد عبر `--approve <id>` بالمعرف الرقمي (أو `--approve-batch`
-في `C3.2` بعد عرض ملخص كل لغز وبنوده وحله)، مع تأكيد البنود الثلاثة بأعلام
-منفصلة: `--confirm-msa` لفصحى البنود ووضوحها، و`--confirm-solvable` لإمكان
-تحصيل الحل الفريد خطوة بخطوة من البنود وحدها، و`--confirm-fit` لملاءمة الفئات
-والعناصر ثقافيًا ومطابقة كل نص لعلاقته الآلية. لا يُقبل علم واحد بديلًا عن
-البنود كلها.
+الإنشاء، ويعرض `--summary` ملخّص الدفعة مع تفاصيل كل لغز وبنوده وحله.
+الاعتماد عبر `--approve <id>` بالمعرف الرقمي أو `--approve-batch` (بعد التحقق
+الآلي المسبق من كل صف وتفرد العناوين في الدفعة)، مع تأكيد البنود الثلاثة
+بأعلام منفصلة: `--confirm-msa` لفصحى البنود ووضوحها، و`--confirm-solvable`
+لإمكان تحصيل الحل الفريد خطوة بخطوة من البنود وحدها، و`--confirm-fit` لملاءمة
+الفئات والعناصر ثقافيًا ومطابقة كل نص لعلاقته الآلية. لا يُقبل علم واحد بديلًا
+عن البنود كلها.
 
 الانتقال الوحيد هو `draft` إلى `approved`، والتحديث لا يطابق إلا صفًّا مسودة؛
 فلا يُعتمد لغز معتمد مرة أخرى ولا يُكتب فوق صف تغيّر بين القراءة والكتابة.

@@ -1,0 +1,109 @@
+{
+  "id": "d81fba6b-200f-418a-9073-66fe27a8dd61",
+  "size": 4,
+  "payload": {
+    "title": "أكاديمية الموسيقى العربية",
+    "categories": [
+      {
+        "label": "العازفون",
+        "items": ["شريف", "نزار", "حاتم", "رشدي"]
+      },
+      {
+        "label": "الآلة",
+        "items": ["العود", "القانون", "الناي", "الكمان"]
+      },
+      {
+        "label": "المقام",
+        "items": ["الرست", "البيات", "الحجاز", "النهاوند"]
+      },
+      {
+        "label": "الحفل",
+        "items": ["الربيعي", "الصيفي", "الخريفي", "الشتوي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "عُزف العود على مقام البيات.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم يُقدَّم مقام الحجاز في الحفل الشتوي.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 2,
+          "itemA": 2,
+          "categoryB": 3,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "صاحبت آلة الناي أنغام النهاوند.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 3
+        }
+      },
+      {
+        "text": "شارك العود في الحفل الخريفي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 3,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "عُزف الكمان على مقام الرست.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 3,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "أبدع نزار في العزف على القانون.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 1
+        }
+      },
+      {
+        "text": "تولّى حاتم العزف على الكمان.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 3,
+          "primary": 2
+        }
+      },
+      {
+        "text": "تألّق شريف خلال الحفل الصيفي.",
+        "relation": {
+          "kind": "is",
+          "category": 3,
+          "item": 1,
+          "primary": 0
+        }
+      }
+    ]
+  },
+  "solution": [
+    [3, 1, 0, 2],
+    [2, 3, 1, 0],
+    [1, 0, 3, 2]
+  ]
+}

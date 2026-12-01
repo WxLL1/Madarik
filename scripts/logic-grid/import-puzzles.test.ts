@@ -1,28 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { LogicBankItem } from "../../lib/game/logic-grid";
-import { importLogicDrafts } from "./import-puzzles";
+import { LOGIC_IMPORT_CHUNK_SIZE, importLogicDrafts } from "./import-puzzles";
 
 const MIXED_SOLUTION = [
   [0, 1, 2],
   [0, 1, 2],
 ];
 
-function createSize4Item(id: string): LogicBankItem {
+function createSize4Item(id: string, titleSuffix = ""): LogicBankItem {
+  const categories = [
+    { label: "الأشخاص", items: ["أحمد", "خالد", "عمر", "سعد"] },
+    { label: "المدن", items: ["جدة", "الرياض", "الدمام", "مكة"] },
+    { label: "الهوايات", items: ["القراءة", "الرسم", "السباحة", "المشي"] },
+    { label: "الحيوانات", items: ["قطة", "كلب", "أرنب", "عصفور"] },
+  ];
   return {
     id,
     size: 4,
     payload: {
-      title: "لغز رباعي",
-      categories: [
-        { label: "الأشخاص", items: ["أحمد", "خالد", "عمر", "سعد"] },
-        { label: "المدن", items: ["جدة", "الرياض", "الدمام", "مكة"] },
-        { label: "الهوايات", items: ["القراءة", "الرسم", "السباحة", "المشي"] },
-        { label: "الحيوانات", items: ["قطة", "كلب", "أرنب", "عصفور"] },
-      ],
+      title: titleSuffix ? `لغز رباعي ${titleSuffix}` : "لغز رباعي",
+      categories,
       clues: [1, 2, 3].flatMap((category) =>
         [0, 1, 2].map((item) => ({
-          text: `ربط مباشر ${category}-${item}.`,
+          text: `${categories[0]!.items[item + 1]!} يرتبط بـ ${categories[category]!.items[item]!}.`,
           relation: { kind: "is", category, item, primary: item + 1 },
         })),
       ),
@@ -53,7 +54,7 @@ function createItem(id: string): LogicBankItem {
         },
         {
           text: "ليلى ليست في الدمام.",
-          relation: { kind: "isNot", category: 1, item: 1, primary: 2 },
+          relation: { kind: "isNot", category: 1, item: 2, primary: 1 },
         },
         {
           text: "هواية سارة هي القراءة.",
@@ -221,5 +222,154 @@ describe("importLogicDrafts", () => {
       "No logic grid drafts",
     );
     expect(dependencies.findExistingBySizes).not.toHaveBeenCalled();
+  });
+
+  it("skips approved collisions and inserts only new drafts when skipApproved is true", async () => {
+    const approved = createItem(UUID_PATTERN(1));
+    const fresh = createSize4Item(UUID_PATTERN(2));
+    const dependencies = {
+      findExistingBySizes: vi.fn().mockResolvedValue([
+        {
+          id: 7,
+          size: 3,
+          payload: approved.payload,
+          solution: approved.solution,
+          xp_reward: 50,
+          status: "approved",
+        },
+      ]),
+      insertDrafts: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const result = await importLogicDrafts([approved, fresh], dependencies, {
+      skipApproved: true,
+    });
+
+    expect(result).toEqual({ inserted: 1, skippedIds: [approved.id] });
+    expect(dependencies.insertDrafts).toHaveBeenCalledOnce();
+    expect(dependencies.insertDrafts.mock.calls[0]?.[0]).toHaveLength(1);
+    expect(dependencies.insertDrafts.mock.calls[0]?.[0][0]).toMatchObject({
+      size: 4,
+      xp_reward: 90,
+      status: "draft",
+    });
+  });
+
+  it("refuses duplicate normalized titles before querying the database", async () => {
+    const first = createItem(UUID_PATTERN(1));
+    const duplicateTitle = createSize4Item(UUID_PATTERN(2));
+    duplicateTitle.payload.title = "  لغز الاشخاص والمدن ";
+    const dependencies = createDependencies();
+
+    await expect(
+      importLogicDrafts([first, duplicateTitle], dependencies),
+    ).rejects.toThrow("Duplicate normalized title");
+    expect(dependencies.findExistingBySizes).not.toHaveBeenCalled();
+    expect(dependencies.insertDrafts).not.toHaveBeenCalled();
+  });
+
+  it("inserts large imports in chunks of LOGIC_IMPORT_CHUNK_SIZE rows", async () => {
+    const arabicOrdinals = [
+      "الأول",
+      "الثاني",
+      "الثالث",
+      "الرابع",
+      "الخامس",
+      "السادس",
+      "السابع",
+      "الثامن",
+      "التاسع",
+      "العاشر",
+      "الحادي عشر",
+      "الثاني عشر",
+      "الثالث عشر",
+      "الرابع عشر",
+      "الخامس عشر",
+      "السادس عشر",
+      "السابع عشر",
+      "الثامن عشر",
+      "التاسع عشر",
+      "العشرون",
+      "الحادي والعشرون",
+      "الثاني والعشرون",
+      "الثالث والعشرون",
+      "الرابع والعشرون",
+      "الخامس والعشرون",
+      "السادس والعشرون",
+      "السابع والعشرون",
+      "الثامن والعشرون",
+      "التاسع والعشرون",
+      "الثلاثون",
+    ];
+    const items = arabicOrdinals.map((label, index) => {
+      const base = createSize4Item(UUID_PATTERN(index + 1), label);
+      return {
+        ...base,
+        solution: [
+          [1, 2, 3, 0],
+          [1, 2, 3, 0],
+          [1, 2, 3, 0],
+        ],
+      };
+    });
+    // Vary solutions and clue primaries via valid permutations so cross-file checks pass.
+    const permutations: [number, number, number, number][] = [
+      [1, 2, 3, 0],
+      [1, 2, 0, 3],
+      [1, 3, 2, 0],
+      [1, 3, 0, 2],
+      [1, 0, 2, 3],
+      [1, 0, 3, 2],
+      [2, 1, 3, 0],
+      [2, 1, 0, 3],
+      [2, 3, 1, 0],
+      [2, 3, 0, 1],
+      [2, 0, 1, 3],
+      [2, 0, 3, 1],
+      [3, 1, 2, 0],
+      [3, 1, 0, 2],
+      [3, 2, 1, 0],
+      [3, 2, 0, 1],
+      [3, 0, 1, 2],
+      [3, 0, 2, 1],
+      [0, 1, 2, 3],
+      [0, 1, 3, 2],
+      [0, 2, 1, 3],
+      [0, 2, 3, 1],
+      [0, 3, 1, 2],
+      [0, 3, 2, 1],
+    ];
+    const uniqueItems = items.map((item, index) => {
+      const p0 = permutations[index % permutations.length]!;
+      const p1 = permutations[Math.floor(index / permutations.length)]!;
+      const p2 = permutations[(index + 7) % permutations.length]!;
+      const solution = [p0, p1, p2];
+      return {
+        ...item,
+        payload: {
+          ...item.payload,
+          clues: [1, 2, 3].flatMap((category) =>
+            [0, 1, 2].map((itemIdx) => {
+              const primary = solution[category - 1]![itemIdx]!;
+              return {
+                text: `${item.payload.categories[0]!.items[primary]!} يرتبط بـ ${item.payload.categories[category]!.items[itemIdx]!}.`,
+                relation: { kind: "is" as const, category, item: itemIdx, primary },
+              };
+            }),
+          ),
+        },
+        solution,
+      };
+    });
+
+    const dependencies = createDependencies();
+    const result = await importLogicDrafts(uniqueItems, dependencies);
+
+    expect(result.inserted).toBe(30);
+    expect(dependencies.insertDrafts).toHaveBeenCalledTimes(2);
+    expect(dependencies.insertDrafts.mock.calls.map((call) => call[0].length)).toEqual([
+      LOGIC_IMPORT_CHUNK_SIZE,
+      30 - LOGIC_IMPORT_CHUNK_SIZE,
+    ]);
   });
 });

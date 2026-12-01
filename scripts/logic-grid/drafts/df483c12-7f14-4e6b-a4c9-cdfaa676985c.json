@@ -1,0 +1,65 @@
+{
+  "id": "df483c12-7f14-4e6b-a4c9-cdfaa676985c",
+  "size": 3,
+  "payload": {
+    "title": "قافلة الصحراء",
+    "categories": [
+      {
+        "label": "الرحّالة",
+        "items": ["حارث", "فارس", "يزن"]
+      },
+      {
+        "label": "المسار",
+        "items": ["الكثبان", "الوادي", "الهضبة"]
+      },
+      {
+        "label": "الزاد",
+        "items": ["التمر", "اللبن", "الخبز"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "حمل سالك مسار الكثبان معه اللبن.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "تزوّد عابر الهضبة بوجبة التمر.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "سلك حارث طريق الوادي.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يعبر فارس طريق الهضبة.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 0, 2],
+    [2, 1, 0]
+  ]
+}

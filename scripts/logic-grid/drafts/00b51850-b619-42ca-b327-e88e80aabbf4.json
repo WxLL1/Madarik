@@ -1,0 +1,65 @@
+{
+  "id": "00b51850-b619-42ca-b327-e88e80aabbf4",
+  "size": 3,
+  "payload": {
+    "title": "مهرجان التمور",
+    "categories": [
+      {
+        "label": "المزارعون",
+        "items": ["حمد", "سالم", "يوسف"]
+      },
+      {
+        "label": "الصنف",
+        "items": ["الخلاص", "السكري", "العجوة"]
+      },
+      {
+        "label": "العبوة",
+        "items": ["الصندوق", "السلة", "الكيس"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "عرض سالم تمر الخلاص.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 0,
+          "primary": 1
+        }
+      },
+      {
+        "text": "لم يُعبّئ حمد تموره في الصندوق.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "لم يُحفظ تمر العجوة في الصندوق.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "قُدّم تمر الخلاص داخل الكيس.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 2, 0],
+    [2, 0, 1]
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "5d9b9ca4-92db-4fe7-8817-74393429c9b6",
+  "size": 3,
+  "payload": {
+    "title": "مرسم الألوان المائية",
+    "categories": [
+      {
+        "label": "الرسّامات",
+        "items": ["غادة", "أسماء", "سميرة"]
+      },
+      {
+        "label": "اللوحة",
+        "items": ["الميناء", "الغروب", "البستان"]
+      },
+      {
+        "label": "الورق",
+        "items": ["القطني", "المحبّب", "الناعم"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "لم تُرسم لوحة الميناء على الورق المحبّب.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 1
+        }
+      },
+      {
+        "text": "لم تستخدم أسماء الورق الناعم.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 2,
+          "primary": 1
+        }
+      },
+      {
+        "text": "رُسمت لوحة الغروب على الورق القطني.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "أبدعت سميرة لوحة الغروب.",
+        "relation": {
+          "kind": "is",
+          "category": 1,
+          "item": 1,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 2, 1],
+    [2, 1, 0]
+  ]
+}

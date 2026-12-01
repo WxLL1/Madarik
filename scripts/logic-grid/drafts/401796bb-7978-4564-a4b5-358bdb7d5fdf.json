@@ -1,0 +1,65 @@
+{
+  "id": "401796bb-7978-4564-a4b5-358bdb7d5fdf",
+  "size": 3,
+  "payload": {
+    "title": "مسابقة الخط العربي",
+    "categories": [
+      {
+        "label": "الخطّاطات",
+        "items": ["سلوى", "مروة", "ندى"]
+      },
+      {
+        "label": "الخطّ",
+        "items": ["النسخ", "الرقعة", "الثلث"]
+      },
+      {
+        "label": "الحبر",
+        "items": ["الأسود", "الكحلي", "الذهبي"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "كتبت سلوى لوحتها بالحبر الذهبي.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 2,
+          "primary": 0
+        }
+      },
+      {
+        "text": "خُطّ أسلوب الثلث بالحبر الذهبي.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "استُخدم الحبر الأسود لكتابة خطّ الرقعة.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 1,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم تستخدم ندى الحبر الأسود.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [2, 1, 0],
+    [1, 2, 0]
+  ]
+}

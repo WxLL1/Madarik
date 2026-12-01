@@ -1,0 +1,64 @@
+{
+  "id": "e0aaa365-0d29-4148-899b-3ce2b86e76b2",
+  "size": 3,
+  "payload": {
+    "title": "مرفأ الصيادين",
+    "categories": [
+      {
+        "label": "الصيّادون",
+        "items": ["سلمان", "ماهر", "وليد"]
+      },
+      {
+        "label": "القارب",
+        "items": ["الشراع", "المجداف", "المحرك"]
+      },
+      {
+        "label": "الصيد",
+        "items": ["الهامور", "الكنعد", "الشعري"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "اصطاد ماهر سمك الكنعد.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 1,
+          "primary": 1
+        }
+      },
+      {
+        "text": "لم يصطد سلمان سمك الهامور.",
+        "relation": {
+          "kind": "isNot",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "عاد قارب الشراع بصيد الشعري.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم يُبحر ماهر بقارب المحرك.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 2,
+          "primary": 1
+        }
+      }
+    ]
+  },
+  "solution": [
+    [0, 1, 2],
+    [2, 1, 0]
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "b9361c23-6fc0-4319-828e-04607cdb8626",
+  "size": 3,
+  "payload": {
+    "title": "مناحل العسل",
+    "categories": [
+      {
+        "label": "النحّالون",
+        "items": ["خليفة", "زيان", "طلال"]
+      },
+      {
+        "label": "المرعى",
+        "items": ["السدر", "الطلح", "البرسيم"]
+      },
+      {
+        "label": "الوعاء",
+        "items": ["القارورة", "الجرة", "المطربان"]
+      }
+    ],
+    "clues": [
+      {
+        "text": "عبّأ خليفة عسله في القارورة.",
+        "relation": {
+          "kind": "is",
+          "category": 2,
+          "item": 0,
+          "primary": 0
+        }
+      },
+      {
+        "text": "جُمع عسل البرسيم داخل المطربان.",
+        "relation": {
+          "kind": "together",
+          "categoryA": 1,
+          "itemA": 2,
+          "categoryB": 2,
+          "itemB": 2
+        }
+      },
+      {
+        "text": "لم يُسكب عسل السدر في القارورة.",
+        "relation": {
+          "kind": "apart",
+          "categoryA": 1,
+          "itemA": 0,
+          "categoryB": 2,
+          "itemB": 0
+        }
+      },
+      {
+        "text": "لم يجْنِ طلال عسل السدر.",
+        "relation": {
+          "kind": "isNot",
+          "category": 1,
+          "item": 0,
+          "primary": 2
+        }
+      }
+    ]
+  },
+  "solution": [
+    [1, 0, 2],
+    [0, 1, 2]
+  ]
+}

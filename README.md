@@ -53,6 +53,7 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run sudoku:import` | Validate and import Sudoku drafts to `sudoku_puzzles` as `draft` |
 | `npm run sudoku:review` | Review and approve `sudoku_puzzles` drafts |
 | `npm run logic-grid:new` | Scaffold a blank Logic Grid draft template (`scripts/logic-grid/README.md`) |
+| `npm run logic-grid:skeleton` | Generate deterministic unique-solution Logic Grid skeletons offline before MSA authoring |
 | `npm run logic-grid:validate` | Validate Logic Grid drafts (schema, clue satisfaction, unique solution) |
 | `npm run logic-grid:import` | Validate and import Logic Grid drafts to `logic_puzzles` as `draft` |
 | `npm run logic-grid:review` | Review and approve `logic_puzzles` drafts |
@@ -63,9 +64,6 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run verify:rls` | Verify that the Supabase anon key cannot read/write any table or run server-only RPCs |
 | `npm run format` | Prettier, write |
 | `npm run format:check` | Prettier, check only |
-
-> Planned in `tasks2.md` (`C3.1`): `npm run logic-grid:skeleton` will generate
-> deterministic unique-solution Logic Grid skeletons offline before MSA authoring.
 
 ## Environment
 

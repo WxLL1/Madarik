@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
 import { QueryProvider } from "@/components/query-provider";
 import { DirectionProvider } from "@/components/ui/direction";
+import { MADARIK_DISCLAIMER } from "@/lib/disclaimer";
 import { publicEnv } from "@/lib/env";
 import { pageOpenGraph } from "@/lib/open-graph";
 import "./globals.css";
@@ -17,19 +18,16 @@ const fontSans = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
-const DESCRIPTION =
-  "منصّة عربية مجانية للتحدّيات الذهنية اليومية القصيرة، للترفيه لا أكثر.";
-
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
   title: {
     default: "مدارك",
     template: "%s | مدارك",
   },
-  description: DESCRIPTION,
+  description: MADARIK_DISCLAIMER,
   openGraph: pageOpenGraph({
     title: "مدارك",
-    description: DESCRIPTION,
+    description: MADARIK_DISCLAIMER,
     url: "/",
   }),
   /* X falls back to the OG title/description/image when the twitter:* tags

@@ -13,7 +13,7 @@ export function StreakSummary({
   if (current === 0) {
     return (
       <p className="text-sm leading-relaxed text-muted-foreground">
-        لم تبدأ سلسلتك بعد. أنهِ لغز اليوم لتبدأها.
+        لم تبدأ سلسلتك بعد. أنهِ أيّ تحدٍّ اليوم لتبدأها.
       </p>
     );
   }

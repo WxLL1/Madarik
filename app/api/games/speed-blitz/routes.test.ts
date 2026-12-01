@@ -150,6 +150,101 @@ describe("POST /api/games/speed-blitz/start", () => {
     });
   });
 
+  it("strips internal validation metadata from real question payloads", async () => {
+    const client = useClient();
+    client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
+    client.enqueue("blitz_questions", {
+      data: [
+        {
+          id: 11,
+          tier: 1,
+          payload: {
+            kind: "arithmetic",
+            prompt: "احسب: 2 + 2",
+            options: ["3", "4", "5", "6"],
+            a: 2,
+            b: 2,
+            op: "+",
+          },
+        },
+      ],
+      error: null,
+    });
+    client.enqueue("blitz_questions", {
+      data: [
+        {
+          id: 22,
+          tier: 2,
+          payload: {
+            kind: "odd_one_out",
+            prompt: "أيّ كلمة لا تنتمي إلى المجموعة؟",
+            options: ["أسد", "قط", "تفاح", "نمر"],
+            categories: ["الحيوانات", "الحيوانات", "الفواكه", "الحيوانات"],
+          },
+        },
+      ],
+      error: null,
+    });
+    client.enqueue("blitz_questions", {
+      data: [
+        {
+          id: 33,
+          tier: 3,
+          payload: {
+            kind: "sequence",
+            prompt: "ما العدد الناقص في المتتالية؟ 2، 4، ؟، 8",
+            options: ["6", "5", "7", "9"],
+            rule: { kind: "arithmetic", start: 2, step: 2 },
+            missingIndex: 2,
+            termsCount: 4,
+          },
+        },
+      ],
+      error: null,
+    });
+    client.enqueue("blitz_runs", { data: { id: RUN_ID }, error: null });
+
+    const response = await blitzStart(
+      post("/api/games/speed-blitz/start", undefined, "203.0.113.15"),
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.questions).toEqual([
+      {
+        id: 11,
+        tier: 1,
+        payload: {
+          kind: "arithmetic",
+          prompt: "احسب: 2 + 2",
+          options: ["3", "4", "5", "6"],
+        },
+      },
+      {
+        id: 22,
+        tier: 2,
+        payload: {
+          kind: "odd_one_out",
+          prompt: "أيّ كلمة لا تنتمي إلى المجموعة؟",
+          options: ["أسد", "قط", "تفاح", "نمر"],
+        },
+      },
+      {
+        id: 33,
+        tier: 3,
+        payload: {
+          kind: "sequence",
+          prompt: "ما العدد الناقص في المتتالية؟ 2، 4، ؟، 8",
+          options: ["6", "5", "7", "9"],
+        },
+      },
+    ]);
+    const serialized = JSON.stringify(body);
+    expect(serialized).not.toContain("categories");
+    expect(serialized).not.toContain("missingIndex");
+    expect(serialized).not.toContain("rule");
+  });
+
   it("enforces the 12-runs-per-day cap server-side", async () => {
     const client = useClient();
     client.enqueue("blitz_runs", { data: null, error: null, count: 12 });

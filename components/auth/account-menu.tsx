@@ -10,6 +10,8 @@ import { authClient } from "@/lib/auth-client";
 import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
 import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
 import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
+import { clearNBackSessionCache } from "@/lib/n-back/clear-nback-session-cache";
+import { clearBlitzSessionCache } from "@/lib/speed-blitz/clear-blitz-session-cache";
 import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,8 @@ export function AccountMenu() {
     clearDailySessionCache(queryClient);
     clearSudokuSessionCache(queryClient);
     clearLogicSessionCache(queryClient);
+    clearNBackSessionCache(queryClient);
+    clearBlitzSessionCache(queryClient);
     router.replace("/");
     // Server components (this header included) must re-render as guest.
     router.refresh();

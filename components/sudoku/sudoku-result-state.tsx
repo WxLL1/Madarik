@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ interface SudokuResultStateProps {
   readonly size: SudokuSize;
   readonly elapsedMs: number;
   readonly signedIn: boolean;
+  readonly currentDisplayName?: string | null;
   readonly summary: GameResultSummary | null;
   readonly newlyUnlockedSize: SudokuSize | null;
   readonly achievementCatalog?: MeResponse["achievements"];
@@ -46,6 +48,7 @@ export function SudokuResultState({
   size,
   elapsedMs,
   signedIn,
+  currentDisplayName,
   summary,
   newlyUnlockedSize,
   achievementCatalog,
@@ -169,6 +172,13 @@ export function SudokuResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
+
+      <LeaderboardPanel
+        game="sudoku"
+        initialCategory={String(size)}
+        currentDisplayName={currentDisplayName}
+        signedIn={signedIn}
+      />
     </SudokuSurface>
   );
 }

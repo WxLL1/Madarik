@@ -2,6 +2,7 @@ import { AwardIcon, CheckCircle2Icon, RotateCcwIcon, SparklesIcon } from "lucide
 import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { StreakSummary } from "@/components/streak-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ interface LogicResultStateProps {
   readonly size: LogicGridSize;
   readonly elapsedMs: number;
   readonly signedIn: boolean;
+  readonly currentDisplayName?: string | null;
   readonly summary: GameResultSummary | null;
   readonly achievementCatalog?: MeResponse["achievements"];
   readonly onPlayNext: () => void;
@@ -39,6 +41,7 @@ export function LogicResultState({
   size,
   elapsedMs,
   signedIn,
+  currentDisplayName,
   summary,
   achievementCatalog,
   onPlayNext,
@@ -132,6 +135,13 @@ export function LogicResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
+
+      <LeaderboardPanel
+        game="logic_grid"
+        initialCategory={String(size)}
+        currentDisplayName={currentDisplayName}
+        signedIn={signedIn}
+      />
     </LogicSurface>
   );
 }

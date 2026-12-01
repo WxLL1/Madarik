@@ -1,4 +1,5 @@
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { MatrixGrid } from "./matrix-grid";
@@ -14,6 +15,7 @@ interface MatrixStartStateProps {
   /** Whether the session (and, for a signed-in user, the server profile) is
    *  still resolving — a skeleton holds the stats line's shape meanwhile. */
   readonly signedIn: boolean;
+  readonly currentDisplayName?: string | null;
   readonly statsPending: boolean;
   readonly onStart: () => void;
 }
@@ -25,6 +27,7 @@ export function MatrixStartState({
   bestLevel,
   plays,
   signedIn,
+  currentDisplayName,
   statsPending,
   onStart,
 }: MatrixStartStateProps) {
@@ -83,6 +86,12 @@ export function MatrixStartState({
       <Button size="lg" className="h-11 min-w-32 self-start" onClick={onStart}>
         ابدأ اللعب
       </Button>
+
+      <LeaderboardPanel
+        game="matrix"
+        currentDisplayName={currentDisplayName}
+        signedIn={signedIn}
+      />
     </MatrixSurface>
   );
 }

@@ -4,7 +4,7 @@ import { MatrixScreen } from "@/components/matrix/matrix-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
-  "تدريب بصري ترفيهي قصير: راقب البلاطات المضيئة ثم أعد إنتاجها من ذاكرتك، بلا تسجيل.";
+  "تدريب بصري ترفيهي قصير: راقب البلاطات المضيئة ثم أعد إنتاجها من ذاكرتك.";
 
 export const metadata: Metadata = {
   title: "ذاكرة المصفوفة",

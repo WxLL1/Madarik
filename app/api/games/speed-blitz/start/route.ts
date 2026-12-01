@@ -7,13 +7,13 @@ import {
   gameSession,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { drawApprovedBlitzQuestions } from "@/lib/api/speed-blitz-bank";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 import {
   BLITZ_MAX_RUNS_PER_DAY,
   resolveBlitzWeekStart,
 } from "@/lib/progression/speed-blitz";
 import { getRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
-import { shuffle } from "@/lib/game/shuffle";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -22,21 +22,12 @@ const DAY_MS = 24 * 60 * 60 * 1_000;
 // against the database below.
 const startRateLimiter = new FixedWindowRateLimiter(6, 60_000);
 
-/** Draw sizes per tier: enough for the worst-case 90 s answer rate. */
-const bucketSizes = { 1: 60, 2: 40, 3: 40 } as const;
-
-const questionRowSchema = z.strictObject({
-  id: z.number().int().positive(),
-  tier: z.number().int().min(1).max(3),
-  payload: z.unknown(),
-});
-
 /**
  * POST /api/games/speed-blitz/start — creates the server-side run row and
- * issues the questions per tier bucket WITHOUT their answers (PRD §5.16):
- * the client presents the next question from the bucket matching its live
- * combo; the server enforces the tier ladder at answer time. Maximum 12 runs
- * per user per Riyadh day, server-enforced.
+ * issues the questions per tier bucket WITHOUT answers or machine metadata
+ * (PRD §5.16): the client presents the next question from the bucket matching
+ * its live combo; the server enforces the tier ladder at answer time. Maximum
+ * 12 runs per user per Riyadh day, server-enforced.
  */
 export async function POST(request: Request): Promise<Response> {
   return withGameRoute(() => handlePOST(request));
@@ -76,31 +67,9 @@ async function handlePOST(request: Request): Promise<Response> {
     return createGameErrorResponse("DAILY_RUN_LIMIT");
   }
 
-  // Per-tier buckets, drawn from the approved bank and shuffled so no client
-  // can predict or reuse an order across runs. A run needs every tier: the
-  // combo ladder would otherwise strand the player at a missing bucket.
-  const questions: z.infer<typeof questionRowSchema>[] = [];
-  for (const tier of [1, 2, 3] as const) {
-    const { data, error } = await client
-      .from("blitz_questions")
-      .select("id, tier, payload")
-      .eq("status", "approved")
-      .eq("tier", tier);
-
-    if (error) {
-      return createGameErrorResponse("PUZZLE_UNAVAILABLE");
-    }
-
-    const rows = (data ?? []).flatMap((row) => {
-      const parsed = questionRowSchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    });
-
-    if (rows.length === 0) {
-      return createGameErrorResponse("PUZZLE_UNAVAILABLE");
-    }
-
-    questions.push(...shuffle(rows).slice(0, bucketSizes[tier]));
+  const drawn = await drawApprovedBlitzQuestions(client);
+  if (!drawn.ok) {
+    return createGameErrorResponse("PUZZLE_UNAVAILABLE");
   }
 
   const { data: run, error: insertError } = await client
@@ -108,7 +77,7 @@ async function handlePOST(request: Request): Promise<Response> {
     .insert({
       user_id: session.userId,
       week_start: resolveBlitzWeekStart(today),
-      question_ids: questions.map((question) => question.id),
+      question_ids: drawn.questions.map((question) => question.id),
     })
     .select("id")
     .single();
@@ -124,10 +93,6 @@ async function handlePOST(request: Request): Promise<Response> {
 
   return createGameSuccessResponse({
     run_id: runId.data,
-    questions: questions.map((question) => ({
-      id: question.id,
-      tier: question.tier,
-      payload: question.payload,
-    })),
+    questions: drawn.questions,
   });
 }

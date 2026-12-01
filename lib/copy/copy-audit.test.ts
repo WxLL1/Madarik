@@ -7,11 +7,13 @@ import { describe, expect, it } from "vitest";
 import { MADARIK_DISCLAIMER } from "@/lib/disclaimer";
 
 /**
- * The copy audit (PRD §2, tasks.md 9.3) as a durable guard: the forbidden
- * claim vocabulary, Latin punctuation inside Arabic sentences, and
- * Arabic-Indic digits are scanned over every production source file, and the
- * verbatim disclaimer is pinned byte-for-byte. MSA-only wording cannot be
- * automated and stays a manual review, documented in the task notes.
+ * The copy audit (PRD §2, §5.18; tasks.md P7.4) as a durable guard: the
+ * forbidden claim vocabulary (zero-tolerance — no carrier line remains in
+ * Phase 2), retired no-sign-up claims, Latin punctuation inside Arabic
+ * sentences, and Arabic-Indic digits are scanned over every production source
+ * file, while the pinned platform description and home hero are checked
+ * byte-for-byte. MSA-only wording cannot be automated and stays a manual
+ * review.
  */
 
 const projectRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -28,18 +30,23 @@ const moduleExtensions = new Set([
 ]);
 const testFilePattern = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 
-/** PRD §2 verbatim; the exported constant must match it byte-for-byte. */
-const PRD_DISCLAIMER =
-  "مدارك تحدٍّ ذهني ترفيهي وليس أداة علاجية أو طبية، ولا يَعِد بتحسين الذاكرة أو التركيز.";
+/** PRD §2, §5.18 verbatim; MADARIK_DISCLAIMER must match byte-for-byte. */
+const PINNED_PLATFORM_DESCRIPTION =
+  "مدارك منصّة عربية مجانية للتحدّي الذهني اليومي القصير";
+
+/** PRD §2, §5.18 verbatim; the home hero subtitle must match byte-for-byte. */
+const PINNED_HOME_HERO = "تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى";
 
 /**
  * Claim vocabulary from PRD §2 and its Arabic cognates, matched against
- * tashkeel-stripped text so diacritic variants cannot slip past. The only
- * permitted carrier is the mandated disclaimer itself: every matching line
- * must contain the verbatim string, because it negates the claim in place.
+ * tashkeel-stripped text so diacritic variants cannot slip past. Zero
+ * tolerance: Phase 2 has no carrier disclaimer line.
  */
 const FORBIDDEN_CLAIM_PATTERN =
   /(علاج|يعالج|شفا|يشفي|يحسن|تحسين|يعزز|تعزيز|يزيد|تنشيط|علمي|مثبت|فرط الحركة|ADHD|يفيد|فائدة|مفيد|يقوي|تقوية)/i;
+
+/** Retired Phase 1 no-sign-up phrasing (PRD §2, §5.18), matched after tashkeel stripping. */
+const RETIRED_NO_SIGNUP_PATTERN = /بلا\s+تسجيل/;
 
 /** Latin comma, semicolon, and question mark never touch Arabic letters;
  * the ASCII period stays allowed because Arabic sentences end with it. */
@@ -94,32 +101,25 @@ function findProductionLines(): ScannedLine[] {
     });
 }
 
-function findClaimViolations(lines: ScannedLine[]): string[] {
-  return lines
-    .filter(({ text }) => {
-      const stripped = stripTashkeel(text);
-      return (
-        FORBIDDEN_CLAIM_PATTERN.test(stripped) && !text.includes(MADARIK_DISCLAIMER)
-      );
-    })
-    .map(
-      ({ path, line, text }) =>
-        `${path}:${line} carries claim vocabulary outside the mandated disclaimer: ${text.trim().slice(0, 80)}`,
-    );
-}
-
 function findPatternViolations(
   lines: ScannedLine[],
   pattern: RegExp,
   reason: string,
+  options?: { readonly normalizeTashkeel?: boolean },
 ): string[] {
   return lines
-    .filter(({ text }) => pattern.test(text))
-    .map(({ path, line }) => `${path}:${line} ${reason}`);
+    .filter(({ text }) => {
+      const target = options?.normalizeTashkeel ? stripTashkeel(text) : text;
+      return pattern.test(target);
+    })
+    .map(
+      ({ path, line, text }) =>
+        `${path}:${line} ${reason}: ${text.trim().slice(0, 80)}`,
+    );
 }
 
-describe("copy audit (PRD §2)", () => {
-  it("keeps the claim vocabulary out of every surface except the negating disclaimer", () => {
+describe("copy audit (PRD §2, §5.18)", () => {
+  it("keeps the claim vocabulary completely out of production code (zero tolerance)", () => {
     const lines = findProductionLines();
 
     expect(
@@ -127,18 +127,25 @@ describe("copy audit (PRD §2)", () => {
       "Production source lines were found for the scan",
     ).toBeGreaterThan(0);
 
-    const carryingFiles = new Set(
-      lines
-        .filter(({ text }) => text.includes(MADARIK_DISCLAIMER))
-        .map(({ path }) => path),
-    );
-
     expect(
-      [...carryingFiles],
-      "The verbatim disclaimer must exist in production source",
-    ).toContain("lib/disclaimer.ts");
+      findPatternViolations(
+        lines,
+        FORBIDDEN_CLAIM_PATTERN,
+        "carries forbidden claim vocabulary (PRD §2)",
+        { normalizeTashkeel: true },
+      ),
+    ).toEqual([]);
+  });
 
-    expect(findClaimViolations(lines)).toEqual([]);
+  it("keeps retired no-sign-up claims out of production code", () => {
+    expect(
+      findPatternViolations(
+        findProductionLines(),
+        RETIRED_NO_SIGNUP_PATTERN,
+        "carries retired no-sign-up wording (PRD §2, §5.18)",
+        { normalizeTashkeel: true },
+      ),
+    ).toEqual([]);
   });
 
   it("keeps Latin punctuation out of Arabic sentences", () => {
@@ -161,22 +168,29 @@ describe("copy audit (PRD §2)", () => {
     ).toEqual([]);
   });
 
-  it("pins the disclaimer byte-for-byte and keeps both mandated surfaces on the shared constant", () => {
-    expect(MADARIK_DISCLAIMER).toBe(PRD_DISCLAIMER);
+  it("pins the platform description and home hero byte-for-byte and mandates the shared constant", () => {
+    expect(MADARIK_DISCLAIMER).toBe(PINNED_PLATFORM_DESCRIPTION);
+
+    const homeText = readFileSync(join(projectRoot, "app/page.tsx"), "utf8");
+    expect(
+      homeText,
+      "app/page.tsx must render the pinned PRD §2 home hero byte-for-byte",
+    ).toContain(PINNED_HOME_HERO);
 
     for (const [surface, source] of [
       ["footer", "components/site-footer.tsx"],
       ["About", "app/about/page.tsx"],
+      ["root layout", "app/layout.tsx"],
     ] as const) {
       const text = readFileSync(join(projectRoot, source), "utf8");
       expect(
         text,
-        `${surface} must render the shared MADARIK_DISCLAIMER constant, never its own copy`,
+        `${surface} must consume the shared MADARIK_DISCLAIMER constant, never its own copy`,
       ).toContain("MADARIK_DISCLAIMER");
       expect(
         text,
-        `${surface} must not inline a second disclaimer string`,
-      ).not.toContain("أداة علاجية");
+        `${surface} must not hardcode a duplicate copy of the pinned platform description`,
+      ).not.toContain(PINNED_PLATFORM_DESCRIPTION);
     }
   });
 });

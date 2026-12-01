@@ -912,15 +912,139 @@ checker rejects any bank item whose clues/answers cannot be proven.
 > verified transition-duration 0s. Gates: 1259 tests (87 files), typecheck,
 > eslint, prettier on touched files, verify:rls (20 tables + 5 RPCs),
 > physical-utility/digit greps, and next build green.
-- [ ] P5.3 /n-back: sequential symbols, timed match/no-match controls, session
+- [x] P5.3 /n-back: sequential symbols, timed match/no-match controls, session
       end + accuracy result.
-- [ ] P5.4 /reverse-recall: display → hide → reverse keypad input; length
+
+> P5.3 notes: API contract in lib/api/n-back.ts + session-guarded GET
+> /api/games/n-back/state (401 for guests, reads game_progress + game_results
+> mode='2' to expose exact 0/3..2/3 qualifying >=80% progress toward 3-Back
+> without touching /api/me or record_game_result; 5 route tests). Client layer
+> in lib/n-back/ (fetchNBackState with 3 contract tests, useNBackState disabled
+> for guests, useNBackFinish invalidating me + nback-state + leaderboards/n_back,
+> and clearNBackSessionCache wired into sign-in/sign-up/sign-out). UI in
+> app/n-back/page.tsx + components/n-back/ (NBackSurface, NBackLevelSelector
+> with lock icon + Arabic singular/dual/plural remaining sessions,
+> NBackStartState with server stats/skeleton/error-retry or GuestSavePrompt and
+> RTL step preview, NBackPlayStage with 24-step 2s cadence, warm-up lock on
+> steps 0..N-1, spoken NBACK_SYMBOL_NAMES aria-live region, GPU-only
+> scale/opacity step transition + 2s scaleX countdown with reduced-motion
+> fallbacks, zero animation on 1/2/click responses, and NBackResultState with
+> signal-detection breakdown, 0-decision & <10-decision guards, XP/streak/
+> challenge/achievements, and 2->3 promotion). Live browser QA on production
+> build: guest 320px/360px/1280px zero overflow, >=44px targets, keyboard 1/2
+> + click play to 100% with 0 finish POSTs and v2-only localStorage,
+> prefers-reduced-motion static timer verified; signed-in 0-decision guard +
+> 3x 2-Back qualifying sessions (135 XP each, Monday daily challenge +50 XP,
+> البداية, live 2->3 promotion alert + reload persistence) + 3-Back session
+> (130 XP, ثلاثي الأبعاد nback_3back_80, 585 XP total, /api/me & /profile
+> verified) — throwaway user cascade-deleted afterward (0 rows remain).
+> Review-animations verdict: approve; Hallmark sloplint + accessibility Tab
+> walk (:focus-visible=true on all stops, spoken aria-live, 0 console/page
+> errors) passed. Gates: 1267 tests (89 files), typecheck, eslint, prettier on
+> touched files, verify:rls (20 tables + 5 RPCs), physical-utility/digit greps,
+> and next build green.
+- [x] P5.4 /reverse-recall: display → hide → reverse keypad input; length
       growth; lives; result.
-- [ ] P5.5 /speed-blitz: dedicated page for the home card — 90s timer,
+
+> P5.4 notes: Server progress helper `getReverseRecallProgress` added in
+> lib/api/me.ts (+ unit test in lib/api/me.test.ts) reading `plays` and
+> `bestLength` from GET /api/me; client finish mutation `useReverseRecallFinish`
+> in lib/hooks/use-reverse-recall-finish.ts posts once to POST
+> /api/games/reverse-recall/finish (`retry: false`) and invalidates `me` +
+> `leaderboards/reverse_recall`. UI in app/reverse-recall/page.tsx +
+> components/reverse-recall/ (ReverseRecallSurface, ReverseRecallStartState with
+> server stats/skeleton/error-retry or GuestSavePrompt + RTL 3-digit sequence/
+> reverse visual demo + 5 MSA rules, ReverseRecallPlayStage with timed
+> `max(1500, 600 × length)` ms display window, GPU-only scale/opacity stimulus
+> entrance and linear scaleX countdown bar with `prefers-reduced-motion` static
+> fallback, non-leaking `aria-live` announcements, editable RTL input slots,
+> 2×5 `0–9` keypad + حذف/مسح الكل/إرسال + desktop keyboard `0–9`/Backspace/
+> Escape/Enter, ReverseRecallResultState with reached length, completed levels,
+> final-round comparison with Check/X shape+tint indicators, XP/streak/daily-
+> challenge/milestones/achievements or GuestSavePrompt, and ReverseRecallScreen).
+> Live QA on http://localhost:3000/reverse-recall: guest 320px/360px/1280px
+> zero overflow, >=44px tap targets, keypad & keyboard play through length 5
+> and 3-life loss to game_over with 0 finish POSTs, v2-only localStorage
+> verified in Chrome, `prefers-reduced-motion: reduce` static fallback verified,
+> Tab `:focus-visible` confirmed, and signed-in 2-session Supabase flow
+> (length 5 = +70 XP + البداية + reload persistence, then 0-success length 3 =
+> +50 XP, plays 2 / best 5, sign-out) verified — throwaway user cascade-deleted
+> afterward (0 qa-rev-* rows remain). Review-animations: approved; Hallmark
+> sloplint --render: 0 FAIL, 0 WARN, 2 DISMISSED (F18 shared header button);
+> Gates: 1268 tests (89 files), typecheck, eslint, prettier on touched files,
+> verify:rls (20 tables + 5 RPCs), physical-utility grep, and next build green.
+- [x] P5.5 /speed-blitz: dedicated page for the home card — 90s timer,
       continuous questions, per-answer ack with live score + combo, end screen
       with rewards + weekly leaderboard + personal best.
-- [ ] P5.6 Per-game leaderboard views (DB-backed) on each game page. Motion
+
+> P5.5 notes: Pure client run state machine, tier-bucket sequencing, ceiling
+> m:ss countdown formatter, and RTL prompt display parser in
+> `lib/game/speed-blitz-run.ts` (zero React/Next imports — verified by
+> `purity.test.ts`; 8 tests). API contracts & shared DB bank helper in
+> `lib/api/speed-blitz.ts` and `lib/api/speed-blitz-bank.ts`: `sanitizeBlitzQuestionPayload`
+> strips internal validation metadata (`a`, `b`, `op`, `rule`, `missingIndex`,
+> `termsCount`, `categories`, `cycle`, `shownCount`) from `start` and guest
+> responses (`routes.test.ts` updated); `getSpeedBlitzProgress` added to
+> `lib/api/me.ts`. New routes: session-guarded `GET /api/games/speed-blitz/state`
+> (today's run count / 12 cap, current-week best closed score, all-time
+> personal best) and stateless HMAC-SHA256 guest play routes
+> (`POST /api/games/speed-blitz/guest/start` + `guest/answer`, signed with
+> `BETTER_AUTH_SECRET`, IP rate-limited, zero DB writes, zero leaked
+> answers; 7 route tests in `guest-state.test.ts`). Client query/mutation
+> layer in `lib/speed-blitz/` (`fetchBlitzState` + 5 contract tests,
+> `useBlitzState` keyed by Riyadh day, `useBlitzStart`, `useBlitzAnswer`,
+> `useBlitzFinish` invalidating `me`, `blitz-state`, and `leaderboards/speed_blitz`,
+> plus `clearBlitzSessionCache` wired into sign-in/sign-up/sign-out). Reusable
+> `LeaderboardPanel` (`components/leaderboards/leaderboard-panel.tsx`)
+> renders DB-backed top-20 rows without medal hues and highlights the
+> signed-in player's row in soft indigo. UI in `app/speed-blitz/page.tsx` +
+> `components/speed-blitz/` (`BlitzSurface`, `BlitzStartState`, `BlitzPlayStage`
+> with monotonic `performance.now()` 90s timer, GPU `scaleX` linear bar with
+> `prefers-reduced-motion` fallback, `<bdi>`-isolated arithmetic expressions,
+> RTL sequence/pattern tokens, and `1–4` keyboard + ≥ 44px touch buttons,
+> `BlitzResultState`, and `SpeedBlitzScreen` serializing any in-flight answer
+> before closing). Live browser QA on `http://localhost:3000/speed-blitz`:
+> verified `320px`/`360px`/`1280px` zero overflow, `:focus-visible` Tab rings,
+> guest 90s monotonic timer across answers + clicks/keys `1–4` with 0
+> `finish` POSTs, and signed-in 2-run Supabase flow (score `42` max combo `10`
+> → `+29 XP`, `البداية` & `كومبو 10`, weekly leaderboard + reload persistence
+> `11 من 12`, then score `6` → `+1 XP`, `total_xp: 30`), followed by cascade
+> deletion of the throwaway QA user (`0` `blitz_runs` remain).
+> `review-animations`: approve; Hallmark `sloplint --render`: 0 FAIL, 0 WARN,
+> 2 DISMISSED (F18 shared header button); Gates: 1290 tests (92 files),
+> typecheck, eslint, prettier on touched files, `verify:rls` (20 tables +
+> 5 RPCs), physical-utility grep, and `next build` green.
+- [x] P5.6 Per-game leaderboard views (DB-backed) on each game page. Motion
       tasks invoke review-animations. **Skill:** accessibility (a11y gate).
+
+> P5.6 notes: Centralized per-game leaderboard configuration, ungated category
+> tab metadata (`sudoku` 4×4/6×6/9×9, `logic_grid` 3×3/4×4, `n_back` 2/3-Back),
+> and MSA Arabic count/accuracy metric formatters in
+> `lib/leaderboards/game-leaderboard.ts` (+ 8 unit tests in
+> `game-leaderboard.test.ts`). Fixed `useMatrixFinish`
+> (`lib/hooks/use-matrix-finish.ts`) to invalidate `["leaderboards", "matrix"]`
+> on completion and forwarded `finishPending` in `MatrixScreen`. Installed and
+> RTL-audited shadcn `Tabs` (`components/ui/tabs.tsx`: `dir="rtl"` default,
+> `min-h-11` / `>=44px` triggers, `motion-safe` color transitions), upgraded
+> `LeaderboardPanel` (`components/leaderboards/leaderboard-panel.tsx`: category
+> tabs with mounted `role="tabpanel"` nodes matching `aria-controls`,
+> `aria-live="polite"` status announcements, neutral ink-weight rows without
+> medal hues, indigo self-row highlight, guest prompt + start-aligned
+> `/signin?next=...` CTA, plus `embedded` variant), and built accessible
+> `GameLeaderboardDialog` (`components/leaderboards/game-leaderboard-dialog.tsx`:
+> `>=44px` trigger + close button, `Escape` focus return). Wired inline start +
+> result leaderboards on `/matrix`, `/n-back`, `/reverse-recall`, and
+> `/speed-blitz`, and header `Dialog` + post-solve result leaderboards on
+> `/sudoku` and `/logic-grid` (`/daily` intentionally excluded per PRD §5.11).
+> Live browser & accessibility QA (`1280×800` & `375×812`) across all 7 routes:
+> zero horizontal overflow, `dir="rtl"` / `lang="ar"`, `>=44px` tabs/triggers/
+> close buttons, RTL `ArrowLeft`/`ArrowRight` keyboard switching (incl. unlocked
+> `3-Back` / `6×6` / `9×9` tabs while gameplay modes are locked), `Escape` focus
+> return to header triggers, guest vs. signed-in Matrix game-over invalidation
+> with `أنت` highlight (`0` remaining QA user/result rows after cascade delete),
+> zero console/page errors on clean reload; Gates: `1298` tests (`93` files),
+> `typecheck`, `eslint`, `prettier --check`, `verify:rls`, `impeccable detect`
+> (`[]`), physical-utility grep, and `next build` green.
 
 **Exit:** all five games playable end-to-end signed-in (recorded, XP awarded,
 visible on the profile) and as guests (nothing persisted); loading/error/empty
@@ -928,29 +1052,160 @@ states; RTL/mobile/a11y gates pass.
 
 ## P6 — Home & Brain Challenge area
 
-- [ ] P6.1 Game-card grid: seven individual cards (لغز اليوم، ذاكرة المصفوفة،
+- [x] P6.1 Game-card grid: seven individual cards (لغز اليوم، ذاكرة المصفوفة،
       سودوكو، ألغاز منطقية، N-Back، الاستدعاء العكسي، التحدّي السريع), each
       linking to its page; dedicated Weekend Speed Blitz card styling.
-- [ ] P6.2 Leaderboard section in the Brain Challenge area: Speed Blitz weekly
+
+> P6.1 notes: Pure catalog and server-progress formatting in
+> `lib/home/game-cards.ts` (+ 4 tests in `game-cards.test.ts`), backed by a
+> shared `getGameProgress` helper in `lib/api/me.ts`. Built
+> `GameCardsGrid` (`components/home/game-cards-grid.tsx`) inside a
+> `تحديات الدماغ` section on `app/page.tsx` with 7 full-card RTL `<Link>`
+> targets (`>= 44px`), moon-sand cards with indigo chevrons (`rtl:-scale-x-100`),
+> a dedicated accent-forward `sm:col-span-2` Weekend Speed Blitz card
+> (`border-primary/45 bg-primary/5`, indigo title, `<ZapIcon /> 90 ثانية` badge),
+> static format tags by default, and live `GET /api/me` best/solve lines once
+> signed in. Deleted the superseded `components/matrix-entry-card.tsx`.
+> Live browser & RTL QA on production build: desktop (`1280×800`) and mobile
+> (`320px`–`412px`) zero horizontal overflow, `>= 44px` full-card tap targets,
+> keyboard `Tab` `:focus-visible` walk and click navigation verified across all
+> 7 routes (`/daily`..`/speed-blitz`), signed-in Matrix run updating `ذاكرة
+> المصفوفة` to `أفضل مستوى: 1` from `GET /api/me` across reloads and reverting
+> on sign-out (throwaway QA account cascade-deleted afterward, `0` rows
+> remaining). Gates: `1302` tests (`94` files), `typecheck`, `eslint`,
+> `prettier --check` on touched files, `impeccable detect` (`[]`),
+> `verify:rls` (20 tables + 5 RPCs), `failure-states.mjs` (0 fails),
+> physical-utility grep, and `next build` green. (`perf-lab.mjs`: `/` LCP
+> `1096ms` < 2.5s, CLS `0.016` <= 0.1; note Phase 1's 150 KB JS budget check in
+> `perf-lab.mjs` reflects the shared root layout auth/query libraries added in
+> P1–P3 and remains for P9.4.)
+- [x] P6.2 Leaderboard section in the Brain Challenge area: Speed Blitz weekly
       + category tabs, genuine DB data only; guests see sign-in prompts.
-- [ ] P6.3 Streak/profile strip server-driven.
+
+> P6.2 notes: Added `DEFAULT_HOME_LEADERBOARD_GAME` (`speed_blitz`),
+> `HOME_LEADERBOARD_TABS`, and `resolveHomeLeaderboardGame` to
+> `lib/leaderboards/game-leaderboard.ts` (+ 2 unit tests in
+> `game-leaderboard.test.ts`). Extended `LeaderboardPanel`
+> (`components/leaderboards/leaderboard-panel.tsx`) with optional
+> `sessionPending`, `signInNext`, and `headingAs` props, and flattened card
+> row dividers/empty state (`EmptyMedia` without the icon tile box, no
+> nested card borders on `variant="card"`). Built `HomeLeaderboardSection`
+> (`components/home/home-leaderboard-section.tsx`) inside `تحديات الدماغ` on
+> `app/page.tsx`: RTL `Tabs` defaulting to `التحدّي السريع` (weekly) with
+> responsive 2×3 / 3×2 grid tabs for all 6 leaderboard games, mounted
+> `role="tabpanel"` containers matching `aria-controls`, lazy per-tab queries
+> via `useLeaderboard` + `LeaderboardPanel` category sub-tabs (`4×4`/`6×6`/
+> `9×9`, `3×3`/`4×4`, `2-Back`/`3-Back`), `signInNext="/"` guest prompts, and
+> soft-indigo `أنت` self-row highlights. Live browser & DB verification on
+> production build (`next start`): 2 temporary QA accounts seeded via real
+> API routes across all 6 leaderboard games and cascade-deleted afterward
+> (`0` users / `0` `game_results` remaining); verified guest + signed-in
+> states, `/signin?next=/` round-trip, all 6 game tabs and category
+> sub-tabs, RTL `ArrowLeft` keyboard switching with `:focus-visible`, `>= 44px`
+> targets, `320px`/`360px`/`1280px` zero overflow, v2-only `localStorage`,
+> and zero console/page errors. Gates: `1304` tests (`94` files),
+> `typecheck`, `eslint`, `prettier --check`, `impeccable detect` (static `[]`
+> & live desktop/mobile `[]`), `verify:rls` (20 tables + 5 RPCs),
+> `failure-states.mjs` (0 fails), physical-utility grep, and `next build`
+> green. (`perf-lab.mjs`: `/` LCP `1136ms` < 2.5s, CLS `0.016` <= 0.1;
+> shared P1–P3 JS floor remains for P9.4.)
+- [x] P6.3 Streak/profile strip server-driven.
+
+> P6.3 notes: Fixed stale day-boundary projection in `buildMeResponse`
+> (`lib/api/me.ts`, + 2 tests in `me.test.ts`) so `GET /api/me` zeros expired
+> `streak.current` (when `streak_last_day` is older than Riyadh yesterday) and
+> stale `xp.today` (when `xp_day !== today`) while preserving `streak.best` and
+> `xp.total`. Added pure strip state/formatting helpers in
+> `lib/home/profile-strip.ts` (+ 16 unit tests in `profile-strip.test.ts`),
+> reusing `HOME_GAME_CARDS` for all 7 Daily Challenge routes/titles. Built
+> `ProfileStreakStrip` (`components/home/profile-streak-strip.tsx`) on
+> `app/page.tsx` and deleted the superseded `components/streak-card.tsx`;
+> updated `components/streak-summary.tsx` zero-streak copy for Phase 2
+> («أنهِ أيّ تحدٍّ اليوم لتبدأها.»). Signed-in users see display name, rank
+> badge, `/profile` link, current/best streak, RTL width-based XP progress bar
+> toward the next rank, today's XP, and today's Daily Challenge link with live
+> `pending`/`done` status; guests see `<GuestSavePrompt />` + `/signin?next=/`;
+> retryable `/api/me` errors surface an Arabic `Alert` with `أعد المحاولة`
+> instead of trapping on a skeleton. Live browser & DB verification on
+> production build (`next start`): temporary QA account signed up via real
+> Better Auth, verified initial state (`مبتدئ`, `0 / 300`, `قيد الانتظار`),
+> completed `/api/games/matrix/finish` + `/api/games/n-back/finish`, verified
+> reloaded strip (`225 / 300`, streak `1`, `مكتمل (+50 نقطة)`), `/api/me` 500
+> retry recovery, sign-out revert, `>= 44px` tap targets, `320px`/`360px`/
+> `412px`/`1280px` zero overflow, `:focus-visible` keyboard Tab walk,
+> `prefers-reduced-motion`, and cascade cleanup (`0` QA rows remaining).
+> Gates: `1322` tests (`95` files), `typecheck`, `eslint`, `prettier --check`,
+> `impeccable detect` (static `[]` & live desktop/mobile `--no-advisory` `[]`),
+> `verify:rls` (20 tables + 5 RPCs), `failure-states.mjs` (0 fails),
+> physical-utility grep, and `next build` green. (`perf-lab.mjs`: `/` LCP
+> `1164ms` < 2.5s, CLS `0.003` <= 0.1; shared P1–P3 JS floor remains for
+> P9.4.)
 
 **Exit:** every card navigates correctly; leaderboards verified against seeded
 accounts (no mock or static entries); RTL/overflow clean.
 
 ## P7 — Copy pass (pinned replacements)
 
-- [ ] P7.1 Home hero → «تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى».
-- [ ] P7.2 lib/disclaimer.ts → «مدارك منصّة عربية مجانية للتحدّي الذهني اليومي
+- [x] P7.1 Home hero → «تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى».
+
+> P7.1 notes: Updated the home hero subtitle in `app/page.tsx` to
+> `تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى` (exact PRD §2/§5.18
+> string without trailing period, removing the Phase 1 `، بلا تسجيل.` clause).
+> Verified live on the production build (`next start`) at `320px`, `360px`, and
+> `1280px` with zero horizontal overflow, unclipped diacritics, and
+> `failure-states.mjs` passing (`0 FAIL`).
+
+- [x] P7.2 lib/disclaimer.ts → «مدارك منصّة عربية مجانية للتحدّي الذهني اليومي
       القصير»; footer + About consume the shared constant; remove every
       occurrence of the retired disclaimer sentence (incl. the copy-audit test
       pin and the arabic-rtl skill doc).
-- [ ] P7.3 Remove/revise every «بلا تسجيل» claim (root/daily/matrix/about
+
+> P7.2 notes: Updated `MADARIK_DISCLAIMER` in `lib/disclaimer.ts` to the
+> PRD §2/§5.18 pinned platform description (`مدارك منصّة عربية مجانية للتحدّي
+> الذهني اليومي القصير`) while preserving the export and module path consumed by
+> `components/site-footer.tsx` and `app/about/page.tsx`. Removed the retired
+> disclaimer sentence from `lib/copy/copy-audit.test.ts` (updating
+> `PRD_DISCLAIMER` to match byte-for-byte; full zero-tolerance rewrite stays in
+> P7.4) and `.opencode/skills/arabic-rtl/SKILL.md` (keeping `docs/PRD.md` §2's
+> banned-string specification intact). Verified live on `/` and `/about` (`320px`/
+> `360px`/`1280px` RTL, zero overflow, footer & About boxed statement identical,
+> 0 console/page errors); `impeccable detect --json --changed` (`[]`), retired
+> sentence grep (`0` matches in `app/`, `components/`, `lib/`, `scripts/`,
+> `.opencode/`), physical-utility grep (0 new matches), `prettier --check`,
+> `typecheck`, `eslint`, `1322` tests (`95` files), and `next build` green.
+- [x] P7.3 Remove/revise every «بلا تسجيل» claim (root/daily/matrix/about
       metadata + About body); rewrite About's data section for accounts, DB
       sync, and privacy.
-- [ ] P7.4 copy-audit test rewrite: claim vocabulary becomes zero-tolerance
+
+> P7.3 notes: Root metadata in `app/layout.tsx` (`description` + `openGraph.description`)
+> now consumes `MADARIK_DISCLAIMER` per PRD §5.18; `app/matrix/page.tsx` metadata
+> drops `، بلا تسجيل.`; `app/daily/page.tsx` metadata verified already clean;
+> `app/about/page.tsx` metadata and body rewritten for Phase 2 (all 7 games,
+> guest play vs. Better Auth accounts synced to the database, minimal profile
+> fields, server-verified sessions, server-side solutions, browser storage
+> limited to `anonId`/UI prefs + one-time Phase 1 import, and cookie-free
+> anonymous analytics unchanged by sign-in). Verified live on `next start`
+> across `/`, `/daily`, `/matrix`, `/about` (`description`/`og:description`
+> tags, `<bdi>` wrapping on `16`/`N-Back`/`90`, 6-stop `:focus-visible` Tab
+> walk, zero horizontal overflow at `320px`/`360px`/`1280px`, 0 console/page
+> errors), `impeccable detect --json --changed` (`[]`), and `failure-states.mjs`
+> (`0 FAIL`).
+
+- [x] P7.4 copy-audit test rewrite: claim vocabulary becomes zero-tolerance
       (there is no carrier line anymore), the new description is pinned
       byte-for-byte, and the shared constant stays mandatory on footer/About.
+
+> P7.4 notes: Rewrote `lib/copy/copy-audit.test.ts` (5 tests): removed the
+> Phase 1 carrier-line exemption so `FORBIDDEN_CLAIM_PATTERN` is zero-tolerance
+> across `app/`, `components/`, and `lib/`, added a zero-tolerance check for
+> retired no-sign-up wording (`/بلا\s+تسجيل/`), pinned `MADARIK_DISCLAIMER` and
+> `app/page.tsx`'s home hero byte-for-byte against PRD §2/§5.18, and enforced
+> `MADARIK_DISCLAIMER` usage without inline duplication across
+> `components/site-footer.tsx`, `app/about/page.tsx`, and `app/layout.tsx`.
+> Retired-string greps across `app/`, `components/`, `lib/`, `scripts/` return
+> `0` matches (`RETIRED_DISCLAIMER_COUNT=0`, `RETIRED_NO_SIGNUP_COUNT=0`);
+> `prettier --check`, `typecheck`, `eslint`, `1323` tests (`95` files), and
+> `next build` green.
 
 **Exit:** greps for the retired strings return zero; the pinned strings are
 byte-exact; suite green.

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMeResponse, meResponseSchema } from "@/lib/api/me";
+import {
+  buildMeResponse,
+  getReverseRecallProgress,
+  getSpeedBlitzProgress,
+  meResponseSchema,
+} from "@/lib/api/me";
 
 const EMPTY_INPUT = {
   profile: null,
@@ -175,6 +180,130 @@ describe("buildMeResponse", () => {
     expect(response.profile).toEqual({
       displayName: "عبدالله",
       timezone: "Asia/Riyadh",
+    });
+  });
+
+  it("keeps the streak alive when streak_last_day is Riyadh yesterday, while zeroing yesterday's xp.today", () => {
+    const response = meResponseSchema.parse(
+      buildMeResponse({
+        ...EMPTY_INPUT,
+        today: "2026-11-26",
+        stats: {
+          total_xp: 450,
+          xp_today: 180,
+          xp_day: "2026-11-25",
+          current_streak: 4,
+          best_streak: 9,
+          streak_last_day: "2026-11-25",
+        },
+      }),
+    );
+
+    expect(response.streak).toEqual({
+      current: 4,
+      best: 9,
+      lastDay: "2026-11-25",
+    });
+    expect(response.xp).toEqual({
+      total: 450,
+      today: 0,
+      day: "2026-11-25",
+    });
+  });
+
+  it("zeros an expired streak when streak_last_day is older than Riyadh yesterday", () => {
+    const response = meResponseSchema.parse(
+      buildMeResponse({
+        ...EMPTY_INPUT,
+        today: "2026-11-27",
+        stats: {
+          total_xp: 450,
+          xp_today: 180,
+          xp_day: "2026-11-25",
+          current_streak: 4,
+          best_streak: 9,
+          streak_last_day: "2026-11-25",
+        },
+      }),
+    );
+
+    expect(response.streak).toEqual({
+      current: 0,
+      best: 9,
+      lastDay: "2026-11-25",
+    });
+    expect(response.xp).toEqual({
+      total: 450,
+      today: 0,
+      day: "2026-11-25",
+    });
+  });
+});
+
+describe("getReverseRecallProgress", () => {
+  it("returns the reverse_recall progress entry when present and undefined otherwise", () => {
+    expect(getReverseRecallProgress(undefined)).toBeUndefined();
+
+    const withoutRow = buildMeResponse({ ...EMPTY_INPUT, today: "2026-11-25" });
+    expect(getReverseRecallProgress(withoutRow)).toBeUndefined();
+
+    const withRow = buildMeResponse({
+      ...EMPTY_INPUT,
+      today: "2026-11-25",
+      progress: [
+        {
+          game: "reverse_recall",
+          best_level: 0,
+          best_score: 0,
+          best_length: 6,
+          solves: 0,
+          plays: 4,
+          unlocked: {},
+        },
+      ],
+    });
+    expect(getReverseRecallProgress(withRow)).toEqual({
+      game: "reverse_recall",
+      bestLevel: 0,
+      bestScore: 0,
+      bestLength: 6,
+      solves: 0,
+      plays: 4,
+      unlocked: {},
+    });
+  });
+});
+
+describe("getSpeedBlitzProgress", () => {
+  it("returns the speed_blitz progress entry when present and undefined otherwise", () => {
+    expect(getSpeedBlitzProgress(undefined)).toBeUndefined();
+
+    const withoutRow = buildMeResponse({ ...EMPTY_INPUT, today: "2026-11-27" });
+    expect(getSpeedBlitzProgress(withoutRow)).toBeUndefined();
+
+    const withRow = buildMeResponse({
+      ...EMPTY_INPUT,
+      today: "2026-11-27",
+      progress: [
+        {
+          game: "speed_blitz",
+          best_level: 0,
+          best_score: 74,
+          best_length: 0,
+          solves: 0,
+          plays: 3,
+          unlocked: {},
+        },
+      ],
+    });
+    expect(getSpeedBlitzProgress(withRow)).toEqual({
+      game: "speed_blitz",
+      bestLevel: 0,
+      bestScore: 74,
+      bestLength: 0,
+      solves: 0,
+      plays: 3,
+      unlocked: {},
     });
   });
 });

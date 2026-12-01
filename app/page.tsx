@@ -1,8 +1,9 @@
 import { DifficultyLegend } from "@/components/difficulty-legend";
+import { GameCardsGrid } from "@/components/home/game-cards-grid";
+import { HomeLeaderboardSection } from "@/components/home/home-leaderboard-section";
+import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
 import { ImportOffer } from "@/components/progress-import/import-offer";
 import { MadarikMark } from "@/components/madarik-mark";
-import { MatrixEntryCard } from "@/components/matrix-entry-card";
-import { StreakCard } from "@/components/streak-card";
 import { TodayPuzzleCard } from "@/components/today-puzzle-card";
 
 export default function Home() {
@@ -12,15 +13,34 @@ export default function Home() {
         <MadarikMark className="size-12" />
         <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
         <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
-          تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى، بلا تسجيل.
+          تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى
         </p>
       </div>
       <div className="flex flex-col gap-4">
         <ImportOffer />
         <TodayPuzzleCard />
-        <StreakCard />
-        <MatrixEntryCard />
+        <ProfileStreakStrip />
       </div>
+      <section
+        aria-labelledby="brain-challenge-heading"
+        className="flex flex-col gap-6"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2
+              id="brain-challenge-heading"
+              className="text-2xl font-semibold leading-snug"
+            >
+              تحديات الدماغ
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              اختر التحدّي المناسب لك وابدأ اللعب مباشرة.
+            </p>
+          </div>
+          <GameCardsGrid />
+        </div>
+        <HomeLeaderboardSection />
+      </section>
       <DifficultyLegend />
     </div>
   );

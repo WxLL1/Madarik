@@ -1,5 +1,68 @@
 [
  {
+  "shape": "game surface shell: one centered max-w-md column of speed-blitz start, 90-second play, and end-screen leaderboard states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent-forward blitz identity, sunset difficulty ramp never borrowed",
+  "hero": "start screen: accent-forward 90s badge, signed-in run cap and personal/weekly bests or guest prompt, combo-tier ladder, 4 rules, and start CTA",
+  "sections": "single-surface game screen: start/rules · active 90s timed play with linear scaleX bar and 4-option 1-4 controls · result summary with XP/streak/achievements and live DB weekly leaderboard",
+  "signature": "accent-forward 90-second monotonic countdown HUD with live combo-tier escalation and indigo-tinted self row in the weekly leaderboard",
+  "imagery": "none: isolated math expressions, RTL sequence/pattern token chips, and ranked leaderboard rows carry the visual material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo accent-forward timer, combo, and own leaderboard row; destructive tint + X shape for errors/misses and final 10s only",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits and math expressions isolated in bdi with tabular-nums",
+   "motion": "GPU-only 90s linear scaleX countdown bar with reduced-motion static fallback; zero entrance animation on rapid-fire question swaps or 1-4 answer buttons",
+   "density": "one centered max-w-md column, gap-5"
+  },
+  "photos": [],
+  "entry": "P5.5 /speed-blitz: pure run state machine + RTL prompt parser, metadata stripping on /start, GET /api/games/speed-blitz/state, stateless HMAC-signed /guest/start & /guest/answer, client hooks + cache clearers, reusable LeaderboardPanel, and BlitzStartState/BlitzPlayStage/BlitzResultState/SpeedBlitzScreen verified live on guest & signed-in Supabase runs",
+  "fingerprint": "speed-blitz-game-v1",
+  "waived": "F18 dismissed (shared header h-8 login button)",
+  "prompt": "P5.5 /speed-blitz: dedicated page for the home card — 90s timer, continuous questions, per-answer ack with live score + combo, end screen with rewards + weekly leaderboard + personal best",
+  "date": "2026-11-30",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of reverse-recall start, display/input play, and result states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp never borrowed",
+  "hero": "start screen: title, server stats or guest prompt, RTL 3-digit sequence-to-reverse demo card, 5 rules, and start CTA",
+  "sections": "single-surface game screen: start/rules · active display-then-hide sequence card with linear scaleX bar and 2x5 numeric keypad · game-over summary with final-round recap and XP/streak/achievement result",
+  "signature": "numbered RTL digit tiles that count down over 600ms/digit then flip into dashed RTL reverse-entry slots with shape+tint last-round recap",
+  "imagery": "none: numbered Western digit tiles and RTL demo card carry the visual material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo accent on active slot and sequence border; destructive tint + X shape for mismatches/losses only",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi with tabular-nums",
+   "motion": "GPU-only transform/opacity on display stimulus entrance (150ms ease-out) and linear scaleX countdown bar; zero animation on keypad/keyboard inputs; reduced-motion static fallback",
+   "density": "one centered max-w-md column, gap-5"
+  },
+  "photos": [],
+  "entry": "P5.4 /reverse-recall: getReverseRecallProgress in lib/api/me.ts, useReverseRecallFinish hook, app/reverse-recall/page.tsx, and components/reverse-recall/* verified live across guest, keyboard, reduced-motion, 320/360/1280px RTL, and signed-in Supabase sessions",
+  "fingerprint": "reverse-recall-game-v1",
+  "waived": "F18 dismissed (shared header h-8 login button)",
+  "prompt": "P5.4 /reverse-recall: display -> hide -> reverse keypad input; length growth; lives; result",
+  "date": "2026-11-30",
+  "mode": "build"
+ },
+ {
+  "shape": "game surface shell: one centered max-w-md column of N-Back start, 24-step timed play, and result states",
+  "theme": "locked system (docs/design.md): moon-sand base, indigo accent, sunset difficulty ramp never borrowed",
+  "hero": "start screen: N-Back title, level selector (2-Back/3-Back lock + remaining sessions), 3-step RTL visual demo, 4 rules, and start CTA",
+  "sections": "single-surface game screen: start/level-select · active 24-step timed card with 2s progress bar and 1/2 controls · accuracy breakdown and XP/promotion result",
+  "signature": "the large centered Arabic stimulus card with its 2-second linear scaleX countdown bar and spoken-name aria-live announcement",
+  "imagery": "none: Arabic letter stimuli and step-demo tiles carry the visual material",
+  "axes": {
+   "color": "neutral moon-sand surface; indigo accent on active choice/progress; destructive tint for misses/errors only",
+   "type": "IBM Plex Sans Arabic, weight-driven hierarchy, Western digits in bdi with tabular-nums",
+   "motion": "GPU-only transform/opacity on stimulus step transition (150ms ease-out) and 2s linear scaleX countdown; zero animation on 1/2 decision inputs; reduced-motion drops movement",
+   "density": "one centered max-w-md column, gap-5"
+  },
+  "photos": [],
+  "entry": "P5.3 /n-back: GET /api/games/n-back/state for 2-Back qualifying count, client query/finish hooks with auth cache clearers, NBackStartState/NBackPlayStage/NBackResultState/NBackScreen with spoken letter aria-live, keyboard 1/2 + button controls, 0-decision guard, and live 2->3 promotion + nback_3back_80 verified against real Supabase",
+  "fingerprint": "nback-game-v1",
+  "waived": "26a,26b dismissed (nback-level-selector uses shared shadcn Button with :focus-visible/:active/:disabled in components/ui/button.tsx); F18 dismissed (shared header h-8 login button)",
+  "prompt": "P5.3 /n-back: sequential symbols, timed match/no-match controls, session end + accuracy result",
+  "date": "2026-11-30",
+  "mode": "build"
+ },
+ {
   "shape": "brand assets: 1200x630 OG share card + favicon/apple-icon marks (not pages)",
   "theme": "locked system (docs/design.md): moon-sand base, indigo ink, the four difficulty hues carry all color",
   "hero": "share card: four difficulty tiles over the مدارك wordmark (700) and the site description, verbatim",

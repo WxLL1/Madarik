@@ -137,9 +137,10 @@ the original spelling from the puzzle payload.
 
   «مدارك منصّة عربية مجانية للتحدّي الذهني اليومي القصير»
 
-- Retired strings — never ship them anywhere again (PRD §2): the old
-  disclaimer sentence («مدارك تحدٍّ ذهني ترفيهي وليس أداة علاجية…») and every
-  «بلا تسجيل» claim (accounts exist; guests play without saving).
+- Retired strings — never ship them anywhere again (PRD §2): the retired
+  Phase 1 medical/therapeutic disclaimer (superseded by the pinned platform
+  description above) and every «بلا تسجيل» claim (accounts exist; guests play
+  without saving).
 - Progress is only ever described as in-game performance: streak, XP, rank,
   best level, solve time, score, mistakes. Never as a benefit to the person.
 - Arabic punctuation: `،` `؛` `؟` and « » for quotes. Do not ship `,` or `?`

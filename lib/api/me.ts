@@ -4,8 +4,9 @@ import { getRankProgress } from "@/lib/progression/ranks";
 import {
   getDailyChallengeForDate,
   type DailyChallengeTarget,
+  type GameKey,
 } from "@/lib/progression/daily-challenges";
-import type { CivilDate } from "@/lib/game/riyadh-date";
+import { addCivilDays, type CivilDate } from "@/lib/game/riyadh-date";
 
 /**
  * The GET /api/me response (PRD §8): profile, XP, rank, streak, per-game
@@ -141,6 +142,19 @@ export function buildMeResponse(input: {
 }): MeResponse {
   const rank = getRankProgress(input.stats?.total_xp ?? 0);
   const challenge = getDailyChallengeForDate(input.today);
+  const yesterday = addCivilDays(input.today, -1);
+  // user_stats only updates on record_game_result, so project stale day
+  // counters against today's Riyadh date on read instead of serving yesterday's
+  // daily XP or an expired streak.
+  const hasLiveStreak =
+    input.stats !== null &&
+    (input.stats.streak_last_day === input.today ||
+      input.stats.streak_last_day === yesterday);
+  const currentStreak = hasLiveStreak ? (input.stats?.current_streak ?? 0) : 0;
+  const xpToday =
+    input.stats !== null && input.stats.xp_day === input.today
+      ? input.stats.xp_today
+      : 0;
   const unlockedAtByKey = new Map(
     input.unlockedAchievements.map((row) => [row.achievement_key, row.unlocked_at]),
   );
@@ -159,7 +173,7 @@ export function buildMeResponse(input: {
     },
     xp: {
       total: input.stats?.total_xp ?? 0,
-      today: input.stats?.xp_today ?? 0,
+      today: xpToday,
       day: input.stats?.xp_day ?? null,
     },
     rank: {
@@ -170,7 +184,7 @@ export function buildMeResponse(input: {
       xpToNext: rank.xpToNext,
     },
     streak: {
-      current: input.stats?.current_streak ?? 0,
+      current: currentStreak,
       best: input.stats?.best_streak ?? 0,
       lastDay: input.stats?.streak_last_day ?? null,
     },
@@ -204,11 +218,43 @@ export function buildMeResponse(input: {
   });
 }
 
+/**
+ * Returns the game_progress row for any canonical game key, or undefined before
+ * /api/me loads or before the account has recorded a result for that game.
+ */
+export function getGameProgress(
+  me: MeResponse | undefined,
+  game: GameKey,
+): MeResponse["progress"][number] | undefined {
+  return me?.progress.find((entry) => entry.game === game);
+}
+
 /** The practice-game row of the me response, or undefined before it loads or
  *  before the account has ever played (PRD §5.2: the best level is stored
  *  server-side; guests read no numbers at all). */
 export function getMatrixProgress(
   me: MeResponse | undefined,
 ): MeResponse["progress"][number] | undefined {
-  return me?.progress.find((entry) => entry.game === "matrix");
+  return getGameProgress(me, "matrix");
+}
+
+/**
+ * The reverse-recall row of the me response, or undefined before it loads or
+ * before the account has ever finished a session (PRD §5.15).
+ */
+export function getReverseRecallProgress(
+  me: MeResponse | undefined,
+): MeResponse["progress"][number] | undefined {
+  return getGameProgress(me, "reverse_recall");
+}
+
+/**
+ * The Speed Blitz row of the me response, or undefined before it loads or
+ * before the account has closed a run (PRD §5.16: personal best score is
+ * preserved forever in game_progress across weekly resets).
+ */
+export function getSpeedBlitzProgress(
+  me: MeResponse | undefined,
+): MeResponse["progress"][number] | undefined {
+  return getGameProgress(me, "speed_blitz");
 }

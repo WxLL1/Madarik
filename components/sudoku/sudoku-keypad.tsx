@@ -90,7 +90,7 @@ export function SudokuKeypad({
             size="lg"
             disabled={!canClearSelected || submitPending}
             onClick={onClear}
-            className="h-11 flex-1"
+            className="h-11 min-w-fit flex-1"
           >
             <EraserIcon data-icon="inline-start" aria-hidden="true" />
             مسح
@@ -102,7 +102,7 @@ export function SudokuKeypad({
           size="lg"
           disabled={!canUndo || submitPending}
           onClick={onUndo}
-          className="h-11 flex-1"
+          className="h-11 min-w-fit flex-1"
         >
           <Undo2Icon data-icon="inline-start" aria-hidden="true" />
           تراجع
@@ -113,7 +113,7 @@ export function SudokuKeypad({
           size="lg"
           disabled={!canReset || submitPending}
           onClick={onReset}
-          className="h-11 flex-1"
+          className="h-11 min-w-fit flex-1"
         >
           <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
           إعادة الضبط

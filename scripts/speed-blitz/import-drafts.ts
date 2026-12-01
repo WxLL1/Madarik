@@ -6,6 +6,7 @@ import type { Database } from "../../lib/supabase/database.types";
 import { parsePuzzleImportEnvironment } from "../puzzles/import-puzzles";
 import { DEFAULT_SPEED_BLITZ_DRAFT_DIRECTORY } from "./generation";
 import {
+  BLITZ_IMPORT_CHUNK_SIZE,
   importBlitzDrafts,
   type BlitzDraftRow,
   type ExistingBlitzQuestion,
@@ -49,34 +50,49 @@ function createImportClient(environment: {
   );
 }
 
+const EXISTING_PAGE_SIZE = 1000;
+
 async function findExistingBlitzQuestions(
   client: SupabaseClient<Database>,
   types: readonly string[],
 ): Promise<ExistingBlitzQuestion[]> {
-  const { data, error } = await client
-    .from("blitz_questions")
-    .select("id,type,tier,payload,answer,status")
-    .in("type", [...types]);
-  if (error) {
-    throw new Error(`Unable to check existing blitz questions: ${error.message}`);
-  }
+  const collected: ExistingBlitzQuestion[] = [];
+  for (let offset = 0; ; offset += EXISTING_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("blitz_questions")
+      .select("id,type,tier,payload,answer,status")
+      .in("type", [...types])
+      .order("id", { ascending: true })
+      .range(offset, offset + EXISTING_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(`Unable to check existing blitz questions: ${error.message}`);
+    }
 
-  const parsed = existingBlitzSchema.safeParse(data);
-  if (!parsed.success) {
-    throw new Error(
-      `Supabase returned an unexpected blitz question payload:\n${z.prettifyError(parsed.error)}`,
-    );
+    const parsed = existingBlitzSchema.safeParse(data);
+    if (!parsed.success) {
+      throw new Error(
+        `Supabase returned an unexpected blitz question payload:\n${z.prettifyError(parsed.error)}`,
+      );
+    }
+
+    collected.push(...parsed.data);
+    if (parsed.data.length < EXISTING_PAGE_SIZE) {
+      break;
+    }
   }
-  return parsed.data;
+  return collected;
 }
 
 async function insertDraftBlitzQuestions(
   client: SupabaseClient<Database>,
   rows: readonly BlitzDraftRow[],
 ): Promise<void> {
-  const { error } = await client.from("blitz_questions").insert([...rows]);
-  if (error) {
-    throw new Error(`Unable to import speed blitz drafts: ${error.message}`);
+  for (let offset = 0; offset < rows.length; offset += BLITZ_IMPORT_CHUNK_SIZE) {
+    const chunk = rows.slice(offset, offset + BLITZ_IMPORT_CHUNK_SIZE);
+    const { error } = await client.from("blitz_questions").insert([...chunk]);
+    if (error) {
+      throw new Error(`Unable to import speed blitz drafts: ${error.message}`);
+    }
   }
 }
 

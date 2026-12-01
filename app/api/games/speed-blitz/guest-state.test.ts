@@ -137,9 +137,9 @@ describe("GET /api/games/speed-blitz/state", () => {
 });
 
 describe("Guest Speed Blitz routes", () => {
-  it("starts a stateless guest run without DB writes or leaked answers", async () => {
+  it("starts a stateless guest run via draw_blitz_questions without DB writes or leaked answers", async () => {
     const client = useClient();
-    client.enqueue("blitz_questions", {
+    client.rpc.mockResolvedValue({
       data: [
         {
           id: 101,
@@ -153,11 +153,6 @@ describe("Guest Speed Blitz routes", () => {
             op: "+",
           },
         },
-      ],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [
         {
           id: 201,
           tier: 2,
@@ -168,11 +163,6 @@ describe("Guest Speed Blitz routes", () => {
             categories: ["المهن", "المهن", "وسائل_النقل", "المهن"],
           },
         },
-      ],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [
         {
           id: 301,
           tier: 3,
@@ -226,7 +216,12 @@ describe("Guest Speed Blitz routes", () => {
     const raw = JSON.stringify(body);
     expect(raw).not.toContain("categories");
     expect(raw).not.toContain("cycle");
-    expect(client.from).not.toHaveBeenCalledWith("blitz_runs");
+    expect(client.rpc).toHaveBeenCalledWith("draw_blitz_questions", {
+      p_t1: 60,
+      p_t2: 40,
+      p_t3: 60,
+    });
+    expect(client.from).not.toHaveBeenCalled();
   });
 
   it("grades guest answers via HMAC token with combo bonus and rejects tampering", async () => {
@@ -356,9 +351,9 @@ describe("Guest Speed Blitz routes", () => {
   it("rate limits guest start requests per IP", async () => {
     const client = useClient();
     const ip = uniqueIp();
+    client.rpc.mockResolvedValue({ data: [], error: null });
 
     for (let attempt = 0; attempt < BLITZ_GUEST_START_LIMIT; attempt += 1) {
-      client.enqueue("blitz_questions", { data: [], error: null });
       await blitzGuestStart(post("/api/games/speed-blitz/guest/start", undefined, ip));
     }
 

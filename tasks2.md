@@ -83,20 +83,20 @@
 
 الهدف: توسيع بنك `blitz_questions` إلى **3,000+ سؤال معتمد** وتعديل السحب ليتم في Postgres بـ `LIMIT` فلا ينتقل من قاعدة البيانات سوى 160 سؤالًا للجولة مهما كبر البنك.
 
-- [ ] **C2.1** Migration + دالة SQL `draw_blitz_questions(p_t1 int, p_t2 int, p_t3 int)` (`supabase-postgres-best-practices`):
+- [x] **C2.1** Migration + دالة SQL `draw_blitz_questions(p_t1 int, p_t2 int, p_t3 int)` (`supabase-postgres-best-practices`):
   - دالة `SECURITY DEFINER` (`search_path = ''`) تسحب عشوائيًا بـ `LIMIT` لكل درجة باستخدام فهرس `blitz_questions_serving_idx (tier, status)` (عبر استعلام فرعي لكل درجة و`UNION ALL`) وتعيد `id, tier, payload` فقط (دون `answer`).
   - سحب صلاحية `EXECUTE` من `public`/`anon`/`authenticated` ومنحها لـ `service_role` فقط.
   - إضافة `draw_blitz_questions` إلى `progressionFunctions` في `scripts/verify-supabase-rls.mjs`.
-- [ ] **C2.2** تحديث `lib/api/speed-blitz-bank.ts` لاستدعاء `draw_blitz_questions` RPC بدل سحب كل صفوف الجدول بدون `LIMIT`:
+- [x] **C2.2** تحديث `lib/api/speed-blitz-bank.ts` لاستدعاء `draw_blitz_questions` RPC بدل سحب كل صفوف الجدول بدون `LIMIT`:
   - الحفاظ على تعقيم الـ `payload` عبر `sanitizeBlitzQuestionPayload` قبل إرجاعه، والتحقق من توفر أسئلة لكل درجة قبل بدء الجولة.
   - تحديث اختبارات `app/api/games/speed-blitz/routes.test.ts` و`app/api/games/speed-blitz/guest-state.test.ts`.
-- [ ] **C2.3** توسيع تنوّع المولّد في `lib/game/speed-blitz.ts` و`scripts/speed-blitz/generation.ts`:
+- [x] **C2.3** توسيع تنوّع المولّد في `lib/game/speed-blitz.ts` و`scripts/speed-blitz/generation.ts`:
   - **الكلمة الشاذة (`odd_one_out`):** توسيع `BLITZ_ODD_ONE_OUT_CATEGORY_TIERS` و`ODD_ONE_OUT_WORDS` من 12 فئة إلى **36+ فئة عربية فصيحة** (≥ 12 فئة لكل درجة × 10–12 كلمة غير متداخلة المعنى بين الفئات في الدرجة الواحدة).
   - **الأنماط (`pattern`):** توسيع `PATTERN_CYCLES` من 11 دورة إلى **60+ دورة عربية فصيحة** متنوعة (أطوال 2 و3 و4) مع توسيع `PATTERN_DISTRACTOR_WORDS` وتنويع `shownCount` (4–7).
   - **الحساب (`arithmetic`) والمتتاليات (`sequence`):** مراجعة نوافذ `BLITZ_ARITHMETIC_TIER_RULES` و`BLITZ_SEQUENCE_TIER_RULES` وتوسيع النوافذ الضيقة قليلًا (خاصة الدرجة 1) مع الحفاظ على وضوح التدرّج والسرعة الذهنية (وإتاحة حدود القسمة/المتتاليات التنازلية عند الحاجة).
   - رفع سقف `--per-tier` في `scripts/speed-blitz/generation.ts` (من 500 إلى 2,000) وتحسين deduplication، وتعديل `scripts/speed-blitz/import-drafts.ts` و`scripts/speed-blitz/import-puzzles.ts` للإدراج على دفعات مجزّأة (Chunked inserts، مثل 250 صفًا لكل طلب) لتفادي حدود حجم طلب PostgREST.
   - تحديث اختبارات `lib/game/speed-blitz.test.ts` و`scripts/speed-blitz/*.test.ts`.
-- [ ] **C2.4** دعم المراجعة والاعتماد بالدفعات في `scripts/speed-blitz/review-puzzles.ts` و`scripts/speed-blitz/review.ts`:
+- [x] **C2.4** دعم المراجعة والاعتماد بالدفعات في `scripts/speed-blitz/review-puzzles.ts` و`scripts/speed-blitz/review.ts`:
   - إضافة وضع عرض ملخّص الدفعة + عينة مراجعة + اعتماد جماعي (`--approve-batch --confirm-msa --confirm-answer --confirm-tier`) يعيد التحقق الكامل من كل صف (`blitzQuestionContentSchema` + `recomputeAnswer` + `blitzTierMatchesDifficulty`) قبل نقله من `draft` إلى `approved`.
   - تغطية الوضع الجديد باختبارات في `scripts/speed-blitz/review-puzzles.test.ts`.
 - [ ] **C2.5** توليد وبذر الدفعة الكبرى في قاعدة البيانات:

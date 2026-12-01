@@ -503,6 +503,18 @@ export type Database = {
           streak: { current: number; best: number };
         };
       };
+      draw_blitz_questions: {
+        Args: {
+          p_t1: number;
+          p_t2: number;
+          p_t3: number;
+        };
+        Returns: Array<{
+          id: number;
+          tier: number;
+          payload: unknown;
+        }>;
+      };
     };
   };
 };

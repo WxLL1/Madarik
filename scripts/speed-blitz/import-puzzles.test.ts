@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { BlitzBankItem } from "../../lib/game/speed-blitz";
-import { importBlitzDrafts } from "./import-puzzles";
+import { generateBlitzQuestions } from "./generation";
+import { BLITZ_IMPORT_CHUNK_SIZE, importBlitzDrafts } from "./import-puzzles";
 
 const ARITHMETIC_ITEM: BlitzBankItem = {
   id: "0b8dfad6-2f52-4c31-9ac4-1d6f0d9de401",
@@ -162,5 +163,33 @@ describe("importBlitzDrafts", () => {
       "No speed blitz drafts",
     );
     expect(dependencies.findExistingByTypes).not.toHaveBeenCalled();
+  });
+
+  it("inserts large imports in chunks of BLITZ_IMPORT_CHUNK_SIZE rows", async () => {
+    let seed = 9001;
+    const items = generateBlitzQuestions(
+      {
+        perTier: 200,
+        tiers: [1, 2, 3],
+        types: ["arithmetic", "sequence", "odd_one_out", "pattern"],
+      },
+      () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      },
+    );
+    const dependencies = createDependencies();
+
+    const result = await importBlitzDrafts(items, dependencies);
+
+    expect(result.inserted).toBe(600);
+    expect(dependencies.insertDrafts).toHaveBeenCalledTimes(3);
+    expect(dependencies.insertDrafts.mock.calls.map((call) => call[0].length)).toEqual([
+      BLITZ_IMPORT_CHUNK_SIZE,
+      BLITZ_IMPORT_CHUNK_SIZE,
+      600 - BLITZ_IMPORT_CHUNK_SIZE * 2,
+    ]);
   });
 });

@@ -322,21 +322,21 @@ export const BLITZ_ARITHMETIC_TIER_RULES: Readonly<
 > = {
   1: {
     operators: ["+", "−"],
-    addSubRange: { min: 2, max: 12 },
+    addSubRange: { min: 2, max: 24 },
     multiplyRange: { min: 0, max: 0 },
     divideRange: { min: 0, max: 0 },
   },
   2: {
     operators: ["+", "−", "×"],
     addSubRange: { min: 10, max: 60 },
-    multiplyRange: { min: 2, max: 9 },
+    multiplyRange: { min: 2, max: 15 },
     divideRange: { min: 0, max: 0 },
   },
   3: {
     operators: ["×", "÷"],
     addSubRange: { min: 25, max: 120 },
-    multiplyRange: { min: 6, max: 15 },
-    divideRange: { min: 3, max: 12 },
+    multiplyRange: { min: 4, max: 22 },
+    divideRange: { min: 3, max: 20 },
   },
 };
 
@@ -344,6 +344,7 @@ export interface BlitzSequenceTierRule {
   readonly rules: readonly ("arithmetic" | "geometric")[];
   readonly arithmeticStartRange: NumericWindow;
   readonly arithmeticStepRange: NumericWindow;
+  readonly allowDescending: boolean;
   readonly geometricStartRange: NumericWindow;
   readonly geometricRatioRange: NumericWindow;
 }
@@ -353,24 +354,27 @@ export const BLITZ_SEQUENCE_TIER_RULES: Readonly<
 > = {
   1: {
     rules: ["arithmetic"],
-    arithmeticStartRange: { min: 1, max: 10 },
-    arithmeticStepRange: { min: 2, max: 5 },
+    arithmeticStartRange: { min: 1, max: 20 },
+    arithmeticStepRange: { min: 2, max: 8 },
+    allowDescending: false,
     geometricStartRange: { min: 0, max: 0 },
     geometricRatioRange: { min: 0, max: 0 },
   },
   2: {
     rules: ["arithmetic"],
-    arithmeticStartRange: { min: 5, max: 30 },
-    arithmeticStepRange: { min: 3, max: 9 },
+    arithmeticStartRange: { min: 5, max: 45 },
+    arithmeticStepRange: { min: 3, max: 11 },
+    allowDescending: true,
     geometricStartRange: { min: 0, max: 0 },
     geometricRatioRange: { min: 0, max: 0 },
   },
   3: {
     rules: ["arithmetic", "geometric"],
-    arithmeticStartRange: { min: 10, max: 60 },
-    arithmeticStepRange: { min: 6, max: 12 },
-    geometricStartRange: { min: 2, max: 5 },
-    geometricRatioRange: { min: 2, max: 3 },
+    arithmeticStartRange: { min: 10, max: 80 },
+    arithmeticStepRange: { min: 6, max: 15 },
+    allowDescending: true,
+    geometricStartRange: { min: 1, max: 15 },
+    geometricRatioRange: { min: 2, max: 4 },
   },
 };
 
@@ -383,21 +387,45 @@ export const BLITZ_SEQUENCE_TIER_RULES: Readonly<
 export const BLITZ_ODD_ONE_OUT_CATEGORY_TIERS: Readonly<
   Record<string, BlitzQuestionTier>
 > = {
-  // Tier 1 — broad, concrete everyday groups.
+  // Tier 1 — broad, concrete everyday groups (12 orthogonal categories).
   الحيوانات: 1,
   الفواكه: 1,
   الألوان: 1,
   أجزاء_الجسم: 1,
-  // Tier 2 — familiar but broader world knowledge.
+  الأشهر_الميلادية: 1,
+  الملابس: 1,
+  الأشكال_الهندسية: 1,
+  أفراد_الأسرة: 1,
+  أثاث_المنزل: 1,
+  الطقس_والمناخ: 1,
+  المشروبات: 1,
+  المباني_والمرافق: 1,
+  // Tier 2 — familiar world-knowledge groups (12 orthogonal categories).
   المهن: 2,
   الرياضات: 2,
   وسائل_النقل: 2,
   البلدان: 2,
-  // Tier 3 — finer, more abstract groupings.
+  الخضروات: 2,
+  الطيور: 2,
+  الآلات_الموسيقية: 2,
+  الأجرام_السماوية: 2,
+  التضاريس_الطبيعية: 2,
+  الحشرات: 2,
+  المواد_الدراسية: 2,
+  الوحدات_الزمنية: 2,
+  // Tier 3 — finer, specialized, or abstract groups (12 orthogonal categories).
   أدوات_المطبخ: 3,
   أدوات_المكتب: 3,
   المشاعر: 3,
   المعادن: 3,
+  العملات_العالمية: 3,
+  الأحجار_الكريمة: 3,
+  فروع_المعرفة: 3,
+  التوابل_والأعشاب: 3,
+  أدوات_النجارة_والبناء: 3,
+  الفنون_الأدبية: 3,
+  الكائنات_البحرية: 3,
+  الأجهزة_التقنية: 3,
 };
 
 export const BLITZ_PATTERN_TIER_RULES: Readonly<
@@ -463,10 +491,16 @@ export function blitzTierMatchesDifficulty(item: {
       return false;
     }
     if (payload.rule.kind === "arithmetic") {
+      const stepMagnitude = Math.abs(payload.rule.step);
+      const directionAllowed =
+        payload.rule.step > 0 || (rule.allowDescending && payload.rule.step < 0);
+      const lastTerm = sequenceTermAt(payload.rule, payload.termsCount - 1);
       return (
         payload.rule.step !== 0 &&
+        directionAllowed &&
+        lastTerm >= 0 &&
         inWindow(payload.rule.start, rule.arithmeticStartRange) &&
-        inWindow(payload.rule.step, rule.arithmeticStepRange)
+        inWindow(stepMagnitude, rule.arithmeticStepRange)
       );
     }
     return (

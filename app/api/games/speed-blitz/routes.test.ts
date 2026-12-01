@@ -110,19 +110,15 @@ describe("guest and payload guards", () => {
 });
 
 describe("POST /api/games/speed-blitz/start", () => {
-  it("issues the per-tier buckets without any answers", async () => {
+  it("issues the per-tier buckets via draw_blitz_questions without any answers", async () => {
     const client = useClient();
     client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
-    client.enqueue("blitz_questions", {
-      data: [{ id: 11, tier: 1, payload: { prompt: "2+2" } }],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [{ id: 22, tier: 2, payload: { prompt: "12×3" } }],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [{ id: 33, tier: 3, payload: { prompt: "7×8" } }],
+    client.rpc.mockResolvedValue({
+      data: [
+        { id: 11, tier: 1, payload: { prompt: "2+2" } },
+        { id: 22, tier: 2, payload: { prompt: "12×3" } },
+        { id: 33, tier: 3, payload: { prompt: "7×8" } },
+      ],
       error: null,
     });
     const runsQuery = client.enqueue("blitz_runs", {
@@ -141,6 +137,12 @@ describe("POST /api/games/speed-blitz/start", () => {
       { id: 33, tier: 3, payload: { prompt: "7×8" } },
     ]);
     expect(JSON.stringify(body).toLowerCase()).not.toContain("answer");
+    expect(client.rpc).toHaveBeenCalledWith("draw_blitz_questions", {
+      p_t1: 60,
+      p_t2: 40,
+      p_t3: 60,
+    });
+    expect(client.from).not.toHaveBeenCalledWith("blitz_questions");
 
     expect(runsQuery.insert).toHaveBeenCalledWith({
       user_id: "user-1",
@@ -153,7 +155,7 @@ describe("POST /api/games/speed-blitz/start", () => {
   it("strips internal validation metadata from real question payloads", async () => {
     const client = useClient();
     client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
-    client.enqueue("blitz_questions", {
+    client.rpc.mockResolvedValue({
       data: [
         {
           id: 11,
@@ -167,11 +169,6 @@ describe("POST /api/games/speed-blitz/start", () => {
             op: "+",
           },
         },
-      ],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [
         {
           id: 22,
           tier: 2,
@@ -182,11 +179,6 @@ describe("POST /api/games/speed-blitz/start", () => {
             categories: ["الحيوانات", "الحيوانات", "الفواكه", "الحيوانات"],
           },
         },
-      ],
-      error: null,
-    });
-    client.enqueue("blitz_questions", {
-      data: [
         {
           id: 33,
           tier: 3,
@@ -262,11 +254,13 @@ describe("POST /api/games/speed-blitz/start", () => {
   it("refuses to start a run when a tier bucket is missing", async () => {
     const client = useClient();
     client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
-    client.enqueue("blitz_questions", {
-      data: [{ id: 11, tier: 1, payload: {} }],
+    client.rpc.mockResolvedValue({
+      data: [
+        { id: 11, tier: 1, payload: {} },
+        { id: 33, tier: 3, payload: {} },
+      ],
       error: null,
     });
-    client.enqueue("blitz_questions", { data: [], error: null });
 
     const response = await blitzStart(
       post("/api/games/speed-blitz/start", undefined, "203.0.113.30"),

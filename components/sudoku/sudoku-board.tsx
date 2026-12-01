@@ -145,6 +145,9 @@ export function SudokuBoard({
               cellRefs.current[index] = element;
             }}
             type="button"
+            tabIndex={
+              isSelected || (board.selectedIndex === null && index === 0) ? 0 : -1
+            }
             data-readonly={!editable || undefined}
             data-conflict={isConflicting || undefined}
             aria-pressed={isSelected}

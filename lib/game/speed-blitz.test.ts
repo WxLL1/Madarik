@@ -310,14 +310,21 @@ describe("blitzTierMatchesDifficulty", () => {
 
     const tierOneTooLarge = {
       ...ARITHMETIC,
-      payload: { ...ARITHMETIC.payload, a: 20, b: 5, op: "+" },
+      payload: { ...ARITHMETIC.payload, a: 30, b: 5, op: "+" },
     } satisfies BlitzQuestionContent;
     expect(blitzTierMatchesDifficulty(tierOneTooLarge)).toBe(false);
+
+    const tierTwoExpandedMultiply = {
+      ...ARITHMETIC,
+      tier: 2,
+      payload: { ...ARITHMETIC.payload, a: 14, b: 12, op: "×" },
+    } satisfies BlitzQuestionContent;
+    expect(blitzTierMatchesDifficulty(tierTwoExpandedMultiply)).toBe(true);
 
     const tierThreeExactDivision = {
       ...ARITHMETIC,
       tier: 3,
-      payload: { ...ARITHMETIC.payload, a: 144, b: 12, op: "÷" },
+      payload: { ...ARITHMETIC.payload, a: 380, b: 19, op: "÷" },
     } satisfies BlitzQuestionContent;
     expect(blitzTierMatchesDifficulty(tierThreeExactDivision)).toBe(true);
 
@@ -368,6 +375,49 @@ describe("blitzTierMatchesDifficulty", () => {
       tier: 3,
     } satisfies BlitzQuestionContent;
     expect(blitzTierMatchesDifficulty(tierThreeStepTooSmall)).toBe(false);
+
+    const tierOneDescendingRejected = {
+      ...SEQUENCE,
+      tier: 1,
+      payload: {
+        ...SEQUENCE.payload,
+        rule: { kind: "arithmetic", start: 18, step: -3 },
+      },
+    } satisfies BlitzQuestionContent;
+    expect(blitzTierMatchesDifficulty(tierOneDescendingRejected)).toBe(false);
+
+    const tierTwoDescendingValid = {
+      ...SEQUENCE,
+      tier: 2,
+      payload: {
+        ...SEQUENCE.payload,
+        rule: { kind: "arithmetic", start: 40, step: -7 },
+        termsCount: 5,
+      },
+    } satisfies BlitzQuestionContent;
+    expect(blitzTierMatchesDifficulty(tierTwoDescendingValid)).toBe(true);
+
+    const tierTwoDescendingNegativeTerm = {
+      ...SEQUENCE,
+      tier: 2,
+      payload: {
+        ...SEQUENCE.payload,
+        rule: { kind: "arithmetic", start: 15, step: -6 },
+        termsCount: 4,
+      },
+    } satisfies BlitzQuestionContent;
+    expect(blitzTierMatchesDifficulty(tierTwoDescendingNegativeTerm)).toBe(false);
+
+    const tierThreeRatioFour = {
+      ...SEQUENCE,
+      tier: 3,
+      payload: {
+        ...SEQUENCE.payload,
+        rule: { kind: "geometric", start: 5, ratio: 4 },
+        termsCount: 4,
+      },
+    } satisfies BlitzQuestionContent;
+    expect(blitzTierMatchesDifficulty(tierThreeRatioFour)).toBe(true);
   });
 
   it("requires odd-one-out categories from the question's own tier registry", () => {
@@ -462,12 +512,17 @@ describe("pinned constants", () => {
     );
   });
 
-  it("maps every registered odd-one-out category to a real tier", () => {
+  it("maps every registered odd-one-out category to a real tier (12+ per tier)", () => {
+    const counts = { 1: 0, 2: 0, 3: 0 };
     for (const tier of Object.values(BLITZ_ODD_ONE_OUT_CATEGORY_TIERS)) {
       expect([1, 2, 3]).toContain(tier);
+      counts[tier] += 1;
     }
     expect(Object.keys(BLITZ_ODD_ONE_OUT_CATEGORY_TIERS).length).toBeGreaterThanOrEqual(
-      8,
+      36,
     );
+    expect(counts[1]).toBeGreaterThanOrEqual(12);
+    expect(counts[2]).toBeGreaterThanOrEqual(12);
+    expect(counts[3]).toBeGreaterThanOrEqual(12);
   });
 });

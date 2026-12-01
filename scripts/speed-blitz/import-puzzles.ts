@@ -5,6 +5,8 @@ import {
 } from "../../lib/game/speed-blitz";
 import { createBlitzValidationReport } from "./validation";
 
+export const BLITZ_IMPORT_CHUNK_SIZE = 250;
+
 export interface BlitzDraftRow {
   readonly type: string;
   readonly tier: number;
@@ -45,10 +47,9 @@ function contentFingerprint(item: {
 
 /**
  * Revalidates every draft, refuses to duplicate approved bank content, skips
- * drafts the bank already holds, and inserts the rest as one all-draft batch.
- * The row shape is exactly blitz_questions': type, tier, payload, answer,
- * status — the serial id is the database's. Approval stays a separate manual
- * step.
+ * drafts the bank already holds, and inserts the rest in bounded chunks of
+ * BLITZ_IMPORT_CHUNK_SIZE rows with status "draft". Approval stays a separate
+ * manual step.
  */
 export async function importBlitzDrafts(
   items: readonly BlitzBankItem[],
@@ -73,7 +74,10 @@ export async function importBlitzDrafts(
     ...new Set(items.map((item) => item.type)),
   ]);
 
-  const existingFingerprints = existing.map((row) => {
+  const approvedFingerprints = new Set<string>();
+  const existingFingerprints = new Set<string>();
+
+  for (const row of existing) {
     const parsed = blitzQuestionContentSchema.safeParse({
       type: row.type,
       tier: row.tier as BlitzQuestionTier,
@@ -85,20 +89,15 @@ export async function importBlitzDrafts(
         `Existing blitz_questions row ${row.id} has invalid content; refusing to import against it.`,
       );
     }
-    return {
-      id: row.id,
-      status: row.status,
-      fingerprint: contentFingerprint(parsed.data),
-    };
-  });
+    const fingerprint = contentFingerprint(parsed.data);
+    existingFingerprints.add(fingerprint);
+    if (row.status === "approved") {
+      approvedFingerprints.add(fingerprint);
+    }
+  }
 
   const approvedCollisions = items
-    .filter((item) =>
-      existingFingerprints.some(
-        (row) =>
-          row.status === "approved" && row.fingerprint === contentFingerprint(item),
-      ),
-    )
+    .filter((item) => approvedFingerprints.has(contentFingerprint(item)))
     .map((item) => item.id);
   if (approvedCollisions.length > 0) {
     throw new Error(
@@ -110,10 +109,11 @@ export async function importBlitzDrafts(
   const skippedIds: string[] = [];
   for (const item of items) {
     const fingerprint = contentFingerprint(item);
-    if (existingFingerprints.some((row) => row.fingerprint === fingerprint)) {
+    if (existingFingerprints.has(fingerprint)) {
       skippedIds.push(item.id);
       continue;
     }
+    existingFingerprints.add(fingerprint);
     rows.push({
       type: item.type,
       tier: item.tier,
@@ -123,8 +123,11 @@ export async function importBlitzDrafts(
     });
   }
 
-  if (rows.length > 0) {
-    await dependencies.insertDrafts(rows);
+  for (let offset = 0; offset < rows.length; offset += BLITZ_IMPORT_CHUNK_SIZE) {
+    await dependencies.insertDrafts(
+      rows.slice(offset, offset + BLITZ_IMPORT_CHUNK_SIZE),
+    );
   }
+
   return { inserted: rows.length, skippedIds };
 }

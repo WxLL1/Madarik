@@ -54,6 +54,7 @@ const progressionFunctions = [
   "close_blitz_run",
   "get_leaderboard",
   "import_local_progress",
+  "draw_blitz_questions",
 ];
 
 for (const fn of progressionFunctions) {

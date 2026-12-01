@@ -11,12 +11,14 @@ import {
 } from "./fetch-sudoku-next";
 
 export const SUDOKU_NEXT_QUERY_KEY = "sudoku-next" as const;
+const SUDOKU_NEXT_STALE_TIME_MS = 12 * 60 * 60 * 1000;
 
 /**
- * Loads one approved Sudoku puzzle for the active size and round. Waiting on
+ * Loads one on-demand Sudoku puzzle for the active size and round. Waiting on
  * session resolution prevents a guest fetch from racing before cookies hydrate;
- * keying by user id isolates guest and signed-in caches; infinite staleTime
- * ensures an active board is never swapped mid-game on focus or revalidation.
+ * keying by user id isolates guest and signed-in caches; a 12-hour staleTime
+ * keeps an active board stable across focus/revalidation while staying well
+ * inside the server's 24-hour challenge_token window.
  */
 export function useSudokuNext(size: SudokuSize, round: number) {
   const { user, isPending: sessionPending } = useMadarikSession();
@@ -25,7 +27,7 @@ export function useSudokuNext(size: SudokuSize, round: number) {
     queryKey: [SUDOKU_NEXT_QUERY_KEY, user?.id ?? null, size, round],
     queryFn: () => fetchSudokuNext(size),
     enabled: !sessionPending,
-    staleTime: Infinity,
+    staleTime: SUDOKU_NEXT_STALE_TIME_MS,
     retry: (failureCount, error) =>
       error instanceof SudokuFetchError && !isRetryableSudokuFetchErrorCode(error.code)
         ? false

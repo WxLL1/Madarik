@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
@@ -41,6 +42,7 @@ import {
 } from "@/lib/game/sudoku-board";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
+import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 import {
   getSudokuFetchMessage,
   isStaleSudokuChallengeErrorCode,
@@ -77,14 +79,18 @@ function SudokuHeader({
   size,
   signedIn,
   currentDisplayName,
+  showNewPuzzle = false,
   onNewPuzzle,
   newPuzzleDisabled = false,
+  newPuzzlePending = false,
 }: {
   readonly size: SudokuSize;
   readonly signedIn: boolean;
   readonly currentDisplayName: string | null;
+  readonly showNewPuzzle?: boolean;
   readonly onNewPuzzle?: () => void;
   readonly newPuzzleDisabled?: boolean;
+  readonly newPuzzlePending?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -98,16 +104,20 @@ function SudokuHeader({
           </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {onNewPuzzle !== undefined && (
+          {(showNewPuzzle || onNewPuzzle !== undefined) && (
             <Button
               type="button"
               variant="outline"
               size="lg"
-              disabled={newPuzzleDisabled}
+              disabled={newPuzzleDisabled || onNewPuzzle === undefined}
               onClick={onNewPuzzle}
               className="h-11 shrink-0 px-3"
             >
-              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+              {newPuzzlePending ? (
+                <Spinner data-icon="inline-start" aria-hidden="true" />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+              )}
               لغز جديد
             </Button>
           )}
@@ -182,6 +192,7 @@ function SudokuPlayableBoard({
   );
   const [validationError, setValidationError] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
+  const queryClient = useQueryClient();
   const submit = useSudokuSubmit();
 
   const updateBoard = (next: SudokuBoardState) => {
@@ -240,6 +251,7 @@ function SudokuPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
+      clearSudokuSessionCache(queryClient);
       onComplete({
         size: board.size,
         elapsedMs,
@@ -353,7 +365,10 @@ function SudokuPlayableBoard({
                   variant="outline"
                   size="lg"
                   disabled={submit.isPending}
-                  onClick={onNewPuzzle}
+                  onClick={() => {
+                    clearSudokuSessionCache(queryClient);
+                    onNewPuzzle();
+                  }}
                   className="h-11"
                 >
                   <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
@@ -439,6 +454,9 @@ export function SudokuScreen() {
           size={selectedSize}
           signedIn={signedIn}
           currentDisplayName={currentDisplayName}
+          showNewPuzzle
+          newPuzzleDisabled
+          newPuzzlePending={round > 0}
         />
         <SudokuLoadingBody size={selectedSize} />
       </SudokuSurface>

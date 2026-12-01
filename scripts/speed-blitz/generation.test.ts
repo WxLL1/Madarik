@@ -13,12 +13,17 @@ import {
 } from "../../lib/game/speed-blitz";
 import type { RandomSource } from "../../lib/game/shuffle";
 import {
+  BLITZ_MAX_PER_TIER,
+  ODD_ONE_OUT_WORDS,
+  PATTERN_CYCLES,
+  PATTERN_DISTRACTOR_WORDS,
+  canonicalQuestionKey,
   generateBlitzDrafts,
   generateBlitzQuestions,
   parseGenerationCliArgs,
   planGeneration,
 } from "./generation";
-import { validateBlitzPath } from "./validation";
+import { createBlitzValidationReport, validateBlitzPath } from "./validation";
 
 function createSeededRandom(seed: number): RandomSource {
   let state = seed;
@@ -127,19 +132,35 @@ describe("generateBlitzQuestions", () => {
     expect(second).toBe(first);
   });
 
-  it("never repeats content within a batch", () => {
+  it("never repeats canonical question stems within a batch, even with shuffled options", () => {
     const items = generateBlitzQuestions(
       {
-        perTier: 12,
-        tiers: [1, 3],
+        perTier: 24,
+        tiers: [1, 2, 3],
         types: ["arithmetic", "sequence", "odd_one_out", "pattern"],
       },
       createSeededRandom(7),
     );
-    const fingerprints = items.map((item) =>
-      JSON.stringify([item.type, item.tier, item.payload, item.answer]),
+    const keys = items.map(canonicalQuestionKey);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("supports generating a full 3,000-question batch (1,000 per tier) cleanly", () => {
+    const items = generateBlitzQuestions(
+      {
+        perTier: 1000,
+        tiers: [1, 2, 3],
+        types: ["arithmetic", "sequence", "odd_one_out", "pattern"],
+      },
+      createSeededRandom(20261201),
     );
-    expect(new Set(fingerprints).size).toBe(fingerprints.length);
+
+    expect(items).toHaveLength(3000);
+    const report = createBlitzValidationReport(
+      items.map((item) => ({ filePath: `${item.id}.json`, input: item })),
+    );
+    expect(report.issues).toEqual([]);
+    expect(new Set(items.map(canonicalQuestionKey)).size).toBe(3000);
   });
 
   it("respects the tier windows for every generated arithmetic question", () => {
@@ -177,12 +198,13 @@ describe("generateBlitzQuestions", () => {
     }
   });
 
-  it("keeps pattern cycle lengths inside the tier window", () => {
+  it("keeps pattern cycle lengths inside the tier window and varies shownCount across 4–7", () => {
     const items = generateBlitzQuestions(
-      { perTier: 8, tiers: [1, 3], types: ["pattern"] },
+      { perTier: 80, tiers: [1, 3], types: ["pattern"] },
       createSeededRandom(23),
     );
 
+    const seenShownCounts = new Set<number>();
     for (const item of items) {
       if (item.payload.kind !== "pattern") {
         continue;
@@ -190,7 +212,69 @@ describe("generateBlitzQuestions", () => {
       const rule = BLITZ_PATTERN_TIER_RULES[item.tier]!;
       expect(item.payload.cycle.length).toBeGreaterThanOrEqual(rule.cycleLengthMin);
       expect(item.payload.cycle.length).toBeLessThanOrEqual(rule.cycleLengthMax);
+      expect(item.payload.shownCount).toBeGreaterThanOrEqual(4);
+      expect(item.payload.shownCount).toBeLessThanOrEqual(7);
+      seenShownCounts.add(item.payload.shownCount);
     }
+    expect([...seenShownCounts].sort((a, b) => a - b)).toEqual([4, 5, 6, 7]);
+  });
+
+  it("includes descending sequences in Tiers 2–3 while keeping all terms non-negative", () => {
+    const items = generateBlitzQuestions(
+      { perTier: 80, tiers: [2, 3], types: ["sequence"] },
+      createSeededRandom(2026),
+    );
+    const descending = items.filter(
+      (item) =>
+        item.payload.kind === "sequence" &&
+        item.payload.rule.kind === "arithmetic" &&
+        item.payload.rule.step < 0,
+    );
+    expect(descending.length).toBeGreaterThan(0);
+    for (const item of descending) {
+      if (item.payload.kind === "sequence" && item.payload.rule.kind === "arithmetic") {
+        const last =
+          item.payload.rule.start +
+          item.payload.rule.step * (item.payload.termsCount - 1);
+        expect(last).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("ships 36+ non-overlapping MSA odd-one-out pools and 60+ distinct pattern cycles", () => {
+    const categories = Object.keys(BLITZ_ODD_ONE_OUT_CATEGORY_TIERS);
+    expect(categories.length).toBeGreaterThanOrEqual(36);
+
+    const allOddWords = new Set<string>();
+    for (const category of categories) {
+      const words = ODD_ONE_OUT_WORDS[category] ?? [];
+      expect(words.length).toBeGreaterThanOrEqual(10);
+      expect(words.length).toBeLessThanOrEqual(12);
+      for (const word of words) {
+        expect(word.length).toBeGreaterThan(0);
+        expect(word.length).toBeLessThanOrEqual(60);
+        expect(/[\u0660-\u0669A-Za-z]/.test(word)).toBe(false);
+        expect(allOddWords.has(word)).toBe(false);
+        allOddWords.add(word);
+      }
+    }
+
+    const totalCycles =
+      (PATTERN_CYCLES[2]?.length ?? 0) +
+      (PATTERN_CYCLES[3]?.length ?? 0) +
+      (PATTERN_CYCLES[4]?.length ?? 0);
+    expect(totalCycles).toBeGreaterThanOrEqual(60);
+    for (const [length, cycles] of Object.entries(PATTERN_CYCLES)) {
+      const seenCycles = new Set<string>();
+      for (const cycle of cycles) {
+        expect(cycle).toHaveLength(Number(length));
+        expect(new Set(cycle).size).toBe(cycle.length);
+        const key = cycle.join("|");
+        expect(seenCycles.has(key)).toBe(false);
+        seenCycles.add(key);
+      }
+    }
+    expect(PATTERN_DISTRACTOR_WORDS.length).toBeGreaterThanOrEqual(50);
   });
 
   it("uses only the sequence rules its tier allows", () => {
@@ -291,9 +375,15 @@ describe("parseGenerationCliArgs", () => {
       output: undefined,
     });
 
+    expect(
+      parseGenerationCliArgs(["--per-tier", "1000", "--tier", "all"]),
+    ).toMatchObject({ perTier: 1000, tier: "all" });
+    expect(parseGenerationCliArgs(["--per-tier", "2000"])).toMatchObject({
+      perTier: BLITZ_MAX_PER_TIER,
+    });
     expect(parseGenerationCliArgs(["--help"])).toEqual({ help: true });
     expect(() => parseGenerationCliArgs(["--per-tier", "0"])).toThrow("--per-tier");
-    expect(() => parseGenerationCliArgs(["--per-tier", "501"])).toThrow("--per-tier");
+    expect(() => parseGenerationCliArgs(["--per-tier", "2001"])).toThrow("--per-tier");
     expect(() => parseGenerationCliArgs(["--tier", "4"])).toThrow("--tier");
     expect(() => parseGenerationCliArgs(["--type", "riddles"])).toThrow("--type");
     expect(() => parseGenerationCliArgs(["--output", " "])).toThrow("--output");

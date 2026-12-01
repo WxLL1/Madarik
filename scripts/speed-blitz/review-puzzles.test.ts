@@ -1,11 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BlitzQuestionContent } from "../../lib/game/speed-blitz";
 import {
+  BLITZ_APPROVE_CHUNK_SIZE,
+  DEFAULT_BLITZ_SAMPLE_SIZE,
+  approveBlitzReviewBatch,
+  formatBlitzBatchSummary,
   formatBlitzForReview,
   formatMachineMetadata,
   parseReviewCliArgs,
   parseReviewableBlitz,
+  selectBlitzReviewSample,
+  summarizeBlitzReviewBatch,
+  verifyReviewableBlitzBatch,
+  verifyReviewableBlitzItem,
 } from "./review-puzzles";
 
 const ARITHMETIC: BlitzQuestionContent = {
@@ -168,24 +176,67 @@ describe("parseReviewCliArgs", () => {
     expect(parseReviewCliArgs(["--help"])).toEqual({ help: true });
   });
 
-  it("parses an approval only with every checklist flag", () => {
+  it("parses an approval and batch approval only with every checklist flag", () => {
     expect(parseReviewCliArgs(fullConfirmation)).toEqual({
       help: false,
       mode: "approve",
       id: 7,
     });
+    expect(
+      parseReviewCliArgs([
+        "--approve-batch",
+        "--confirm-msa",
+        "--confirm-answer",
+        "--confirm-tier",
+      ]),
+    ).toEqual({
+      help: false,
+      mode: "approve-batch",
+    });
+    expect(parseReviewCliArgs(["--summary"])).toEqual({
+      help: false,
+      mode: "summary",
+      sampleSize: DEFAULT_BLITZ_SAMPLE_SIZE,
+    });
+    expect(parseReviewCliArgs(["--summary", "--sample", "6"])).toEqual({
+      help: false,
+      mode: "summary",
+      sampleSize: 6,
+    });
   });
 
-  it("rejects partial confirmations, stray flags, and bad ids", () => {
+  it("rejects partial confirmations, stray flags, conflicting modes, and bad ids", () => {
     expect(() => parseReviewCliArgs(["--approve", "7", "--confirm-msa"])).toThrow(
       "Missing review confirmation(s)",
     );
+    expect(() =>
+      parseReviewCliArgs(["--approve-batch", "--confirm-msa", "--confirm-tier"]),
+    ).toThrow("Missing review confirmation(s)");
     expect(() => parseReviewCliArgs(["--confirm-answer"])).toThrow(
       "Confirmation flags require --approve <id>",
+    );
+    expect(() => parseReviewCliArgs(["--summary", "--confirm-msa"])).toThrow(
+      "Confirmation flags require --approve <id>",
+    );
+    expect(() => parseReviewCliArgs(["--sample", "5"])).toThrow(
+      "--sample requires --summary",
+    );
+    expect(() => parseReviewCliArgs(["--summary", "--sample", "0"])).toThrow(
+      "--sample must be a positive integer",
     );
     expect(() => parseReviewCliArgs(["--list", ...fullConfirmation])).toThrow(
       "--list cannot be combined with --approve",
     );
+    expect(() =>
+      parseReviewCliArgs([
+        "--approve",
+        "7",
+        "--approve-batch",
+        "--confirm-msa",
+        "--confirm-answer",
+        "--confirm-tier",
+      ]),
+    ).toThrow("Choose only one mode");
     expect(() =>
       parseReviewCliArgs([
         "--approve",
@@ -195,5 +246,133 @@ describe("parseReviewCliArgs", () => {
         "--confirm-tier",
       ]),
     ).toThrow("numeric blitz_questions id");
+  });
+});
+
+describe("batch verification, summary, and chunked approval", () => {
+  function draftRow(
+    id: number,
+    content: BlitzQuestionContent,
+  ): Record<string, unknown> {
+    return {
+      id,
+      type: content.type,
+      tier: content.tier,
+      payload: content.payload,
+      answer: content.answer,
+      status: "draft",
+    };
+  }
+
+  const TIER_2_SEQUENCE: BlitzQuestionContent = {
+    type: "sequence",
+    tier: 2,
+    payload: {
+      kind: "sequence",
+      prompt: "ما العدد الناقص في المتتالية؟ 10، 15، ؟، 25",
+      options: ["20", "18", "22", "30"],
+      rule: { kind: "arithmetic", start: 10, step: 5 },
+      missingIndex: 2,
+      termsCount: 4,
+    },
+    answer: "20",
+  };
+
+  const TIER_3_PATTERN: BlitzQuestionContent = {
+    type: "pattern",
+    tier: 3,
+    payload: {
+      kind: "pattern",
+      prompt: "ما العنصر التالي في النمط؟ فجر، ظهر، عشاء، فجر",
+      options: ["ظهر", "عشاء", "فجر", "نور"],
+      cycle: ["فجر", "ظهر", "عشاء"],
+      shownCount: 4,
+    },
+    answer: "ظهر",
+  };
+
+  it("rejects mismatched recomputed answers and mistiered rows in verifyReviewableBlitzItem", () => {
+    expect(() =>
+      verifyReviewableBlitzItem(draftRow(1, { ...ARITHMETIC, answer: "11" })),
+    ).toThrow("independent answer recomputation");
+
+    expect(() =>
+      verifyReviewableBlitzItem(draftRow(2, { ...ARITHMETIC, tier: 3 })),
+    ).toThrow("tier difficulty verification");
+  });
+
+  it("rejects the entire batch before any approval if one row fails verification", async () => {
+    const approveChunk = vi.fn();
+
+    await expect(
+      approveBlitzReviewBatch({
+        fetchDraftRows: async () => [
+          draftRow(1, ARITHMETIC),
+          draftRow(2, { ...ARITHMETIC, answer: "11" }),
+        ],
+        approveChunk,
+      }),
+    ).rejects.toThrow("independent answer recomputation");
+
+    expect(approveChunk).not.toHaveBeenCalled();
+  });
+
+  it("summarizes tiers/types and draws a stratified sample across buckets", () => {
+    const verified = verifyReviewableBlitzBatch([
+      draftRow(1, ARITHMETIC),
+      draftRow(2, ARITHMETIC),
+      draftRow(3, ODD_ONE_OUT),
+      draftRow(4, TIER_2_SEQUENCE),
+      draftRow(5, TIER_3_PATTERN),
+    ]);
+
+    const summary = summarizeBlitzReviewBatch(verified);
+    expect(summary.total).toBe(5);
+    expect(summary.byTier).toEqual({ 1: 3, 2: 1, 3: 1 });
+    expect(summary.byType).toEqual({
+      arithmetic: 2,
+      sequence: 1,
+      odd_one_out: 1,
+      pattern: 1,
+    });
+    expect(summary.oddOneOutCategories).toEqual(["الحيوانات", "الفواكه"]);
+
+    const sample = selectBlitzReviewSample(verified, 4);
+    expect(sample.map((item) => item.id)).toEqual([1, 3, 4, 5]);
+
+    const lines = formatBlitzBatchSummary(verified, 4);
+    expect(lines[0]).toBe("Draft blitz batch summary: 5 question(s).");
+    expect(lines.join("\n")).toContain("Review sample (4 of 5):");
+  });
+
+  it("approves verified drafts in chunks of BLITZ_APPROVE_CHUNK_SIZE", async () => {
+    const rows = Array.from({ length: 450 }, (_, index) =>
+      draftRow(index + 1, ARITHMETIC),
+    );
+    const approveChunk = vi.fn(async (ids: readonly number[]) => ids.length);
+
+    const result = await approveBlitzReviewBatch({
+      fetchDraftRows: async () => rows,
+      approveChunk,
+    });
+
+    expect(result.approved).toBe(450);
+    expect(approveChunk).toHaveBeenCalledTimes(3);
+    expect(approveChunk.mock.calls.map((call) => call[0].length)).toEqual([
+      BLITZ_APPROVE_CHUNK_SIZE,
+      BLITZ_APPROVE_CHUNK_SIZE,
+      50,
+    ]);
+  });
+
+  it("returns zero approved when no drafts are waiting", async () => {
+    const approveChunk = vi.fn();
+    const result = await approveBlitzReviewBatch({
+      fetchDraftRows: async () => [],
+      approveChunk,
+    });
+
+    expect(result.approved).toBe(0);
+    expect(approveChunk).not.toHaveBeenCalled();
   });
 });

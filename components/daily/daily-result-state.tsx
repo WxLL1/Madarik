@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import {
+  AwardIcon,
   CircleCheckIcon,
   CircleXIcon,
   RefreshCwIcon,
   Share2Icon,
+  SparklesIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +30,10 @@ import {
   isRetryableGamePostErrorCode,
   type GamePostErrorCode,
 } from "@/lib/api/game-post";
+import type { GameResultSummary } from "@/lib/api/game-result";
+import type { MeResponse } from "@/lib/api/me";
 import { useMe } from "@/lib/hooks/use-me";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
 import type { DailyPayload } from "@/lib/game/schemas";
 import type { DailyRecord } from "@/lib/daily/daily-record";
@@ -41,6 +46,8 @@ interface DailyResultStateProps {
   /** The session decides where the streak is read from: the server for a
    *  signed-in user, the pinned sign-in prompt for a guest (PRD §5.6). */
   readonly signedIn: boolean;
+  readonly finishSummary?: GameResultSummary | null;
+  readonly achievementCatalog?: MeResponse["achievements"];
   /** The failed finish post, when the day's result could not be recorded. */
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly onRetryFinish?: () => void;
@@ -65,6 +72,8 @@ export function DailyResultState({
   record,
   payload,
   signedIn,
+  finishSummary = null,
+  achievementCatalog,
   finishFailure,
   onRetryFinish,
 }: DailyResultStateProps) {
@@ -175,13 +184,74 @@ export function DailyResultState({
         <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
       </p>
       {signedIn ? (
-        me.data === undefined ? (
-          <Skeleton className="h-5 w-52" />
-        ) : (
-          <StreakSummary current={me.data.streak.current} best={me.data.streak.best} />
-        )
+        <div className="flex flex-col gap-3">
+          {finishSummary !== null && (
+            <>
+              {finishSummary.xp_awarded > 0 ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  نقاط الخبرة المكتسبة:{" "}
+                  <bdi className="tabular-nums font-semibold text-foreground">
+                    +{finishSummary.xp_awarded}
+                  </bdi>{" "}
+                  نقطة.
+                </p>
+              ) : finishSummary.base_xp > 0 ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
+                  <bdi className="tabular-nums">1,000</bdi> نقطة).
+                </p>
+              ) : null}
+            </>
+          )}
+
+          {me.data !== undefined ? (
+            <StreakSummary
+              current={me.data.streak.current}
+              best={me.data.streak.best}
+            />
+          ) : finishSummary !== null ? (
+            <StreakSummary
+              current={finishSummary.streak.current}
+              best={finishSummary.streak.best}
+            />
+          ) : (
+            <Skeleton className="h-5 w-52" />
+          )}
+
+          {finishSummary !== null && (
+            <>
+              {finishSummary.challenge_credited && (
+                <Badge variant="secondary" className="h-7 px-3 text-sm">
+                  <SparklesIcon aria-hidden="true" />
+                  أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                </Badge>
+              )}
+
+              {finishSummary.new_milestones.map((days) => (
+                <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+                  <SparklesIcon aria-hidden="true" />
+                  إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
+                </Badge>
+              ))}
+
+              {finishSummary.new_achievements.map((key) => (
+                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                  <AwardIcon aria-hidden="true" />
+                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                </Badge>
+              ))}
+            </>
+          )}
+        </div>
       ) : (
-        <GuestSavePrompt />
+        <div className="flex flex-col gap-2">
+          <GuestSavePrompt />
+          <div>
+            <Button asChild variant="outline" size="lg" className="h-11">
+              <Link href="/signin?next=/daily">تسجيل الدخول</Link>
+            </Button>
+          </div>
+        </div>
       )}
       {finishFailure !== undefined && (
         <>

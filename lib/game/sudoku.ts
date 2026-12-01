@@ -166,7 +166,8 @@ export function givensMatchSolution(givens: SudokuGrid, solution: SudokuGrid): b
   );
 }
 
-function popcount(mask: number): number {
+/** Counts set bits in a bitmask (shared by the solver and generator). */
+export function popcount(mask: number): number {
   let count = 0;
   let rest = mask;
   while (rest !== 0) {

@@ -301,24 +301,46 @@ guarantees one row per achievement per user.
   solves; 9×9 after 3 completed 6×6. Requesting a locked size returns
   `ADAPTIVE_LOCKED`; the UI shows locked sizes as clearly marked, with the
   remaining-solves count.
-- Puzzles come from the DB bank (approved only). The stored solution is never
-  sent to the client. The server picks an approved puzzle of an unlocked size
-  that the user has not already solved; if the pool for that size is
-  exhausted, it serves an unsolved-any/duplicate-free random pick with an
-  honest UI message.
+- **On-demand server generation (sole runtime-generation exception):**
+  puzzles are generated dynamically on the server (`countSolutions(givens,
+  size, 2) === 1`) rather than drawn from a DB bank, producing an infinite
+  stream of unique puzzles with zero writes or reads to `sudoku_puzzles` and no
+  exhausted-pool repeats (`repeat: false` always).
+- **Hidden solution & signed challenge token:** the solution never leaves the
+  server. `GET /api/games/sudoku/next` issues `{ puzzle: { challenge_token,
+  size, payload: { givens } }, repeat: false, unlocks }`, where
+  `challenge_token` is HMAC-SHA256 signed (`BETTER_AUTH_SECRET`, 24-hour
+  validity, verified via `timingSafeEqual`) carrying `{ v, nonce, userId,
+  size, solutionHash, issuedAtMs }` and
+  `solutionHash = sha256(canonicalJson(solution))`.
+- **Guest & signed-in isolation:** guests play 4×4 instantly under IP rate
+  limiting with zero Supabase queries or writes; signed-in players check size
+  unlocks via `game_results` only.
 - **Fixed vs editable cells:** givens are visually distinct from editable
   cells by weight/background — never color alone (a bold pre-filled glyph on
   the card background vs a lighter editable cell; distinct `aria-label`s).
 - Sudoku rules are enforced live on the client (duplicates in a row, column,
-  or region highlighted as they are typed) and the **completed solution is
-  validated server-side** against the stored solution before any reward.
+  or region highlighted as they are typed), and `POST /api/games/sudoku/submit`
+  verifies the `challenge_token` (signature, expiry, `userId`, `size`) and
+  matches the submitted solution hash against `solutionHash`
+  (`SOLUTION_MISMATCH` otherwise) before recording `{ challenge_nonce }` via
+  `record_game_result`. Duplicate submissions of the same challenge are
+  rejected with `SUDOKU_ALREADY_SUBMITTED`.
 - Winning posts a result (§5.7 XP, §5.9 challenge, §5.10 achievements,
   §5.11 per-size leaderboard).
 
 ### 5.13 Logic Grid Puzzles
-- Bank payload: title, 3–4 categories (people, cities, colors, hobbies,
-  pets…), 3–4 items per category, MSA clue list, and a unique solution
-  mapping. Sizes: 3×3 (three categories, three items) and 4-category/4-item.
+- Bank payload: unique Arabic title, 3–4 categories (people, cities, colors,
+  hobbies, pets…), 3–4 items per category, MSA clue list, and a unique
+  solution mapping. Sizes: 3×3 (three categories, three items) and
+  4-category/4-item. Target approved bank: 60–100+ puzzles (30–50 per size).
+- **Searchable, filterable catalog & lightweight fetch:**
+  `GET /api/games/logic/next` returns lightweight catalog entries
+  (`{ id, size, title, solved }`) and the full `payload` for the single
+  selected puzzle only — never transferring full JSONB payloads for the
+  entire bank per request. The puzzle picker supports Arabic-normalized title
+  search (`normalizeArabic`), unsolved/all filtering for signed-in players,
+  and solved progress tracking.
 - **Interactive solving tables:** for every category pair, an N×N association
   grid where each cell cycles unknown → yes → no. All selections stay
   editable until submit.
@@ -328,8 +350,8 @@ guarantees one row per achievement per user.
   (equality to the unique model is the acceptance criterion — the bank's
   constraint-checker proves that the stored solution is the only model
   satisfying all clues).
-- Clues are written in MSA, reviewed by a human; solutions never ship to the
-  client.
+- Clues are written in MSA via offline hybrid authoring without any AI API and
+  reviewed by a human (§6); solutions never ship to the client.
 
 ### 5.14 N-Back
 - A session shows a fixed sequence of 24 Arabic letters/shapes, one at a time
@@ -359,11 +381,15 @@ guarantees one row per achievement per user.
 - Always available (the name marks it as the weekend-centered weekly event;
   the weekly window closes at the end of the Fri–Sat weekend).
 - **Fixed duration: 90 seconds.** A continuous stream of mental questions
-  (arithmetic, number sequences, odd-one-out, small patterns) drawn from the
-  DB question bank; one question on screen at a time, no per-question timer.
-- **Server-issued questions:** starting a run creates a server-side run row
-  recording the issued question IDs; the client receives the questions
-  without answers.
+  (arithmetic, number sequences, odd-one-out, small patterns) drawn from a
+  large approved DB question bank (target ≥ 3,000 approved questions: ≥ 1,000
+  per tier across the four types); one question on screen at a time, no
+  per-question timer.
+- **Bounded server-issued questions:** starting a run draws a bounded random
+  sample via Postgres `draw_blitz_questions` RPC using per-tier `LIMIT` (at
+  most 160 rows per run: 60 tier-1 / 40 tier-2 / 60 tier-3) over the serving
+  index, returning `(id, tier, payload)` without answers and recording the
+  issued question IDs on signed-in run rows (or signed guest tokens).
 - **Real-time score updates:** the client posts each answer as it happens;
   the server validates it (issued ID, within the 90 s window + 5 s close
   grace), computes correctness, points, and the combo, and acks instantly.
@@ -404,28 +430,47 @@ guarantees one row per achievement per user.
 
 ## 6. Content Pipeline
 
-Daily puzzles keep the existing pipeline (offline generation via OpenRouter,
-Zod + automated validation, founder review with the 5-point checklist,
-`approved` only, ≥ 60-puzzle launch stock, ≥ 14-day buffer).
+- **Daily Word Connections (`daily_connections`) — unchanged:** keeps the
+  existing pipeline intact (offline generation via OpenRouter, Zod +
+  `normalizeArabic` automated validation, founder review with the 5-point
+  checklist, `approved` only, deterministic `publish_date` scheduling, ≥ 60
+  launch stock, ≥ 14-day buffer). **Never generated during gameplay.**
+- **Mini Sudoku (`sudoku`) — sole runtime-generation exception:** because
+  Sudoku puzzles are numeric-only (requiring no Arabic linguistic review) and
+  uniqueness is mathematically proven by backtracking (`countSolutions === 1`),
+  live gameplay generates unique puzzles on demand on the server via the pure
+  generator (`lib/game/sudoku-generator.ts`) rather than serving from a static
+  DB table (`repeat: false`, zero `sudoku_puzzles` growth). Offline
+  `scripts/sudoku/` tools share the same solver and clue-count windows for
+  diagnostics and legacy bank support.
+- **Logic Grid bank (`logic_grid`) — offline hybrid authoring (no AI API):**
+  never generated during gameplay. Authoring runs offline in two stages: (1) a
+  deterministic skeleton generator produces non-duplicate solution grids and
+  minimal, non-redundant `relations` (`is`, `isNot`, `together`, `apart`)
+  proven unique by exhaustive enumeration (`countSolutions === 1`), plus
+  human-readable relation descriptions; (2) MSA titles, categories, items,
+  and clues are authored offline without any AI API. Automated validation
+  enforces unique normalized titles (`normalizeArabic`), clue-text ↔ relation
+  term matching (`normalizeArabic`), Western digits, absence of English or
+  excessive tashkeel, solution satisfaction, and `countSolutions === 1`. Items
+  import as `draft` and require human review (`draft → approved`).
+- **Speed Blitz question bank (`speed_blitz`) — large offline-curated bank:**
+  never generated during gameplay. Expanded deterministic offline word pools
+  (36+ non-overlapping `odd_one_out` MSA categories, 60+ `pattern` cycles) and
+  calibrated arithmetic/sequence rules feed offline draft generation. Automated
+  validation proves Zod conformance, distinct options, Western digits,
+  independent `recomputeAnswer` equality, and `blitzTierMatchesDifficulty`
+  tier matching. After reviewing word pools, pattern cycles, and batch
+  summaries/samples, the founder may approve individually or in verified
+  batches (`--approve-batch`) with explicit confirmation flags while the CLI
+  re-verifies `recomputeAnswer` and `blitzTierMatchesDifficulty` on every row
+  before `draft → approved`.
 
-Three new banks follow the same discipline — **never generated during
-gameplay**:
-
-- **Mini Sudoku bank:** offline generator + backtracking solver; every puzzle
-  must prove a **unique solution** (solver count = 1). Clue counts scale with
-  size/difficulty. Validate → import as `draft` → human review → `approve`.
-- **Logic Grid bank:** drafted with generator assistance but every puzzle must
-  pass a constraint-checker proving that every clue holds on the stored
-  solution and that the solution is **unique**. Human review is mandatory for
-  Arabic clue quality and solvability.
-- **Speed Blitz question bank:** question types with a fixed answer format;
-  a validation script recomputes every answer independently (no trusted
-  author answer); human review for Arabic wording; tier labels (1–3) verified
-  against difficulty metadata.
-
-Launch stock: ≥ 20 approved sudoku puzzles per size, ≥ 10 logic puzzles, ≥
-120 blitz questions (≥ 40 per tier). Validation scripts exit non-zero on any
-unprovable item; nothing unreviewed is ever published.
+Expanded bank targets (superseding the initial Phase 2 floor): ≥ 60–100
+approved logic puzzles (30–50 per size 3×3 and 4×4) and ≥ 3,000 approved blitz
+questions (≥ 1,000 per tier / 250 per type per tier). Validation scripts exit
+non-zero on any unprovable item; nothing unreviewed is ever published for
+`daily_connections`, `logic_grid`, or `speed_blitz`.
 
 ## 7. Data Model (Supabase, Postgres)
 
@@ -446,33 +491,49 @@ the privileged auth connection):
 - **`game_results`** — `id`, `user_id`, `game`, `platform_day date`,
   `mode` (e.g., sudoku size, n-back level), `score`, `xp_awarded`,
   `payload jsonb` (zod-validated server-side), `created_at`. Indexes on
-  `(user_id, platform_day)`, `(game, platform_day)`, and
-  `(game, week-derived, score)` as needed by the leaderboard queries.
+  `(user_id, platform_day)`, `(game, platform_day)`,
+  `(game, week-derived, score)` as needed by the leaderboard queries, and a
+  partial unique index on `(user_id, (payload ->> 'challenge_nonce'))`
+  `WHERE game = 'sudoku' AND payload ? 'challenge_nonce'` to prevent replay of
+  on-demand generated Sudoku challenges.
 - **`daily_challenge_completions`** — `pk (user_id, challenge_date)`,
   `created_at`.
 - **`user_milestones`** — `pk (user_id, milestone)`; streak milestone grants.
 - **`achievements`** — `key pk`, `title`, `description`; **`user_achievements`**
   — `pk (user_id, achievement_key)`, `unlocked_at`.
 - **`sudoku_puzzles`** — `id`, `size (4|6|9)`, `payload jsonb` (givens),
-  `solution jsonb`, `status (draft|approved)`, `created_at`.
+  `solution jsonb`, `status (draft|approved)`, `created_at`. Retained in schema
+  for legacy compatibility (`payload.puzzle_id` on historical `game_results`);
+  active gameplay writes and reads zero rows from this table.
 - **`logic_puzzles`** — `id`, `size`, `payload jsonb` (categories, items,
   clues), `solution jsonb`, `status`, `created_at`.
 - **`blitz_questions`** — `id`, `type`, `tier (1|2|3)`, `payload jsonb`
-  (prompt, options), `answer`, `status`, `created_at`.
+  (prompt, options), `answer`, `status`, `created_at`, indexed on
+  `(tier, status)` (`blitz_questions_serving_idx`).
 - **`blitz_runs`** — `id`, `user_id`, `week_start date`, `question_ids uuid[]`,
   `started_at`, `closed_at`, `score`, `correct`, `wrong`, `max_combo`,
   `status (open|closed)`.
 
 Integrity rules:
-- `UNIQUE (user_id, platform_day)` on the daily-puzzle result rows and
-  `UNIQUE (user_id, challenge_date)` on completions — double-counting is
-  impossible at the schema level.
+- `UNIQUE (user_id, platform_day)` on the daily-puzzle result rows,
+  `UNIQUE (user_id, challenge_date)` on completions, and the partial unique
+  index on `(user_id, (payload ->> 'challenge_nonce'))` for generated Sudoku
+  challenges — double-counting is impossible at the schema level.
 - **`record_game_result(user, game, platform_day, mode, payload, score)`** —
   a single SQL function (security definer, pinned `search_path`) that
   validates, inserts the result, awards XP within the daily cap, updates
   `game_progress`, recomputes the streak, grants milestones, credits the
   daily challenge, and unlocks achievements — atomically, in one rpc call
-  from the service-role client.
+  from the service-role client. For `sudoku`, accepts valid UUID
+  `payload.challenge_nonce` (rejecting duplicates with
+  `SUDOKU_ALREADY_SUBMITTED`) alongside legacy `payload.puzzle_id`.
+- **`draw_blitz_questions(p_t1, p_t2, p_t3)`** — `SECURITY DEFINER`
+  (`search_path = ''`, `service_role`-only) SQL function that draws bounded
+  random approved rows per tier using `LIMIT` over
+  `blitz_questions_serving_idx` and returns `(id, tier, payload)` without
+  `answer`. Any lightweight `logic_puzzles` catalog RPC follows the same
+  `SECURITY DEFINER`, `search_path = ''`, `service_role`-only, `verify:rls`
+  rules.
 
 ## 8. Technical Architecture
 
@@ -510,8 +571,10 @@ Integrity rules:
 - **Tests (vitest):** pure game logic in `/lib` — group validation, one-away,
   emoji grid, streak recompute, Riyadh date helpers, matrix progression,
   Arabic normalization, XP/rank/daily-challenge/adaptive rules, blitz
-  score/combo/tier, sudoku and logic-grid validation; route tests with mocked
-  Supabase/auth; the RLS verification script extended to every new table.
+  score/combo/tier, sudoku generator/uniqueness and challenge-token
+  verification, sudoku and logic-grid validation; route tests with mocked
+  Supabase/auth; the RLS verification script extended to every new table and
+  server-only RPC.
 
 Endpoints:
 
@@ -523,10 +586,17 @@ Endpoints:
 - `GET /api/leaderboards?game=&category=` → DB-backed boards.
 - `POST /api/games/daily/finish` · `POST /api/games/matrix/finish` —
   results for the existing games.
-- `GET /api/games/sudoku/next?size=` · `POST /api/games/sudoku/submit`.
-- `GET /api/games/logic/next` · `POST /api/games/logic/submit`.
+- `GET /api/games/sudoku/next?size=` → `{ puzzle: { challenge_token, size,
+  payload: { givens } }, repeat: false, unlocks }` (zero DB queries for
+  guests; `game_results` unlock check only for signed-in players) ·
+  `POST /api/games/sudoku/submit` → `{ challenge_token, solution }` (HMAC +
+  `solutionHash` + `challenge_nonce` replay check).
+- `GET /api/games/logic/next` → lightweight catalog metadata
+  (`{ id, size, title, solved }[]`) plus full `payload` for the single
+  selected puzzle only · `POST /api/games/logic/submit`.
 - `POST /api/games/n-back/finish` · `POST /api/games/reverse-recall/finish`.
-- `POST /api/games/speed-blitz/start` → `{ runId, questions[] }` (no answers)
+- `POST /api/games/speed-blitz/start` → `{ runId, questions[] }` (bounded
+  ≤ 160-row draw via `draw_blitz_questions`, no answers)
   · `POST /api/games/speed-blitz/answer` → per-answer ack
   · `POST /api/games/speed-blitz/finish`.
 
@@ -586,4 +656,5 @@ their leaderboards meaningful.
 - Blitz run daily cap (proposed 12) and leaderboard page size (proposed 20)
   — confirm after live data.
 - Rank thresholds may need tuning once real XP distributions exist.
-- Sudoku/logic bank sizes may grow after the first review pass.
+- Logic Grid and Speed Blitz bank sizes may continue expanding beyond the C2/C3
+  targets (Mini Sudoku uses on-demand server generation).

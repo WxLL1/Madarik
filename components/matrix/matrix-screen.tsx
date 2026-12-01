@@ -152,6 +152,8 @@ export function MatrixScreen() {
         signedIn={signedIn}
         currentDisplayName={currentDisplayName}
         finishPending={finish.isPending}
+        finishSummary={finish.data ?? null}
+        achievementCatalog={me.data?.achievements}
         finishFailure={finishFailure}
         onRetryFinish={
           finishFailure === undefined || finish.isPending

@@ -7,12 +7,7 @@ import { useState } from "react";
 
 import { describeAuthError, signInSchema, type SignInInput } from "@/lib/auth-forms";
 import { authClient } from "@/lib/auth-client";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
-import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
-import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
-import { clearNBackSessionCache } from "@/lib/n-back/clear-nback-session-cache";
-import { clearBlitzSessionCache } from "@/lib/speed-blitz/clear-blitz-session-cache";
-import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
+import { clearAllAccountSessionCaches } from "@/lib/hooks/clear-account-caches";
 
 import { SocialButtons, type SocialProvider } from "@/components/auth/social-buttons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -82,12 +77,7 @@ export function SignInForm({
     // account signing in on this tab can never serve the previous account's
     // numbers, then refresh so server components see the session and land on
     // the validated internal target.
-    queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
-    clearDailySessionCache(queryClient);
-    clearSudokuSessionCache(queryClient);
-    clearLogicSessionCache(queryClient);
-    clearNBackSessionCache(queryClient);
-    clearBlitzSessionCache(queryClient);
+    clearAllAccountSessionCaches(queryClient);
     router.replace(next);
     router.refresh();
   };

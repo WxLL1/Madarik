@@ -31,16 +31,9 @@ import {
   type NBackSessionSummary,
 } from "@/lib/game/n-back";
 import { formatRemainingNBackSessionsPhrase } from "@/lib/n-back/fetch-nback-state";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { NBACK_PROMOTION_ACCURACY } from "@/lib/progression/adaptive";
 import { NBackSurface } from "./nback-surface";
-
-const FALLBACK_ACHIEVEMENT_TITLES: Readonly<Record<string, string>> = {
-  first_result: "البداية",
-  streak_3: "سلسلة 3",
-  streak_7: "سلسلة 7",
-  streak_30: "سلسلة 30",
-  nback_3back_80: "ثلاثي الأبعاد",
-};
 
 function formatAccuracyPercent(accuracy: number): string {
   if (Number.isInteger(accuracy)) {
@@ -82,10 +75,6 @@ export function NBackResultState({
   onReplay,
   onBackToStart,
 }: NBackResultStateProps) {
-  const titleByKey = new Map(
-    (achievementCatalog ?? []).map((item) => [item.key, item.title]),
-  );
-
   return (
     <NBackSurface aria-label="نتيجة جلسة N-Back">
       <div className="flex items-center justify-between gap-2">
@@ -240,18 +229,12 @@ export function NBackResultState({
                 </Badge>
               ))}
 
-              {resultSummary.new_achievements.map((key) => {
-                const label =
-                  titleByKey.get(key) ??
-                  FALLBACK_ACHIEVEMENT_TITLES[key] ??
-                  "إنجاز جديد";
-                return (
-                  <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                    <AwardIcon aria-hidden="true" />
-                    إنجاز مفتوح: {label}
-                  </Badge>
-                );
-              })}
+              {resultSummary.new_achievements.map((key) => (
+                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                  <AwardIcon aria-hidden="true" />
+                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                </Badge>
+              ))}
 
               {promotion !== null && promotion.promoted ? (
                 <Alert>

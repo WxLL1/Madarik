@@ -6,171 +6,30 @@ import { parseArgs } from "node:util";
 
 import {
   SUDOKU_DIFFICULTIES,
-  SUDOKU_DIFFICULTY_RANGES,
   SUDOKU_SIZES,
-  boxDimensions,
-  clueCount,
-  countSolutions,
   sudokuBankItemSchema,
   type SudokuBankItem,
   type SudokuDifficulty,
-  type SudokuGrid,
   type SudokuSize,
 } from "../../lib/game/sudoku";
-import { shuffle, type RandomSource } from "../../lib/game/shuffle";
+import {
+  createSudokuCandidate,
+  digUniqueHoles,
+  generateSolvedGrid,
+  type SudokuCandidate,
+} from "../../lib/game/sudoku-generator";
+import type { RandomSource } from "../../lib/game/shuffle";
+
+export {
+  createSudokuCandidate,
+  digUniqueHoles,
+  generateSolvedGrid,
+  type SudokuCandidate,
+};
 
 export const DEFAULT_SUDOKU_DRAFT_DIRECTORY = fileURLToPath(
   new URL("./drafts", import.meta.url),
 );
-
-function popcount(mask: number): number {
-  let count = 0;
-  let rest = mask;
-  while (rest !== 0) {
-    rest &= rest - 1;
-    count += 1;
-  }
-  return count;
-}
-
-/**
- * Fills an empty grid by randomized backtracking, always branching on the
- * empty cell with the fewest candidates. The result is a rule-valid solution.
- */
-export function generateSolvedGrid(size: SudokuSize, random: RandomSource): number[] {
-  const cellCount = size * size;
-  const full = (1 << (size + 1)) - 2;
-  const rows = new Array<number>(size).fill(0);
-  const columns = new Array<number>(size).fill(0);
-  const regions = new Array<number>(size).fill(0);
-  const grid = new Array<number>(cellCount).fill(0);
-  const { boxRows, boxCols } = boxDimensions(size);
-
-  const fill = (): boolean => {
-    let bestIndex = -1;
-    let bestMask = 0;
-    let bestCandidateCount = size + 1;
-
-    for (let index = 0; index < cellCount; index += 1) {
-      if (grid[index] !== 0) {
-        continue;
-      }
-      const row = Math.floor(index / size);
-      const column = index % size;
-      const region =
-        Math.floor(row / boxRows) * (size / boxCols) + Math.floor(column / boxCols);
-      const mask = full & ~(rows[row]! | columns[column]! | regions[region]!);
-      const candidateCount = popcount(mask);
-      if (candidateCount === 0) {
-        return false;
-      }
-      if (candidateCount < bestCandidateCount) {
-        bestCandidateCount = candidateCount;
-        bestIndex = index;
-        bestMask = mask;
-        if (candidateCount === 1) {
-          break;
-        }
-      }
-    }
-
-    if (bestIndex === -1) {
-      return true;
-    }
-
-    const row = Math.floor(bestIndex / size);
-    const column = bestIndex % size;
-    const region =
-      Math.floor(row / boxRows) * (size / boxCols) + Math.floor(column / boxCols);
-
-    const candidates: number[] = [];
-    for (let value = 1; value <= size; value += 1) {
-      if ((bestMask & (1 << value)) !== 0) {
-        candidates.push(value);
-      }
-    }
-
-    for (const value of shuffle(candidates, random)) {
-      const bit = 1 << value;
-      rows[row]! |= bit;
-      columns[column]! |= bit;
-      regions[region]! |= bit;
-      grid[bestIndex] = value;
-
-      if (fill()) {
-        return true;
-      }
-
-      rows[row]! &= ~bit;
-      columns[column]! &= ~bit;
-      regions[region]! &= ~bit;
-      grid[bestIndex] = 0;
-    }
-
-    return false;
-  };
-
-  if (!fill()) {
-    throw new Error("Unable to generate a solved sudoku grid.");
-  }
-  return grid;
-}
-
-/**
- * Removes cells in a random order while the puzzle keeps exactly one solution
- * (solver count = 1 after every removal), until the difficulty floor is
- * reached or no further removal preserves uniqueness.
- */
-export function digUniqueHoles(
-  solution: SudokuGrid,
-  size: SudokuSize,
-  floor: number,
-  random: RandomSource,
-): number[] {
-  const puzzle = [...solution];
-  let clues = puzzle.length;
-
-  for (const index of shuffle([...puzzle.keys()], random)) {
-    if (clues <= floor) {
-      break;
-    }
-    const saved = puzzle[index]!;
-    puzzle[index] = 0;
-    if (countSolutions(puzzle, size, 2) === 1) {
-      clues -= 1;
-    } else {
-      puzzle[index] = saved;
-    }
-  }
-
-  return puzzle;
-}
-
-export interface SudokuCandidate {
-  readonly solution: number[];
-  readonly givens: number[];
-  readonly clueTotal: number;
-}
-
-/**
- * One offline puzzle candidate for a size and difficulty tier, or null when
- * uniqueness blocked digging past the tier's ceiling (the caller retries with
- * a fresh grid; candidates are never repaired).
- */
-export function createSudokuCandidate(
-  size: SudokuSize,
-  difficulty: SudokuDifficulty,
-  random: RandomSource,
-): SudokuCandidate | null {
-  const range = SUDOKU_DIFFICULTY_RANGES[size][difficulty]!;
-  const solution = generateSolvedGrid(size, random);
-  const givens = digUniqueHoles(solution, size, range.min, random);
-  const clueTotal = clueCount(givens);
-  if (clueTotal > range.max) {
-    return null;
-  }
-  return { solution, givens, clueTotal };
-}
 
 function solutionFingerprint(item: Pick<SudokuBankItem, "size" | "solution">): string {
   return JSON.stringify([item.size, item.solution]);

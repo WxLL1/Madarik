@@ -1,4 +1,5 @@
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import type { GamePostErrorCode } from "@/lib/api/game-post";
 import { sudokuNextResponseSchema, type SudokuNextResponse } from "@/lib/api/sudoku";
 import type { SudokuSize } from "@/lib/game/sudoku";
 
@@ -20,6 +21,15 @@ export type SudokuFetchErrorCode = (typeof SUDOKU_FETCH_ERROR_CODES)[number];
 /** Only transient transport/server failures should auto-retry. */
 export function isRetryableSudokuFetchErrorCode(code: SudokuFetchErrorCode): boolean {
   return code === "NETWORK_ERROR" || code === "INTERNAL_ERROR";
+}
+
+/**
+ * Errors indicating the active challenge_token cannot succeed on retry
+ * (already recorded or expired/invalid), so the UI should prompt for a fresh
+ * puzzle instead of retrying the same submit request.
+ */
+export function isStaleSudokuChallengeErrorCode(code: GamePostErrorCode): boolean {
+  return code === "SUDOKU_ALREADY_SUBMITTED" || code === "INVALID_PAYLOAD";
 }
 
 export class SudokuFetchError extends Error {
@@ -81,8 +91,9 @@ export interface FetchSudokuNextOptions {
 }
 
 /**
- * Fetches an approved puzzle of the requested size (without its solution)
- * and the server-derived unlock summary.
+ * Fetches an on-demand generated puzzle of the requested size (bound to a
+ * signed challenge_token, without its solution) and the server-derived unlock
+ * summary.
  */
 export async function fetchSudokuNext(
   size: SudokuSize,

@@ -24,6 +24,7 @@ const GAME_POST_MESSAGES: Record<GamePostErrorCode, string> = {
   IMPORT_NOT_ELIGIBLE: "لا يمكن الاستيراد: حسابك يحتوي تقدّمًا محفوظًا بالفعل.",
   QUESTION_NOT_ISSUED: "سؤال غير معروف في هذه التشغيلة.",
   SOLUTION_MISMATCH: "الحل المُرسل غير مطابق للحل الصحيح.",
+  SUDOKU_ALREADY_SUBMITTED: "تم تسجيل هذا اللغز بالفعل. ابدأ لغزًا جديدًا للمتابعة.",
   ADAPTIVE_LOCKED: "هذا المستوى مقفل بعد. أكمل متطلبات فتحه أولًا.",
   DAILY_RUN_LIMIT: "وصلت إلى حدّ التشغيلات اليومي (12 تشغيلة). عد غدًا.",
   DAILY_RESULT_EXISTS: "سجّلت لغز اليوم بالفعل. عد غدًا للتحدي الجديد.",

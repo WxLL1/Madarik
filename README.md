@@ -7,8 +7,9 @@ Entertainment, not therapy. Guests can play every game instantly; free
 accounts (Better Auth) save progress, XP, ranks, streaks, achievements, and
 leaderboard entries in the database — localStorage never holds progress data.
 
-Phase 2 (accounts, progression systems, and the five new games) is being
-implemented — [`tasks.md`](tasks.md) carries the live milestone plan (P0–P9).
+Phase 2 (accounts, progression systems, and the five new games from
+[`tasks.md`](tasks.md)) is implemented, and the content-bank & scalability
+expansion (`C0`–`C5`) is tracked in [`tasks2.md`](tasks2.md).
 
 The full product requirements live in [`docs/PRD.md`](docs/PRD.md). The
 aesthetic direction and token conventions live in
@@ -42,12 +43,29 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run typecheck` | TypeScript, strict, no emit |
 | `npm test` | Vitest, single run |
 | `npm run test:watch` | Vitest, watch mode |
-| `npm run puzzles:generate` | Generate validated puzzle draft files in fixed batches of 10 |
-| `npm run puzzles:validate` | Validate one puzzle file or the draft directory with automated content checks |
-| `npm run puzzles:import` | Validate and upsert drafts to Supabase without approving or publishing them |
-| `npm run verify:rls` | Verify that the configured Supabase anon key cannot read either table or insert events |
+| `npm run puzzles:generate` | Generate validated daily puzzle draft files in fixed batches of 10 |
+| `npm run puzzles:validate` | Validate one daily puzzle file or the draft directory with automated content checks |
+| `npm run puzzles:import` | Validate and upsert daily drafts to Supabase without approving or publishing them |
+| `npm run puzzles:review` | Review and approve `word_connections` drafts with the 5-point checklist |
+| `npm run puzzles:publish` | Assign `publish_date` values to approved unscheduled daily puzzles |
+| `npm run sudoku:generate` | Generate offline unique-solution Sudoku drafts (`scripts/sudoku/README.md`) |
+| `npm run sudoku:validate` | Validate Sudoku drafts (`countSolutions = 1`, clue-count windows) |
+| `npm run sudoku:import` | Validate and import Sudoku drafts to `sudoku_puzzles` as `draft` |
+| `npm run sudoku:review` | Review and approve `sudoku_puzzles` drafts |
+| `npm run logic-grid:new` | Scaffold a blank Logic Grid draft template (`scripts/logic-grid/README.md`) |
+| `npm run logic-grid:validate` | Validate Logic Grid drafts (schema, clue satisfaction, unique solution) |
+| `npm run logic-grid:import` | Validate and import Logic Grid drafts to `logic_puzzles` as `draft` |
+| `npm run logic-grid:review` | Review and approve `logic_puzzles` drafts |
+| `npm run speed-blitz:generate` | Generate offline Speed Blitz draft questions (`scripts/speed-blitz/README.md`) |
+| `npm run speed-blitz:validate` | Validate Speed Blitz drafts (`recomputeAnswer`, tier checks, uniqueness) |
+| `npm run speed-blitz:import` | Validate and import Speed Blitz drafts to `blitz_questions` as `draft` |
+| `npm run speed-blitz:review` | Review and approve `blitz_questions` drafts |
+| `npm run verify:rls` | Verify that the Supabase anon key cannot read/write any table or run server-only RPCs |
 | `npm run format` | Prettier, write |
 | `npm run format:check` | Prettier, check only |
+
+> Planned in `tasks2.md` (`C3.1`): `npm run logic-grid:skeleton` will generate
+> deterministic unique-solution Logic Grid skeletons offline before MSA authoring.
 
 ## Environment
 
@@ -58,20 +76,45 @@ See [`.env.example`](.env.example):
   server-only Supabase credentials (required from milestone M4).
 - `AUTH_DATABASE_URL` — Better Auth's direct Postgres connection
   (the Supabase connection pooler URI), required from milestone P1.
-- `BETTER_AUTH_SECRET` — auth signing secret, required from milestone P1.
+- `BETTER_AUTH_SECRET` — Better Auth signing secret, also used for HMAC-signed
+  stateless game tokens (Speed Blitz guest run tokens and, in `C1`, Sudoku
+  `challenge_token`s).
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`,
   `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — optional social providers;
   each is enabled only when both of its values exist.
 - `MADARIK_LAUNCH_DATE` — the date of puzzle #1, `YYYY-MM-DD` in
   Asia/Riyadh.
-- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` — local puzzle-generation credentials
-  only; the CLI never exposes them to browser code. `OPENROUTER_BASE_URL` is
-  optional and defaults to `https://openrouter.ai/api/v1`. The model slug must
-  support OpenAI-compatible JSON Object mode.
+- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` — local **Daily Word Connections**
+  generation CLI credentials only (`puzzles:generate`); never used by Logic
+  Grid, Speed Blitz, or runtime gameplay, and never exposed to browser code.
+  `OPENROUTER_BASE_URL` is optional and defaults to
+  `https://openrouter.ai/api/v1`.
 
 Server secrets are validated lazily by `lib/env.server.ts` and never reach the
 client bundle (`server-only` guard). The example launch date is a placeholder,
 not a confirmed product launch date; set the real puzzle #1 date before launch.
+
+## Content pipelines & game serving
+
+Each game follows the content rules locked in [`docs/PRD.md`](docs/PRD.md) §5–§6:
+
+- **Daily Word Connections (`daily_connections`):** unchanged — offline OpenRouter
+  generation, Zod + `normalizeArabic` checks, 5-point founder review,
+  `approved`-only daily schedule ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
+- **Mini Sudoku (`sudoku`):** sole bounded exception to *"never generated during
+  gameplay"*. Target `C1` architecture generates unique numeric puzzles
+  on demand on the server (`countSolutions === 1`) with HMAC-signed
+  `challenge_token`s and `challenge_nonce` replay protection (`zero` writes/reads
+  to `sudoku_puzzles`, no guest DB queries). Offline diagnostics live in
+  [`scripts/sudoku/README.md`](scripts/sudoku/README.md).
+- **Weekend Speed Blitz (`speed_blitz`):** target `C2` scales the approved
+  bank to ≥ 3,000 questions (≥ 1,000 per tier) with batch review (`--approve-batch`)
+  and bounded Postgres `draw_blitz_questions` RPC draws (≤ 160 rows/run)
+  ([`scripts/speed-blitz/README.md`](scripts/speed-blitz/README.md)).
+- **Logic Grid Puzzles (`logic_grid`):** target `C3` scales the approved bank to
+  60–100+ puzzles via offline hybrid authoring without any AI API (deterministic
+  unique skeletons + human-reviewed MSA clues) and lightweight catalog queries
+  ([`scripts/logic-grid/README.md`](scripts/logic-grid/README.md)).
 
 ## Daily puzzle API
 
@@ -144,7 +187,9 @@ Apply the migrations in `supabase/migrations/` to the Madarik project, set
 npm run verify:rls
 ```
 
-The check passes only when anonymous reads on both tables and anonymous event
-inserts are rejected with PostgreSQL permission error `42501` (HTTP 401 or 403).
-Invalid keys and service-role keys are rejected before or during the check; the
-script never intentionally uses the service-role key.
+The check passes only when anonymous reads and inserts on every table are
+rejected with PostgreSQL permission error `42501` (HTTP 401 or 403), and
+every server-only RPC (including `draw_blitz_questions` once `C2` lands) is
+hidden (`PGRST202`) or denied (`42501`). Invalid keys and service-role keys are
+rejected before or during the check; the script never intentionally uses the
+service-role key.

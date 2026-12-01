@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACHIEVEMENT_DEFAULTS,
   ACHIEVEMENT_KEYS,
   evaluateNewAchievements,
+  resolveAchievementTitle,
   type AchievementFacts,
 } from "./achievements";
 
@@ -151,5 +153,25 @@ describe("evaluateNewAchievements", () => {
     expect(() => evaluateNewAchievements({ dailyMistakes: -2 }, [])).toThrow(
       RangeError,
     );
+  });
+});
+
+describe("ACHIEVEMENT_DEFAULTS & resolveAchievementTitle", () => {
+  it("provides an Arabic title and description for every pinned achievement key", () => {
+    for (const key of ACHIEVEMENT_KEYS) {
+      expect(ACHIEVEMENT_DEFAULTS[key].title.trim().length).toBeGreaterThan(0);
+      expect(ACHIEVEMENT_DEFAULTS[key].description.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("prefers the server catalog title, falls back to defaults, then a neutral Arabic label", () => {
+    expect(
+      resolveAchievementTitle("first_result", [
+        { key: "first_result", title: "عنوان من الخادم" },
+      ]),
+    ).toBe("عنوان من الخادم");
+    expect(resolveAchievementTitle("daily_perfect")).toBe("حلّي متكامل");
+    expect(resolveAchievementTitle("nback_3back_80")).toBe("ثلاثي الأبعاد");
+    expect(resolveAchievementTitle("unknown_future_key")).toBe("إنجاز جديد");
   });
 });

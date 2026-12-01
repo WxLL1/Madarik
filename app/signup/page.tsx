@@ -46,11 +46,14 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
     ...(socialProviders.github ? (["github"] as const) : []),
   ];
 
+  const switchHref =
+    target !== "/profile" ? `/signin?next=${encodeURIComponent(target)}` : "/signin";
+
   return (
     <AuthScreen
       title="إنشاء حساب"
       description={DESCRIPTION}
-      switchHref="/signin"
+      switchHref={switchHref}
       switchQuestion="لديك حساب بالفعل؟"
       switchAction="سجّل الدخول"
     >

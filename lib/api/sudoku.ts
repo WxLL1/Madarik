@@ -4,8 +4,8 @@ import { sudokuSizeSchema } from "@/lib/game/sudoku";
 
 /**
  * The GET /api/games/sudoku/next response contract (PRD §5.12, §8): an
- * approved puzzle without its stored solution, the repeat indicator when the
- * player's unsolved pool is exhausted, and the server-derived unlock summary.
+ * on-demand generated puzzle bound to an HMAC-signed challenge_token without
+ * its solution, repeat: false, and the server-derived unlock summary.
  */
 
 export const sudokuSolvesCountSchema = z.strictObject({
@@ -30,7 +30,7 @@ export type SudokuUnlocksSummary = z.infer<typeof sudokuUnlocksSummarySchema>;
 
 export const sudokuNextPuzzleSchema = z
   .strictObject({
-    id: z.number().int().positive(),
+    challenge_token: z.string().min(1),
     size: sudokuSizeSchema,
     payload: z.strictObject({
       givens: z.array(z.number().int()),

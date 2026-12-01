@@ -195,18 +195,16 @@ describe("importLogicDrafts", () => {
 
   it("refuses to import against a malformed existing row", async () => {
     const dependencies = {
-      findExistingBySizes: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 7,
-            size: 3,
-            payload: null,
-            solution: "garbage",
-            xp_reward: 50,
-            status: "draft",
-          },
-        ]),
+      findExistingBySizes: vi.fn().mockResolvedValue([
+        {
+          id: 7,
+          size: 3,
+          payload: null,
+          solution: "garbage",
+          xp_reward: 50,
+          status: "draft",
+        },
+      ]),
       insertDrafts: vi.fn(),
     };
 

@@ -130,8 +130,15 @@ Patterns must be generated client-side.
 - 4×4 (2×2 boxes) → 6×6 (2×3 boxes) → 9×9 (3×3 boxes); classic rectangular
   regions only.
 - Unlock 6×6 after 3 solved 4×4; 9×9 after 3 solved 6×6 (server-enforced).
-- Puzzles come from the approved DB bank; the stored solution never reaches
-  the client.
+- **Sole runtime-generation exception:** puzzles are generated on demand on the
+  server by `lib/game/sudoku-generator.ts` (`countSolutions(givens, size, 2)
+  === 1`), with zero reads or writes to `sudoku_puzzles`. The solution never
+  reaches the client.
+- Served with an HMAC-SHA256 signed `challenge_token`
+  (`lib/api/sudoku-challenge-token.ts`, carrying `nonce`, `userId`, `size`,
+  `solutionHash`, `issuedAtMs`); submissions verify the token, match the
+  submitted solution hash, and reject replays via `challenge_nonce`
+  (`SUDOKU_ALREADY_SUBMITTED`).
 - Enforce sudoku rules live (duplicates in row/column/region) and validate
   the completed solution server-side before any reward.
 - Visually distinguish fixed (given) cells from editable cells — never
@@ -139,12 +146,17 @@ Patterns must be generated client-side.
 
 ### Logic Grid Puzzles
 - Sets of people/attributes (cities, colors, hobbies, pets…), 3–4 categories
-  × 3–4 items, MSA clues, and a unique solution stored server-side.
+  × 3–4 items, unique Arabic title, MSA clues, and a unique solution stored
+  server-side (authored offline without any AI API).
 - Interactive association tables with tri-state cells (unknown/yes/no),
   fully editable before submitting.
 - Accept a submission only when the mapping satisfies every clue —
   implemented as equality with the stored unique solution; the bank's
   constraint-checker proves that uniqueness offline.
+- `GET /api/games/logic/next` returns lightweight catalog metadata
+  (`{ id, size, title, solved }`) and fetches the full `payload` only for the
+  single selected puzzle; the picker supports normalized title search and
+  solved filtering.
 
 ### N-Back
 - Fixed 24-step sessions of Arabic letters/shapes; per-step match/no-match
@@ -161,7 +173,9 @@ Patterns must be generated client-side.
 
 ### Weekend Speed Blitz
 - Always available; fixed 90-second runs over a continuous stream of
-  questions from the approved DB bank.
+  questions drawn from the expanded approved DB bank (`≥ 3,000` questions) via
+  the bounded `draw_blitz_questions` Postgres RPC (`LIMIT` per tier, ≤ 160
+  rows per run).
 - The server issues the questions without answers and records the issued IDs.
 - Per-answer posts are validated server-side (issued ID + window) and acked
   instantly — real-time score and combo never trust the client.
@@ -264,8 +278,12 @@ and Supabase.
 
 User-data routes (`/api/me`, `/api/leaderboards`, `/api/games/*`):
 - Session-guarded; Zod-validated inputs and outputs.
-- Reject locked adaptive states (`ADAPTIVE_LOCKED`), expired or unissued
-  blitz question IDs, and out-of-window submissions.
+- Reject locked adaptive states (`ADAPTIVE_LOCKED`), forged/expired/mismatched
+  Sudoku `challenge_token`s, duplicate Sudoku challenge submissions
+  (`SUDOKU_ALREADY_SUBMITTED`), expired or unissued blitz question IDs, and
+  out-of-window submissions.
+- Sudoku guest requests (`GET /api/games/sudoku/next`) run under IP rate
+  limiting with zero Supabase queries or writes.
 - Guests receive honest "not saved" responses, never fabricated data.
 
 **Supabase security:**
@@ -274,28 +292,45 @@ User-data routes (`/api/me`, `/api/leaderboards`, `/api/games/*`):
 - Analytics insertion only through the server API.
 - Every table — including all Phase 2 tables — has RLS enabled with no
   public policies (deny-by-default).
-- Extend and pass the RLS verification script whenever tables are added.
+- Every server-only RPC (`record_game_result`, `record_blitz_answer`,
+  `close_blitz_run`, `get_leaderboard`, `import_local_progress`,
+  `draw_blitz_questions`, and any lightweight logic catalog RPC) must use
+  `SECURITY DEFINER`, pinned `search_path = ''`, and `service_role`-only
+  `EXECUTE` privileges.
+- Extend and pass the RLS verification script (`scripts/verify-supabase-rls.mjs`)
+  whenever tables or RPC functions are added.
 
 Treat all client-provided data as untrusted.
 
 ## 8. Puzzle & Content Validation
 
-Daily puzzles keep the existing pipeline (offline generation, Zod
-validation, founder review, `approved` only). The three new banks follow the
-same discipline:
+Daily puzzles (`daily_connections`) keep the existing pipeline unchanged
+(offline generation via OpenRouter, Zod + normalization validation, founder
+review with the 5-point checklist, `approved` only, `publish_date` schedule).
+The remaining content pipelines follow strict bank/solver rules:
 
-**Requirements (all banks):**
+**Requirements (all content):**
 - Validate structure using Zod.
-- Only `approved` items can be published; never publish unreviewed content.
-- Never generate production content dynamically during gameplay.
-- Sudoku: every puzzle must prove a unique solution with a backtracking
-  solver (solver count = 1) before it can be approved.
-- Logic Grid: every puzzle must pass a constraint-checker proving every clue
-  holds and the solution is unique.
-- Blitz questions: a validation script must independently recompute every
-  answer; tier labels must match the difficulty metadata.
-- Launch stock: ≥ 20 sudoku puzzles per size, ≥ 10 logic puzzles, ≥ 120
-  blitz questions (≥ 40 per tier).
+- For `daily_connections`, `logic_grid`, and `speed_blitz`: only `approved`
+  items can be published; never generate production content dynamically during
+  gameplay, and never publish unreviewed content.
+- **Sole runtime-generation exception (Mini Sudoku):** `sudoku` generates
+  numeric-only grids dynamically on the server via `lib/game/sudoku-generator.ts`,
+  proving uniqueness (`countSolutions(givens, size, 2) === 1`) before issuing
+  each signed `challenge_token`. Offline `scripts/sudoku/` tools share the
+  solver and clue-count windows for diagnostics and legacy bank support.
+- **Logic Grid (`logic_grid`):** authored offline without any AI API via a
+  two-stage hybrid flow (deterministic skeleton generator proving unique
+  solutions + offline MSA wording). Every puzzle must pass normalized title
+  uniqueness (`normalizeArabic`), clue-text ↔ relation term matching,
+  solution satisfaction, and exhaustive `countSolutions === 1`, plus human
+  review. Target bank: 60–100+ approved puzzles (30–50 per size 3×3 and 4×4).
+- **Speed Blitz (`speed_blitz`):** validation scripts must independently
+  recompute every answer (`recomputeAnswer`) and verify `blitzTierMatchesDifficulty`;
+  batch review/approval (`--approve-batch`) requires explicit confirmation flags
+  after reviewing word pools, pattern cycles, and batch samples, and
+  re-validates every row before `draft → approved`. Target bank: ≥ 3,000
+  approved questions (≥ 1,000 per tier / 250 per type per tier).
 
 Arabic normalization must support:
 - Removing tashkeel.
@@ -304,8 +339,8 @@ Arabic normalization must support:
 - Normalizing ة to ه.
 
 Human review must verify linguistic correctness, unambiguous grouping,
-difficulty progression, and cultural appropriateness — for the daily puzzles
-and for every new bank item.
+difficulty progression, and cultural appropriateness — for daily puzzles,
+logic grid items, and speed-blitz word pools/cycles/batches.
 
 ## 9. Arabic, RTL & UI Standards
 

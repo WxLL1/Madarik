@@ -5,7 +5,7 @@ import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
 import { GameLeaderboardDialog } from "@/components/leaderboards/game-leaderboard-dialog";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +43,7 @@ import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import {
   getSudokuFetchMessage,
+  isStaleSudokuChallengeErrorCode,
   SudokuFetchError,
 } from "@/lib/sudoku/fetch-sudoku-next";
 import { useSudokuNext } from "@/lib/sudoku/use-sudoku-next";
@@ -76,10 +77,14 @@ function SudokuHeader({
   size,
   signedIn,
   currentDisplayName,
+  onNewPuzzle,
+  newPuzzleDisabled = false,
 }: {
   readonly size: SudokuSize;
   readonly signedIn: boolean;
   readonly currentDisplayName: string | null;
+  readonly onNewPuzzle?: () => void;
+  readonly newPuzzleDisabled?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -92,12 +97,27 @@ function SudokuHeader({
             </bdi>
           </Badge>
         </div>
-        <GameLeaderboardDialog
-          game="sudoku"
-          initialCategory={String(size)}
-          currentDisplayName={currentDisplayName}
-          signedIn={signedIn}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {onNewPuzzle !== undefined && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={newPuzzleDisabled}
+              onClick={onNewPuzzle}
+              className="h-11 shrink-0 px-3"
+            >
+              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+              لغز جديد
+            </Button>
+          )}
+          <GameLeaderboardDialog
+            game="sudoku"
+            initialCategory={String(size)}
+            currentDisplayName={currentDisplayName}
+            signedIn={signedIn}
+          />
+        </div>
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.
@@ -106,7 +126,11 @@ function SudokuHeader({
   );
 }
 
-function SudokuLoadingBody() {
+function SudokuLoadingBody({ size }: { readonly size: SudokuSize }) {
+  const keypadColsClass =
+    size === 4 ? "grid-cols-4" : size === 6 ? "grid-cols-6" : "grid-cols-5";
+  const skeletonCount = size === 9 ? 10 : size;
+
   return (
     <>
       <div className="grid grid-cols-3 gap-2" aria-hidden="true">
@@ -115,11 +139,10 @@ function SudokuLoadingBody() {
         <Skeleton className="h-11 rounded-lg" />
       </div>
       <Skeleton className="aspect-square w-full rounded-lg" aria-hidden="true" />
-      <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-        <Skeleton className="h-11 rounded-lg" />
-        <Skeleton className="h-11 rounded-lg" />
-        <Skeleton className="h-11 rounded-lg" />
-        <Skeleton className="h-11 rounded-lg" />
+      <div className={`grid ${keypadColsClass} gap-2`} aria-hidden="true">
+        {Array.from({ length: skeletonCount }, (_, index) => (
+          <Skeleton key={index} className="h-11 rounded-lg" />
+        ))}
       </div>
       <p className="sr-only">جارٍ تحميل لغز سودوكو…</p>
     </>
@@ -128,29 +151,31 @@ function SudokuLoadingBody() {
 
 interface SudokuPlayableBoardProps {
   readonly puzzle: SudokuNextPuzzle;
-  readonly repeat: boolean;
   readonly unlocks: SudokuUnlocksSummary;
   readonly signedIn: boolean;
   readonly onSelectSize: (size: SudokuSize) => void;
+  readonly onNewPuzzle: () => void;
+  readonly onSubmittingChange: (pending: boolean) => void;
   readonly onComplete: (result: CompletedSudokuResult) => void;
 }
 
 /**
- * Interactive board lifecycle for one fetched puzzle. Keyed on (puzzle.id,
- * size, round) by the parent so loading a new puzzle resets board state and
- * elapsed timing cleanly without effects.
+ * Interactive board lifecycle for one fetched puzzle. Keyed on
+ * (puzzle.challenge_token, size, round) by the parent so loading a new puzzle
+ * resets board state and elapsed timing cleanly without effects.
  */
 function SudokuPlayableBoard({
   puzzle,
-  repeat,
   unlocks,
   signedIn,
   onSelectSize,
+  onNewPuzzle,
+  onSubmittingChange,
   onComplete,
 }: SudokuPlayableBoardProps) {
   const [board, setBoard] = useState<SudokuBoardState>(() =>
     createSudokuBoardState({
-      id: puzzle.id,
+      challengeToken: puzzle.challenge_token,
       size: puzzle.size,
       givens: puzzle.payload.givens,
     }),
@@ -224,8 +249,9 @@ function SudokuPlayableBoard({
       return;
     }
 
+    onSubmittingChange(true);
     submit.mutate(
-      { puzzle_id: board.puzzleId, solution: board.grid },
+      { challenge_token: board.challengeToken, solution: board.grid },
       {
         onSuccess: (summary) => {
           const { newlyUnlockedSize } = applyOptimisticSudokuSolve(unlocks, board.size);
@@ -235,6 +261,9 @@ function SudokuPlayableBoard({
             summary,
             newlyUnlockedSize,
           });
+        },
+        onSettled: () => {
+          onSubmittingChange(false);
         },
       },
     );
@@ -251,6 +280,8 @@ function SudokuPlayableBoard({
 
   const submitFailureCode: GamePostErrorCode | null =
     submit.isError && submit.error instanceof GamePostError ? submit.error.code : null;
+  const isStaleChallenge =
+    submitFailureCode !== null && isStaleSudokuChallengeErrorCode(submitFailureCode);
 
   return (
     <>
@@ -261,19 +292,6 @@ function SudokuPlayableBoard({
         disabled={submit.isPending}
         onSelectSize={onSelectSize}
       />
-
-      {repeat && (
-        <p
-          role="status"
-          className="rounded-lg border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground"
-        >
-          أكملتَ كل ألغاز{" "}
-          <bdi className="tabular-nums">
-            {board.size}×{board.size}
-          </bdi>{" "}
-          المتاحة حاليًا؛ هذا لغز مُعاد للتمرين.
-        </p>
-      )}
 
       <SudokuBoard
         board={board}
@@ -328,6 +346,21 @@ function SudokuPlayableBoard({
                 </>
               )}
             </AlertTitle>
+            {isStaleChallenge && (
+              <AlertDescription className="col-start-2 mt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={submit.isPending}
+                  onClick={onNewPuzzle}
+                  className="h-11"
+                >
+                  <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                  لغز جديد
+                </Button>
+              </AlertDescription>
+            )}
           </Alert>
         )}
       </div>
@@ -341,9 +374,9 @@ function SudokuPlayableBoard({
           board.history.length > 0 ||
           board.grid.some((value, index) => value !== board.givens[index])
         }
-        canSubmit={isFilled}
+        canSubmit={isFilled && !isStaleChallenge}
         submitPending={submit.isPending}
-        hasSubmitError={submitFailureCode !== null}
+        hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
         onDigit={handleEnterDigit}
         onClear={handleClearCell}
         onUndo={handleUndo}
@@ -361,6 +394,7 @@ export function SudokuScreen() {
   const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const [selectedSize, setSelectedSize] = useState<SudokuSize>(4);
   const [round, setRound] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedResult, setCompletedResult] = useState<CompletedSudokuResult | null>(
     null,
   );
@@ -371,11 +405,13 @@ export function SudokuScreen() {
     if (nextSize === selectedSize && completedResult === null) {
       return;
     }
+    setIsSubmitting(false);
     setCompletedResult(null);
     setSelectedSize(nextSize);
   };
 
   const handlePlayNext = (nextSize: SudokuSize) => {
+    setIsSubmitting(false);
     setCompletedResult(null);
     setSelectedSize(nextSize);
     setRound((current) => current + 1);
@@ -404,7 +440,7 @@ export function SudokuScreen() {
           signedIn={signedIn}
           currentDisplayName={currentDisplayName}
         />
-        <SudokuLoadingBody />
+        <SudokuLoadingBody size={selectedSize} />
       </SudokuSurface>
     );
   }
@@ -511,14 +547,17 @@ export function SudokuScreen() {
         size={data.puzzle.size}
         signedIn={signedIn}
         currentDisplayName={currentDisplayName}
+        onNewPuzzle={() => handlePlayNext(data.puzzle.size)}
+        newPuzzleDisabled={query.isFetching || isSubmitting}
       />
       <SudokuPlayableBoard
-        key={`${data.puzzle.id}-${selectedSize}-${round}`}
+        key={`${data.puzzle.challenge_token}-${selectedSize}-${round}`}
         puzzle={data.puzzle}
-        repeat={data.repeat}
         unlocks={unlocks}
         signedIn={signedIn}
         onSelectSize={handleSelectSize}
+        onNewPuzzle={() => handlePlayNext(data.puzzle.size)}
+        onSubmittingChange={setIsSubmitting}
         onComplete={setCompletedResult}
       />
     </SudokuSurface>

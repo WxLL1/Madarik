@@ -13,6 +13,7 @@ export const gameErrorCodeSchema = z.enum([
   "IMPORT_NOT_ELIGIBLE",
   "QUESTION_NOT_ISSUED",
   "SOLUTION_MISMATCH",
+  "SUDOKU_ALREADY_SUBMITTED",
   "ADAPTIVE_LOCKED",
   "DAILY_RUN_LIMIT",
   "DAILY_RESULT_EXISTS",
@@ -59,6 +60,10 @@ const errorDefinitions = {
   SOLUTION_MISMATCH: {
     status: 400,
     message: "الحل المُرسل غير مطابق للحل الصحيح.",
+  },
+  SUDOKU_ALREADY_SUBMITTED: {
+    status: 409,
+    message: "تم تسجيل هذا اللغز بالفعل. ابدأ لغزًا جديدًا للمتابعة.",
   },
   ADAPTIVE_LOCKED: {
     status: 403,
@@ -145,6 +150,7 @@ const rpcErrorCodes: Readonly<Record<string, GameErrorCode>> = {
   INVALID_RESULT: "INVALID_RESULT",
   INVALID_PAYLOAD: "INVALID_PAYLOAD",
   IMPORT_NOT_ELIGIBLE: "IMPORT_NOT_ELIGIBLE",
+  SUDOKU_ALREADY_SUBMITTED: "SUDOKU_ALREADY_SUBMITTED",
   ADAPTIVE_LOCKED: "ADAPTIVE_LOCKED",
   DAILY_RESULT_EXISTS: "DAILY_RESULT_EXISTS",
   RUN_NOT_FOUND: "RUN_NOT_FOUND",

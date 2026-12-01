@@ -94,7 +94,7 @@ export const reverseRecallFinishSchema = z
 export type ReverseRecallFinishInput = z.infer<typeof reverseRecallFinishSchema>;
 
 export const sudokuSubmitSchema = z.strictObject({
-  puzzle_id: z.number().int().positive(),
+  challenge_token: z.string().min(1),
   solution: z.unknown(),
 });
 export type SudokuSubmitInput = z.infer<typeof sudokuSubmitSchema>;

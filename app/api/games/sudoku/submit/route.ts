@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
@@ -9,19 +7,16 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { sudokuSubmitSchema } from "@/lib/api/game-payloads";
-import { sameJsonPayload } from "@/lib/api/canonical-json";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
-
-const storedPuzzleRowSchema = z.strictObject({
-  size: z.number().int(),
-  solution: z.unknown(),
-});
+import {
+  verifySudokuChallengeSolution,
+  verifySudokuChallengeToken,
+} from "@/lib/api/sudoku-challenge-token";
 
 /**
- * POST /api/games/sudoku/submit — the completed grid is accepted only when it
- * equals the stored unique solution (PRD §5.12); anything else is rejected
- * without a reward. The progression write goes through record_game_result,
- * which re-checks the puzzle and the size unlocks server-side.
+ * POST /api/games/sudoku/submit — verifies the signed challenge_token
+ * (signature, 24-hour validity, and bound userId), checks the submitted grid's
+ * SHA-256 hash against the token's solutionHash, and records the solve
+ * atomically via record_game_result with payload.challenge_nonce (PRD §5.12).
  */
 export async function POST(request: Request): Promise<Response> {
   return withGameRoute(() => handlePOST(request));
@@ -38,31 +33,22 @@ async function handlePOST(request: Request): Promise<Response> {
     return body.response;
   }
 
-  const client = createSupabaseServiceRoleClient();
-  const { data, error } = await client
-    .from("sudoku_puzzles")
-    .select("size, solution")
-    .eq("id", body.data.puzzle_id)
-    .maybeSingle();
-
-  if (error) {
-    return createGameErrorResponse("PUZZLE_UNAVAILABLE");
+  const tokenPayload = verifySudokuChallengeToken(body.data.challenge_token, {
+    expectedUserId: session.userId,
+  });
+  if (tokenPayload === null) {
+    return createGameErrorResponse("INVALID_PAYLOAD");
   }
 
-  const row = storedPuzzleRowSchema.safeParse(data);
-  if (!row.success || data === null) {
-    return createGameErrorResponse("INVALID_RESULT");
-  }
-
-  if (!sameJsonPayload(body.data.solution, row.data.solution)) {
+  if (!verifySudokuChallengeSolution(tokenPayload, body.data.solution)) {
     return createGameErrorResponse("SOLUTION_MISMATCH");
   }
 
   const result = await recordGameResult({
     userId: session.userId,
     game: "sudoku",
-    mode: String(row.data.size),
-    payload: { puzzle_id: body.data.puzzle_id },
+    mode: String(tokenPayload.size),
+    payload: { challenge_nonce: tokenPayload.nonce },
     score: 0,
   });
   if (!result.ok) {

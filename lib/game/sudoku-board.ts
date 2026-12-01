@@ -20,7 +20,7 @@ export interface SudokuMove {
 export type SudokuDirection = "up" | "down" | "start" | "end";
 
 export interface SudokuBoardState {
-  readonly puzzleId: number;
+  readonly challengeToken: string;
   readonly size: SudokuSize;
   readonly givens: readonly number[];
   readonly grid: readonly number[];
@@ -30,11 +30,11 @@ export interface SudokuBoardState {
 }
 
 /**
- * Initializes pure board state from a bank puzzle payload. Selects the first
+ * Initializes pure board state from a Sudoku puzzle payload. Selects the first
  * editable cell automatically so desktop and mobile input work immediately.
  */
 export function createSudokuBoardState(puzzle: {
-  readonly id: number;
+  readonly challengeToken: string;
   readonly size: SudokuSize;
   readonly givens: readonly number[];
 }): SudokuBoardState {
@@ -56,7 +56,7 @@ export function createSudokuBoardState(puzzle: {
   const firstEditable = puzzle.givens.findIndex((value) => value === 0);
 
   return {
-    puzzleId: puzzle.id,
+    challengeToken: puzzle.challengeToken,
     size: puzzle.size,
     givens: [...puzzle.givens],
     grid: [...puzzle.givens],

@@ -30,14 +30,8 @@ import type {
   ReverseRecallRoundFeedback,
   ReverseRecallSessionSummary,
 } from "@/lib/game/reverse-recall";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { ReverseRecallSurface } from "./reverse-recall-surface";
-
-const FALLBACK_ACHIEVEMENT_TITLES: Readonly<Record<string, string>> = {
-  first_result: "البداية",
-  streak_3: "سلسلة 3",
-  streak_7: "سلسلة 7",
-  streak_30: "سلسلة 30",
-};
 
 interface ReverseRecallResultStateProps {
   readonly summary: ReverseRecallSessionSummary;
@@ -76,9 +70,6 @@ export function ReverseRecallResultState({
   onReplay,
   onBackToStart,
 }: ReverseRecallResultStateProps) {
-  const titleByKey = new Map(
-    (achievementCatalog ?? []).map((item) => [item.key, item.title]),
-  );
   const expectedReverse = lastRound !== null ? [...lastRound.sequence].reverse() : null;
 
   return (
@@ -276,18 +267,12 @@ export function ReverseRecallResultState({
                 </Badge>
               ))}
 
-              {resultSummary.new_achievements.map((key) => {
-                const label =
-                  titleByKey.get(key) ??
-                  FALLBACK_ACHIEVEMENT_TITLES[key] ??
-                  "إنجاز جديد";
-                return (
-                  <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                    <AwardIcon aria-hidden="true" />
-                    إنجاز مفتوح: {label}
-                  </Badge>
-                );
-              })}
+              {resultSummary.new_achievements.map((key) => (
+                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                  <AwardIcon aria-hidden="true" />
+                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                </Badge>
+              ))}
             </>
           )}
         </div>

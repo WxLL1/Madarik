@@ -19,7 +19,7 @@ const SIZE_4_SOLUTION = [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1];
 
 function createSize4State() {
   return createSudokuBoardState({
-    id: 1,
+    challengeToken: "token-1",
     size: 4,
     givens: SIZE_4_GIVENS,
   });
@@ -39,7 +39,7 @@ describe("createSudokuBoardState", () => {
 
   it("handles already-complete givens with null initial selection", () => {
     const state = createSudokuBoardState({
-      id: 2,
+      challengeToken: "token-2",
       size: 4,
       givens: SIZE_4_SOLUTION,
     });
@@ -51,12 +51,12 @@ describe("createSudokuBoardState", () => {
   });
 
   it("rejects mismatched givens length or out-of-range values", () => {
-    expect(() => createSudokuBoardState({ id: 1, size: 4, givens: [1, 2, 3] })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      createSudokuBoardState({ challengeToken: "token-1", size: 4, givens: [1, 2, 3] }),
+    ).toThrow(RangeError);
     expect(() =>
       createSudokuBoardState({
-        id: 1,
+        challengeToken: "token-1",
         size: 4,
         givens: [5, ...SIZE_4_GIVENS.slice(1)],
       }),

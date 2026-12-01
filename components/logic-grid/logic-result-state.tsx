@@ -10,15 +10,8 @@ import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import type { LogicGridSize } from "@/lib/game/logic-grid";
 import { formatElapsedTime } from "@/lib/game/share";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { LogicSurface } from "./logic-surface";
-
-const FALLBACK_ACHIEVEMENT_TITLES: Readonly<Record<string, string>> = {
-  first_result: "البداية",
-  streak_3: "سلسلة 3",
-  streak_7: "سلسلة 7",
-  streak_30: "سلسلة 30",
-  logic_first_4cat: "منطقي بارع",
-};
 
 interface LogicResultStateProps {
   readonly title: string;
@@ -46,10 +39,6 @@ export function LogicResultState({
   achievementCatalog,
   onPlayNext,
 }: LogicResultStateProps) {
-  const titleByKey = new Map(
-    (achievementCatalog ?? []).map((item) => [item.key, item.title]),
-  );
-
   return (
     <LogicSurface aria-label="نتيجة الألغاز المنطقية">
       <div className="flex items-center justify-between gap-2">
@@ -111,16 +100,12 @@ export function LogicResultState({
             </Badge>
           ))}
 
-          {summary.new_achievements.map((key) => {
-            const label =
-              titleByKey.get(key) ?? FALLBACK_ACHIEVEMENT_TITLES[key] ?? "إنجاز جديد";
-            return (
-              <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                <AwardIcon aria-hidden="true" />
-                إنجاز مفتوح: {label}
-              </Badge>
-            );
-          })}
+          {summary.new_achievements.map((key) => (
+            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+              <AwardIcon aria-hidden="true" />
+              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+            </Badge>
+          ))}
         </div>
       ) : (
         <GuestSavePrompt />

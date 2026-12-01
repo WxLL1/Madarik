@@ -27,15 +27,8 @@ import {
   calculateBlitzAccuracy,
   type BlitzRunSessionState,
 } from "@/lib/game/speed-blitz-run";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { BlitzSurface } from "./blitz-surface";
-
-const FALLBACK_ACHIEVEMENT_TITLES: Readonly<Record<string, string>> = {
-  first_result: "البداية",
-  streak_3: "سلسلة 3",
-  streak_7: "سلسلة 7",
-  streak_30: "سلسلة 30",
-  blitz_combo_10: "كومبو 10",
-};
 
 interface BlitzResultStateProps {
   readonly run: BlitzRunSessionState;
@@ -77,9 +70,6 @@ export function BlitzResultState({
   onReplay,
   onBackToStart,
 }: BlitzResultStateProps) {
-  const titleByKey = new Map(
-    (achievementCatalog ?? []).map((item) => [item.key, item.title]),
-  );
   const displayScore = finishResult?.run.score ?? run.score;
   const displayMaxCombo = finishResult?.run.maxCombo ?? run.maxCombo;
   const displayCorrect = finishResult?.run.correct ?? run.correct;
@@ -237,18 +227,12 @@ export function BlitzResultState({
                 </Badge>
               ))}
 
-              {progression.new_achievements.map((key) => {
-                const label =
-                  titleByKey.get(key) ??
-                  FALLBACK_ACHIEVEMENT_TITLES[key] ??
-                  "إنجاز جديد";
-                return (
-                  <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                    <AwardIcon aria-hidden="true" />
-                    إنجاز مفتوح: {label}
-                  </Badge>
-                );
-              })}
+              {progression.new_achievements.map((key) => (
+                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                  <AwardIcon aria-hidden="true" />
+                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                </Badge>
+              ))}
             </>
           )}
         </div>

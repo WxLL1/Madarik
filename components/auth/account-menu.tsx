@@ -1,18 +1,7 @@
 "use client";
 
-import { LogOutIcon, UserRoundIcon } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { AwardIcon, LogOutIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-import { authClient } from "@/lib/auth-client";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
-import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
-import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
-import { clearNBackSessionCache } from "@/lib/n-back/clear-nback-session-cache";
-import { clearBlitzSessionCache } from "@/lib/speed-blitz/clear-blitz-session-cache";
-import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,39 +15,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { authClient } from "@/lib/auth-client";
+import {
+  formatRankProgressDisplay,
+  resolveProfileIdentity,
+} from "@/lib/home/profile-strip";
+import { useMe } from "@/lib/hooks/use-me";
+import { useSignOut } from "@/lib/hooks/use-sign-out";
 
 /**
- * The header account menu (P1.5). Guest: دخول / إنشاء حساب. Signed-in: a
- * dropdown over الملف الشخصي / تسجيل الخروج — fed by `authClient.useSession()`
- * so the header reacts to auth state without a page reload.
+ * The header account menu (P1.5, polished P8.2).
+ * - Guest: دخول / إنشاء حساب with ≥ 44px touch targets sized cleanly for 320px+.
+ * - Signed-in: avatar trigger (plus current rank label on sm+) opening a
+ *   dropdown with identity, rank + XP progress toward the next rank (PRD §5.8),
+ *   /profile navigation, and error-safe sign-out.
  */
 export function AccountMenu() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
-  const [signingOut, setSigningOut] = useState(false);
+  const me = useMe();
+  const { signingOut, error: signOutError, clearError, signOut } = useSignOut();
 
-  const signOut = async () => {
-    setSigningOut(true);
-
-    await authClient.signOut();
-    // Drop the signed-out account's cached data before navigating so no
-    // account's numbers can survive into the guest state.
-    queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
-    clearDailySessionCache(queryClient);
-    clearSudokuSessionCache(queryClient);
-    clearLogicSessionCache(queryClient);
-    clearNBackSessionCache(queryClient);
-    clearBlitzSessionCache(queryClient);
-    router.replace("/");
-    // Server components (this header included) must re-render as guest.
-    router.refresh();
-  };
-
-  // Reserve the trigger's box during the session fetch: no layout shift, no
-  // guest flash before the real state arrives.
+  // Reserve the trigger's 44px box during the session fetch: no layout shift,
+  // no guest flash before the real state arrives.
   if (isPending) {
-    return <Skeleton className="size-8 rounded-full" aria-hidden="true" />;
+    return <Skeleton className="size-11 rounded-full" aria-hidden="true" />;
   }
 
   const user = session?.user;
@@ -66,43 +46,123 @@ export function AccountMenu() {
   if (!user) {
     return (
       <div className="flex items-center gap-1">
-        <Button variant="ghost" asChild className="h-8">
+        <Button variant="ghost" asChild className="h-11 px-2.5 sm:px-3">
           <Link href="/signin">دخول</Link>
         </Button>
-        <Button asChild className="h-8">
+        <Button asChild className="h-11 px-2.5 sm:px-3">
           <Link href="/signup">إنشاء حساب</Link>
         </Button>
       </div>
     );
   }
 
-  // The initial of the Arabic display name (first grapheme after trim).
-  const initial = [...(user.name ?? "").trim()][0] ?? "";
+  const identity = resolveProfileIdentity(me.data?.profile.displayName, user.name);
+  const rankDisplay =
+    me.data !== undefined
+      ? formatRankProgressDisplay(me.data.rank, me.data.xp.total)
+      : null;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (!open) {
+          clearError();
+        }
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:ring-3 aria-expanded:ring-ring/50"
-          aria-label="قائمة الحساب"
+          className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-1.5 outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:ring-3 aria-expanded:ring-ring/50 sm:pe-2.5"
+          aria-label={
+            rankDisplay !== null
+              ? `قائمة الحساب — الرتبة: ${rankDisplay.name}`
+              : "قائمة الحساب"
+          }
         >
-          {initial || <UserRoundIcon className="size-4" aria-hidden="true" />}
+          <span
+            aria-hidden="true"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+          >
+            {identity.initial || <UserRoundIcon className="size-4" />}
+          </span>
+          {rankDisplay !== null && (
+            <span className="hidden text-xs font-medium text-foreground sm:inline">
+              {rankDisplay.name}
+            </span>
+          )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="flex flex-col gap-0.5">
-          <span className="truncate font-medium text-foreground">{user.name}</span>
-          <span className="truncate font-normal">
-            <bdi>{user.email}</bdi>
-          </span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuItem asChild>
-            <Link href="/profile">الملف الشخصي</Link>
+          <DropdownMenuLabel className="flex flex-col gap-2 px-2 py-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="truncate text-sm font-semibold text-foreground">
+                {identity.displayName}
+              </span>
+              <span className="truncate text-xs font-normal text-muted-foreground">
+                <bdi>{user.email}</bdi>
+              </span>
+            </div>
+
+            {me.isPending ? (
+              <Skeleton className="h-9 w-full rounded-md" aria-hidden="true" />
+            ) : rankDisplay !== null ? (
+              <div className="flex flex-col gap-1.5 rounded-md bg-muted/50 px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                    <AwardIcon className="size-3.5 text-primary" aria-hidden="true" />
+                    الرتبة: {rankDisplay.name}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    <bdi className="tabular-nums">{rankDisplay.currentXpText}</bdi> نقطة
+                  </span>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label="التقدّم نحو الرتبة التالية"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={rankDisplay.percent}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary motion-safe:transition-[width]"
+                    style={{ width: `${rankDisplay.percent}%` }}
+                  />
+                </div>
+
+                {rankDisplay.isMaxRank ? (
+                  <p className="text-xs font-normal leading-relaxed text-muted-foreground">
+                    أعلى رتبة —{" "}
+                    <bdi className="tabular-nums">{rankDisplay.currentXpText}</bdi> نقطة
+                    خبرة
+                  </p>
+                ) : (
+                  <p className="text-xs font-normal leading-relaxed text-muted-foreground">
+                    <bdi className="tabular-nums">{rankDisplay.currentXpText}</bdi> /{" "}
+                    <bdi className="tabular-nums">{rankDisplay.targetXpText}</bdi> نقطة
+                    حتى رتبة {rankDisplay.nextRankName}
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup>
+          <DropdownMenuItem asChild className="min-h-11">
+            <Link href="/profile">
+              <UserRoundIcon aria-hidden="true" />
+              الملف الشخصي
+            </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
+            className="min-h-11"
             disabled={signingOut}
             onSelect={(event) => {
               event.preventDefault();
@@ -110,13 +170,22 @@ export function AccountMenu() {
             }}
           >
             {signingOut ? (
-              <Spinner className="size-4" />
+              <Spinner aria-hidden="true" />
             ) : (
               <LogOutIcon aria-hidden="true" />
             )}
-            تسجيل الخروج
+            {signingOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}
           </DropdownMenuItem>
         </DropdownMenuGroup>
+
+        {signOutError !== null && (
+          <p
+            role="alert"
+            className="px-2 py-1.5 text-xs leading-relaxed text-destructive"
+          >
+            {signOutError}
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

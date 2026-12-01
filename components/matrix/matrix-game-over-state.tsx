@@ -1,4 +1,5 @@
 import {
+  AwardIcon,
   HeartCrackIcon,
   RotateCcwIcon,
   SparklesIcon,
@@ -8,6 +9,7 @@ import Link from "next/link";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
+import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,9 @@ import {
   isRetryableGamePostErrorCode,
   type GamePostErrorCode,
 } from "@/lib/api/game-post";
+import type { GameResultSummary } from "@/lib/api/game-result";
+import type { MeResponse } from "@/lib/api/me";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { MatrixSurface } from "./matrix-surface";
 
 interface MatrixGameOverStateProps {
@@ -29,6 +34,8 @@ interface MatrixGameOverStateProps {
   readonly signedIn: boolean;
   readonly currentDisplayName?: string | null;
   readonly finishPending?: boolean;
+  readonly finishSummary?: GameResultSummary | null;
+  readonly achievementCatalog?: MeResponse["achievements"];
   /** The failed finish post, when the result could not be recorded. */
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly onRetryFinish?: () => void;
@@ -47,6 +54,8 @@ export function MatrixGameOverState({
   signedIn,
   currentDisplayName,
   finishPending = false,
+  finishSummary = null,
+  achievementCatalog,
   finishFailure,
   onRetryFinish,
   onReplay,
@@ -76,6 +85,50 @@ export function MatrixGameOverState({
           <SparklesIcon aria-hidden="true" />
           أفضل مستوى جديد
         </Badge>
+      )}
+      {signedIn && finishSummary !== null && (
+        <div className="flex flex-col gap-3">
+          {finishSummary.xp_awarded > 0 ? (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              نقاط الخبرة المكتسبة:{" "}
+              <bdi className="tabular-nums font-semibold text-foreground">
+                +{finishSummary.xp_awarded}
+              </bdi>{" "}
+              نقطة.
+            </p>
+          ) : finishSummary.base_xp > 0 ? (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
+              <bdi className="tabular-nums">1,000</bdi> نقطة).
+            </p>
+          ) : null}
+
+          <StreakSummary
+            current={finishSummary.streak.current}
+            best={finishSummary.streak.best}
+          />
+
+          {finishSummary.challenge_credited && (
+            <Badge variant="secondary" className="h-7 px-3 text-sm">
+              <SparklesIcon aria-hidden="true" />
+              أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+            </Badge>
+          )}
+
+          {finishSummary.new_milestones.map((days) => (
+            <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+              <SparklesIcon aria-hidden="true" />
+              إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
+            </Badge>
+          ))}
+
+          {finishSummary.new_achievements.map((key) => (
+            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+              <AwardIcon aria-hidden="true" />
+              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+            </Badge>
+          ))}
+        </div>
       )}
       {finishFailure !== undefined && (
         <>

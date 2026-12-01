@@ -1212,12 +1212,56 @@ byte-exact; suite green.
 
 ## P8 — Profile & achievements UI
 
-- [ ] P8.1 /profile full page: rank + progress to the next rank, XP, current/
+- [x] P8.1 /profile full page: rank + progress to the next rank, XP, current/
       best streak, per-game bests, achievements grid, sign out.
-- [ ] P8.2 Header menu polish; achievements verified live by triggering their
+
+> P8.1 notes: Added pure profile view-model module `lib/profile/profile-view.ts`
+> (+ 7 unit tests in `profile-view.test.ts`), reusing `resolveProfileIdentity`,
+> `formatRankProgressDisplay`, and `formatDailyChallengeDisplay` from
+> `lib/home/profile-strip.ts`, `HOME_GAME_CARDS` from `lib/home/game-cards.ts`,
+> Zod-validated adaptive unlock parsing (`sudoku` 6×6/9×9, `n_back` 2/3-Back),
+> and `splitArabicBidiTokens` so mixed tokens (`3-Back`, `6×6`, `80%`) render
+> in natural order inside RTL prose. Extracted shared session cleanup and
+> error-safe sign-out into `lib/hooks/clear-account-caches.ts` and
+> `lib/hooks/use-sign-out.ts`. Built `ProfileScreen`
+> (`components/profile/profile-screen.tsx`) and `app/profile/layout.tsx`
+> (`Toaster` for `ImportOffer` toasts off the `/` bundle), and upgraded
+> `app/profile/page.tsx` (`max-w-3xl`) with identity, rank/XP progress bar,
+> daily XP cap counter, current/best streak + Daily Challenge card, 7-game
+> personal bests grid, 11-achievement grid (locked = lock icon + muted surface
+> + `مقفل`; unlocked = check icon + indigo soft tint + `مفتوح` + unlock date),
+> retry/unauthorized error handling, and sign-out.
+
+- [x] P8.2 Header menu polish; achievements verified live by triggering their
       unlock conditions; guests see sign-in prompts wherever data is saved.
 
-**Exit:** verified with a real account incl. live achievement unlocks.
+> P8.2 notes: Polished `SiteHeader` (`components/site-header.tsx`) and
+> `AccountMenu` (`components/auth/account-menu.tsx`) with `>= 44px` tap targets
+> on all guest/user triggers and menu items, `DropdownMenuGroup` wrapping, live
+> rank pill (`sm:`+) and rank/XP progress bar inside the dropdown (PRD §5.8),
+> and error-safe `useSignOut()` (suppressing Better Auth's delayed signal and
+> awaiting an immediate `refetchSession()` before clearing TanStack Query caches
+> so mounted `useMe()`/`useDailyState()` observers never fire post-signout 401
+> fetches). Added `ACHIEVEMENT_DEFAULTS` + `resolveAchievementTitle` to
+> `lib/progression/achievements.ts`, brought `DailyResultState` and
+> `MatrixGameOverState` into parity with all 5 Phase 2 result screens for
+> `new_achievements`/XP/milestone/challenge badges, added the direct
+> `/signin?next=/daily` CTA on `DailyResultState`, and preserved `?next=`
+> across `/signin` ↔ `/signup`. Verified live on the production build
+> (`next start`) against real Supabase with disposable QA accounts (cascade-
+> deleted afterwards, 0 test rows remaining): guest prompts + `/profile` redirect
+> across all 7 games, `ImportOffer` toast on `/profile`, live triggers for all
+> 11 achievements (`first_result`, `streak_3`, `streak_7`, `streak_30` via
+> 29-day `/api/import` + today's finish, `matrix_level_5`, `daily_perfect`,
+> `sudoku_6x6`, `sudoku_9x9`, `logic_first_4cat`, `blitz_combo_10`,
+> `nback_3back_80`), `/api/me` 500 retry, sign-out error recovery, zero
+> console/page/401 errors, and `>= 44px` targets / zero overflow at
+> `320px`/`360px`/`1280px`.
+
+**Exit:** verified with a real account incl. live achievement unlocks. ✅
+(2026-12-01: all 11 achievements unlocked live against Postgres, verified on
+`/profile` and result screens, header menu polished, guest prompts verified on
+every save-relevant surface, and all static/build/RLS gates green.)
 
 ## P9 — QA & verification
 

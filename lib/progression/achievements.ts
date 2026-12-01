@@ -20,6 +20,83 @@ export const ACHIEVEMENT_KEYS = [
 
 export type AchievementKey = (typeof ACHIEVEMENT_KEYS)[number];
 
+export interface AchievementMetadata {
+  readonly title: string;
+  readonly description: string;
+}
+
+/**
+ * Canonical §5.10 Arabic titles and descriptions matching the seeded
+ * `achievements` table; shared by result screens as fallback labels when
+ * `/api/me` has not loaded yet.
+ */
+export const ACHIEVEMENT_DEFAULTS: Readonly<
+  Record<AchievementKey, AchievementMetadata>
+> = {
+  first_result: {
+    title: "البداية",
+    description: "أول نتيجة مسجّلة في أي لعبة.",
+  },
+  streak_3: {
+    title: "سلسلة 3",
+    description: "بلوغ سلسلة 3 أيام متتالية.",
+  },
+  streak_7: {
+    title: "سلسلة 7",
+    description: "بلوغ سلسلة 7 أيام متتالية.",
+  },
+  streak_30: {
+    title: "سلسلة 30",
+    description: "بلوغ سلسلة 30 يومًا متتاليًا.",
+  },
+  matrix_level_5: {
+    title: "ذاكرة حادة",
+    description: "بلوغ المستوى 5 في ذاكرة المصفوفة.",
+  },
+  daily_perfect: {
+    title: "حلّي متكامل",
+    description: "إنهاء لغز اليوم دون أي خطأ.",
+  },
+  sudoku_6x6: {
+    title: "سودوكو 6×6",
+    description: "أول حل لشبكة 6×6.",
+  },
+  sudoku_9x9: {
+    title: "سودوكو 9×9",
+    description: "أول حل لشبكة 9×9.",
+  },
+  logic_first_4cat: {
+    title: "منطقي بارع",
+    description: "أول حل لألغاز بأربع فئات.",
+  },
+  blitz_combo_10: {
+    title: "كومبو 10",
+    description: "بلوغ كومبو 10 في تشغيلة واحدة.",
+  },
+  nback_3back_80: {
+    title: "ثلاثي الأبعاد",
+    description: "جلسة 3-Back بدقة 80% أو أعلى.",
+  },
+};
+
+/**
+ * Resolves the Arabic title for an unlocked achievement key, preferring the
+ * live `/api/me` catalog and falling back to the pinned §5.10 defaults.
+ */
+export function resolveAchievementTitle(
+  key: string,
+  catalog?: readonly { readonly key: string; readonly title: string }[],
+): string {
+  const fromCatalog = catalog?.find((entry) => entry.key === key)?.title;
+  if (fromCatalog) {
+    return fromCatalog;
+  }
+  if (key in ACHIEVEMENT_DEFAULTS) {
+    return ACHIEVEMENT_DEFAULTS[key as AchievementKey].title;
+  }
+  return "إنجاز جديد";
+}
+
 /**
  * The facts of the result that just landed (and the state it updated), from
  * which unlocks are evaluated. Only the fields relevant to the game are set.

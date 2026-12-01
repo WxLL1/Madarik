@@ -202,21 +202,15 @@ describe("reverseRecallFinishSchema", () => {
 });
 
 describe("solution submission schemas", () => {
-  it("accepts a puzzle id with any JSON solution payload", () => {
+  it("accepts a challenge token or logic puzzle id with solution payloads", () => {
     expect(
       sudokuSubmitSchema.parse({
-        puzzle_id: 12,
-        solution: [
-          [1, 2],
-          [3, 4],
-        ],
+        challenge_token: "signed.challenge.token",
+        solution: [1, 2, 3, 4],
       }),
     ).toEqual({
-      puzzle_id: 12,
-      solution: [
-        [1, 2],
-        [3, 4],
-      ],
+      challenge_token: "signed.challenge.token",
+      solution: [1, 2, 3, 4],
     });
     expect(
       logicSubmitSchema.parse({
@@ -226,10 +220,14 @@ describe("solution submission schemas", () => {
     ).toEqual({ puzzle_id: 7, mapping: { علي: "أحمر" } });
   });
 
-  it("rejects missing or non-positive puzzle ids", () => {
-    expect(sudokuSubmitSchema.safeParse({ puzzle_id: 0, solution: [] }).success).toBe(
+  it("rejects empty or missing challenge tokens and legacy puzzle_id payloads", () => {
+    expect(
+      sudokuSubmitSchema.safeParse({ challenge_token: "", solution: [] }).success,
+    ).toBe(false);
+    expect(sudokuSubmitSchema.safeParse({ puzzle_id: 12, solution: [] }).success).toBe(
       false,
     );
+    expect(sudokuSubmitSchema.safeParse({ solution: [] }).success).toBe(false);
     expect(logicSubmitSchema.safeParse({ mapping: {} }).success).toBe(false);
   });
 });

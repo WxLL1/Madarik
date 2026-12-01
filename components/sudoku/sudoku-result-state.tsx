@@ -17,16 +17,8 @@ import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import { formatElapsedTime } from "@/lib/game/share";
 import type { SudokuSize } from "@/lib/game/sudoku";
+import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { SudokuSurface } from "./sudoku-surface";
-
-const FALLBACK_ACHIEVEMENT_TITLES: Readonly<Record<string, string>> = {
-  first_result: "البداية",
-  streak_3: "سلسلة 3",
-  streak_7: "سلسلة 7",
-  streak_30: "سلسلة 30",
-  sudoku_6x6: "سودوكو 6×6",
-  sudoku_9x9: "سودوكو 9×9",
-};
 
 interface SudokuResultStateProps {
   readonly size: SudokuSize;
@@ -54,10 +46,6 @@ export function SudokuResultState({
   achievementCatalog,
   onPlayNext,
 }: SudokuResultStateProps) {
-  const titleByKey = new Map(
-    (achievementCatalog ?? []).map((item) => [item.key, item.title]),
-  );
-
   return (
     <SudokuSurface aria-label="نتيجة سودوكو الصغير">
       <div className="flex items-center justify-between gap-2">
@@ -115,16 +103,12 @@ export function SudokuResultState({
             </Badge>
           ))}
 
-          {summary.new_achievements.map((key) => {
-            const label =
-              titleByKey.get(key) ?? FALLBACK_ACHIEVEMENT_TITLES[key] ?? "إنجاز جديد";
-            return (
-              <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                <AwardIcon aria-hidden="true" />
-                إنجاز مفتوح: {label}
-              </Badge>
-            );
-          })}
+          {summary.new_achievements.map((key) => (
+            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+              <AwardIcon aria-hidden="true" />
+              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+            </Badge>
+          ))}
 
           {newlyUnlockedSize !== null && (
             <Alert>

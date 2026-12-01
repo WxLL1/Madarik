@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DifficultyLegend } from "@/components/difficulty-legend";
+import { GamePostError } from "@/lib/api/game-post";
 import { DailyFetchError } from "@/lib/daily/fetch-daily";
 import { DailyStateFetchError } from "@/lib/daily/fetch-daily-state";
 import {
@@ -19,6 +20,7 @@ import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
 import type { DailyGameState } from "@/lib/game/daily-connections";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
+import { useMe } from "@/lib/hooks/use-me";
 import { dailyRecordSchema, type DailyRecord } from "@/lib/daily/daily-record";
 import { DailyResultState } from "./daily-result-state";
 import { DailyEmptyState } from "./daily-empty-state";
@@ -56,6 +58,7 @@ export function DailyScreen() {
   const { user, isPending: authPending } = useMadarikSession();
   const userId = user?.id ?? null;
   const signedIn = user !== null;
+  const me = useMe();
 
   /* The server is the source of truth for a signed-in user's day (PRD §5.1);
    * the query stays disabled for guests, who never issue the request. */
@@ -200,12 +203,27 @@ export function DailyScreen() {
       />
     );
   } else if (pageState.kind === "already-played") {
+    const finishFailure =
+      finish.isError &&
+      finish.error instanceof GamePostError &&
+      (finish.error.code !== "DAILY_RESULT_EXISTS" || stateQuery.data?.result === null)
+        ? { code: finish.error.code }
+        : undefined;
+
     screen = (
       <DailyResultState
         puzzleDate={pageState.puzzleDate}
         record={pageState.record}
         payload={pageState.payload}
         signedIn={signedIn}
+        finishSummary={finish.data ?? null}
+        achievementCatalog={me.data?.achievements}
+        finishFailure={finishFailure}
+        onRetryFinish={
+          finishFailure === undefined || finish.isPending || !finish.variables
+            ? undefined
+            : () => finish.mutate(finish.variables!)
+        }
       />
     );
   } else {

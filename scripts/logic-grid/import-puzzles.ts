@@ -4,7 +4,7 @@ import {
   type LogicBankItem,
   type LogicGridSize,
 } from "../../lib/game/logic-grid";
-import { createLogicValidationReport } from "./validation";
+import { createLogicValidationReport, normalizeArabicKey } from "./validation";
 
 export const LOGIC_IMPORT_CHUNK_SIZE = 25;
 
@@ -22,6 +22,12 @@ export interface ExistingLogicPuzzle {
   readonly payload: unknown;
   readonly solution: unknown;
   readonly xp_reward: number;
+  readonly status: "draft" | "approved";
+}
+
+export interface ExistingLogicTitleRow {
+  readonly id: number;
+  readonly title: string;
   readonly status: "draft" | "approved";
 }
 
@@ -43,6 +49,7 @@ export interface ImportLogicDraftsDependencies {
   readonly findExistingBySizes: (
     sizes: readonly LogicGridSize[],
   ) => Promise<readonly ExistingLogicPuzzle[]>;
+  readonly findExistingTitles?: () => Promise<readonly ExistingLogicTitleRow[]>;
   readonly insertDrafts: (rows: readonly LogicDraftRow[]) => Promise<void>;
 }
 
@@ -86,6 +93,10 @@ export async function importLogicDrafts(
 
   const approvedFingerprints = new Set<string>();
   const existingFingerprints = new Set<string>();
+  const existingTitles = new Map<
+    string,
+    { readonly id: number; readonly status: "draft" | "approved" }
+  >();
 
   for (const row of existing) {
     const parsed = logicPuzzleContentSchema.safeParse({
@@ -102,6 +113,20 @@ export async function importLogicDrafts(
     existingFingerprints.add(fingerprint);
     if (row.status === "approved") {
       approvedFingerprints.add(fingerprint);
+    }
+    existingTitles.set(normalizeArabicKey(parsed.data.payload.title), {
+      id: row.id,
+      status: row.status,
+    });
+  }
+
+  if (dependencies.findExistingTitles !== undefined) {
+    const titleRows = await dependencies.findExistingTitles();
+    for (const row of titleRows) {
+      const titleKey = normalizeArabicKey(row.title);
+      if (!existingTitles.has(titleKey)) {
+        existingTitles.set(titleKey, { id: row.id, status: row.status });
+      }
     }
   }
 
@@ -124,7 +149,15 @@ export async function importLogicDrafts(
       skippedIds.push(item.id);
       continue;
     }
+    const titleKey = normalizeArabicKey(item.payload.title);
+    const titleCollision = existingTitles.get(titleKey);
+    if (titleCollision !== undefined) {
+      throw new Error(
+        `Refusing to import logic draft ${item.id}: normalized title "${item.payload.title}" collides with existing bank row ${titleCollision.id} (${titleCollision.status}).`,
+      );
+    }
     existingFingerprints.add(fingerprint);
+    existingTitles.set(titleKey, { id: rows.length + 1, status: "draft" });
     rows.push({
       size: item.size,
       payload: {

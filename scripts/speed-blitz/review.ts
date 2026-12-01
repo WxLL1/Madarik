@@ -7,6 +7,7 @@ import {
   BLITZ_REVIEW_CHECKLIST,
   approveBlitzReviewBatch,
   formatBlitzBatchSummary,
+  formatBlitzBatchSummaryLines,
   formatBlitzForReview,
   parseReviewCliArgs,
   parseReviewableBlitz,
@@ -208,9 +209,7 @@ async function approveDraftBlitzBatch(client: SupabaseClient<Database>): Promise
     return;
   }
 
-  for (const line of formatBlitzBatchSummary(result.sample, result.sample.length).slice(
-    1,
-  )) {
+  for (const line of formatBlitzBatchSummaryLines(result.summary).slice(1)) {
     console.log(line);
   }
   console.log(`Approved ${result.approved} draft blitz question(s).`);

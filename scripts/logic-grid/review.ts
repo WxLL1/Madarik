@@ -6,11 +6,13 @@ import { parsePuzzleImportEnvironment } from "../puzzles/import-puzzles";
 import {
   LOGIC_REVIEW_CHECKLIST,
   approveLogicReviewBatch,
+  assertUniqueApprovedLogicTitle,
   formatLogicBatchSummary,
   formatLogicForReview,
   parseReviewCliArgs,
   parseReviewableLogic,
   verifyReviewableLogicItem,
+  type ExistingLogicTitle,
 } from "./review-puzzles";
 
 const DRAFT_PAGE_SIZE = 1000;
@@ -44,6 +46,15 @@ const approvedRowSchema = z.strictObject({
   id: z.number().int().positive(),
   status: z.enum(["draft", "approved"]),
 });
+
+const approvedTitleRowSchema = z.array(
+  z.strictObject({
+    id: z.number().int().positive(),
+    payload: z.object({
+      title: z.string(),
+    }),
+  }),
+);
 
 const serverClientOptions = {
   auth: {
@@ -89,6 +100,41 @@ async function fetchDraftLogicRows(
   }
 
   return rows;
+}
+
+async function fetchApprovedLogicTitles(
+  client: SupabaseClient<Database>,
+): Promise<ExistingLogicTitle[]> {
+  const titles: ExistingLogicTitle[] = [];
+
+  for (let offset = 0; ; offset += DRAFT_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("logic_puzzles")
+      .select("id,payload")
+      .eq("status", "approved")
+      .order("id", { ascending: true })
+      .range(offset, offset + DRAFT_PAGE_SIZE - 1);
+
+    if (error) {
+      throw new Error(`Unable to check approved logic titles: ${error.message}`);
+    }
+
+    const parsed = approvedTitleRowSchema.safeParse(data);
+    if (!parsed.success) {
+      throw new Error(
+        `Supabase returned an unexpected approved title payload:\n${z.prettifyError(parsed.error)}`,
+      );
+    }
+
+    for (const row of parsed.data) {
+      titles.push({ id: row.id, title: row.payload.title });
+    }
+    if (parsed.data.length < DRAFT_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return titles;
 }
 
 async function listReviewableLogicPuzzles(
@@ -142,7 +188,10 @@ async function approveReviewedLogicPuzzle(
     throw new Error(`No logic puzzle exists with id ${id}.`);
   }
 
-  const { content } = verifyReviewableLogicItem(data);
+  const reviewable = verifyReviewableLogicItem(data);
+  const approvedTitles = await fetchApprovedLogicTitles(client);
+  assertUniqueApprovedLogicTitle(reviewable, approvedTitles);
+  const { content } = reviewable;
   console.log(`Approving logic puzzle ${id} after the confirmed review points:`);
   for (const line of formatLogicForReview(content)) {
     console.log(line);
@@ -175,6 +224,7 @@ async function approveReviewedLogicPuzzle(
 async function approveDraftLogicBatch(client: SupabaseClient<Database>): Promise<void> {
   const result = await approveLogicReviewBatch({
     fetchDraftRows: () => fetchDraftLogicRows(client),
+    fetchApprovedTitles: () => fetchApprovedLogicTitles(client),
     approveChunk: async (ids) => {
       const { data: updated, error: updateError } = await client
         .from("logic_puzzles")

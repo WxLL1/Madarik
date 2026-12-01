@@ -337,7 +337,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                           <CheckCircle2Icon aria-hidden="true" />
                           <span>
                             مكتمل (
-                            <bdi dir="ltr" className="tabular-nums">
+                            <bdi className="tabular-nums">
                               +{state.dailyChallenge.rewardXpText}
                             </bdi>{" "}
                             نقطة)
@@ -348,7 +348,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                           <ClockIcon aria-hidden="true" />
                           <span>
                             قيد الانتظار ·{" "}
-                            <bdi dir="ltr" className="tabular-nums">
+                            <bdi className="tabular-nums">
                               +{state.dailyChallenge.rewardXpText}
                             </bdi>{" "}
                             نقطة

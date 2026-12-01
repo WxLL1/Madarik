@@ -268,6 +268,27 @@ describe("importLogicDrafts", () => {
     expect(dependencies.insertDrafts).not.toHaveBeenCalled();
   });
 
+  it("refuses a new draft whose normalized title collides with an existing DB row across sizes", async () => {
+    const freshSize4 = createSize4Item(UUID_PATTERN(1));
+    freshSize4.payload.title = "  لُغزُ الاشخاص والمدن ";
+    const dependencies = {
+      findExistingBySizes: vi.fn().mockResolvedValue([]),
+      findExistingTitles: vi.fn().mockResolvedValue([
+        {
+          id: 7,
+          title: "لغز الأشخاص والمدن",
+          status: "approved" as const,
+        },
+      ]),
+      insertDrafts: vi.fn(),
+    };
+
+    await expect(importLogicDrafts([freshSize4], dependencies)).rejects.toThrow(
+      "collides with existing bank row 7 (approved)",
+    );
+    expect(dependencies.insertDrafts).not.toHaveBeenCalled();
+  });
+
   it("inserts large imports in chunks of LOGIC_IMPORT_CHUNK_SIZE rows", async () => {
     const arabicOrdinals = [
       "الأول",

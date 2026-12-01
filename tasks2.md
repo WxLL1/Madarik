@@ -77,6 +77,8 @@
 
 **Exit:** توليد سودوكو لا نهائي للمقاسات 4×4 و6×6 و9×9؛ صفر كتابات في `sudoku_puzzles` للضيوف والمسجلين؛ منع replay مضمون على مستوى الفهرس الفريد؛ كل اختبارات Vitest و`typecheck` و`build` و`verify:rls` ناجحة.
 
+> C1 notes: التوليد اللحظي في `lib/game/sudoku-generator.ts` مع توكن HMAC-SHA256 الموقّع في `lib/api/sudoku-challenge-token.ts` والفهرس الفريد الجزئي `game_results_sudoku_nonce_unique` ودالة `record_game_result` في `20261201000000_sudoku_on_demand_nonce.sql`. اللعب الحي ينفّذ `0` قراءة و`0` كتابة على جدول `sudoku_puzzles` التراثي (`63` صفًا محتفظًا بها للتوافق فقط).
+
 ---
 
 ## C2 — التحدّي السريع ببنك بالآلاف + سحب محسّن من Supabase (`speed_blitz`)
@@ -104,6 +106,8 @@
   - تشغيل `npm run speed-blitz:validate` (صفر أخطاء) ← `npm run speed-blitz:import` ← مراجعة الفئات/العينات والاعتماد إلى `approved`.
 
 **Exit:** 3,000+ سؤال معتمد في `blitz_questions`؛ `draw_blitz_questions` RPC يعيد ≤ 160 صفًا فقط لكل جولة؛ `verify:rls` يحجب الدالة الجديدة عن `anon`؛ جميع الاختبارات خضراء.
+
+> C2 notes: يضمّ `blitz_questions` فعليًا **3,180 سؤالًا معتمدًا** (`1,060` لكل درجة × `265` لكل نوع في الدرجة الواحدة عبر `arithmetic` و`sequence` و`odd_one_out` و`pattern`، وجميع ملفات المسودات الـ`3,180` اجتازت `npm run speed-blitz:validate` بصفر أخطاء)، مع الفهرس التغطوي الجزئي `blitz_questions_approved_covering_idx` ودالة `draw_blitz_questions(p_t1, p_t2, p_t3)` المحمية بصلاحية `service_role` فقط (≤ 160 صفًا/جولة).
 
 ---
 
@@ -138,31 +142,42 @@
 
 **Exit:** 60–100 لغز منطقي معتمد في `logic_puzzles`؛ مسار `/api/games/logic/next` ينقل `payload` لغز واحد فقط + عناوين خفيفة للكتالوج؛ واجهة اختيار سريعة ومريحة على الجوال RTL؛ جميع الاختبارات خضراء.
 
+> C3 notes: تضمّ `logic_puzzles` فعليًا **60 لغزًا معتمدًا** (`30` بمقاس 3×3 بمكافأة `50 XP` + `30` بمقاس 4×4 بمكافأة `90 XP`، وجميع ملفات المسودات الـ`60` اجتازت `npm run logic-grid:validate` بصفر أخطاء)، مع مولّد الهياكل الحتمي (`scripts/logic-grid/skeleton-generator.ts`)، ودالة `get_logic_catalog` المحمية بصلاحية `service_role` فقط فوق الفهرسين `logic_puzzles_approved_catalog_idx` و`game_results_logic_user_puzzle_idx`، وترقية `LogicPuzzlePicker` بالبحث المطبّع والتصفية.
+
 ---
 
 ## C4 — التحقق الشامل وقياسات Supabase والأداء
 
-- [ ] **C4.1** بوابات الكود الكاملة:
+- [x] **C4.1** بوابات الكود الكاملة:
   - `npm test` (كل اختبارات Vitest خضراء).
   - `npm run typecheck` و`npm run lint` و`npm run format:check` و`npm run build`.
-- [ ] **C4.2** بوابة أمان Supabase:
+- [x] **C4.2** بوابة أمان Supabase:
   - تشغيل `npm run verify:rls` ضد قاعدة البيانات الحية والتأكد من حجب جميع الجداول والدوال الجديدة (`draw_blitz_questions` وأي RPC أُضيف) عن مفتاح `anon`.
-- [ ] **C4.3** قياس حي لاستهلاك Supabase والأداء:
+- [x] **C4.3** قياس حي لاستهلاك Supabase والأداء:
   - فحص `pg_database_size` وأحجام الجداول (`sudoku_puzzles`, `blitz_questions`, `logic_puzzles`, `game_results`) بعد بذر كل الدفعات والتأكد من البقاء بمسافة آمنة جدًا تحت 500 MB.
   - تشغيل `EXPLAIN ANALYZE` على `draw_blitz_questions` واستعلام كتالوج `logic_puzzles` واستعلام فتح مقاسات `sudoku` للتحقق من استخدام الفهارس وسرعة التنفيذ (< 20 ms).
   - التحقق من أن لعب الضيف والمسجّل في `/sudoku` لا يضيف أي صف إلى `sudoku_puzzles`.
-- [ ] **C4.4** اختبار حي في المتصفح + جوال RTL (360px):
+- [x] **C4.4** اختبار حي في المتصفح + جوال RTL (360px):
   - `/sudoku`: حل عدة ألغاز متتالية (4×4 ← فتح 6×6 ← 9×9)، التحقق من «لغز جديد» لا نهائي، ورفض إعادة إرسال التوكن، ولعب الضيف دون تسجيل.
   - `/speed-blitz`: جولات متعددة للمسجّل والضيف، تأكيد تنوع الأسئلة وسرعة البداية وتحديث الكومبو ولوحة الصدارة.
   - `/logic-grid`: البحث في الكتالوج، التصفية، اختيار لغز محدد وعشوائي، الحل وحساب XP (50 / 90)، وعدم وجود overflow على 360px.
 
-**Exit:** كل البوابات والاختبارات الحية وقياسات Supabase والأداء خضراء.
+**Exit:** كل البوابات والاختبارات الحية وقياسات Supabase والأداء خضراء. ✅ (أُعيد التحقق بعد إصلاحات `C5.1` في 2026-12-01)
+
+> C4 notes (الأرقام الفعلية المُقاسة على المشروع الحي `madarik`):
+> - **أحجام البنوك المعتمدة في Supabase:** `puzzles` (`daily_connections`) = **60** معتمدًا (`60` إجمالًا)؛ `sudoku_puzzles` (تراثي، `0` قراءة/كتابة في اللعب الحي) = **63** معتمدًا (`21` × 4×4، `21` × 6×6، `21` × 9×9)؛ `blitz_questions` = **3,180** معتمدًا (`1,060` درجة 1 / `1,060` درجة 2 / `1,060` درجة 3؛ بواقع `265` سؤالًا لكل نوع في كل درجة)؛ `logic_puzzles` = **60** معتمدًا (`30` × 3×3، `30` × 4×4).
+> - **استهلاك التخزين في Postgres:** `pg_database_size` الإجمالي = **`17 MB`** (`17,430,195` بايت، أي نحو `3.3%` من حد 500 MB في الخطة المجانية)؛ أحجام الجداول (`pg_total_relation_size`): `blitz_questions` = `3,488 kB` (`3,571,712` بايت)، `events` = `280 kB`، `game_results` = `240 kB`، `logic_puzzles` = `240 kB`، `sudoku_puzzles` = `176 kB`، `puzzles` = `176 kB`.
+> - **قياسات `EXPLAIN (ANALYZE, BUFFERS)` الفعلية (< 20 ms):** `draw_blitz_questions(60, 40, 60)` تنفيذ دافئ = **`13.409 ms`** (والاستعلام الداخلي `UNION ALL` = **`2.219 ms`** باستخدام `Index Only Scan` على `blitz_questions_approved_covering_idx` مع `Heap Fetches: 0`)؛ `get_logic_catalog` = **`7.225 ms`** للـRPC (`0.634 ms` للاستعلام الداخلي مع `Index Scan` على `game_results_logic_user_puzzle_idx`)؛ استعلام فتح مقاسات السودوكو في `game_results` = **`0.141 ms`** (`Index Scan` على `game_results_user_day_idx`).
+> - **بوابة الأمان (`verify:rls`):** رفض القراءة والكتابة لـ`anon` (`42501`) على جميع الجداول الـ**20**، وحجب/رفض الاستدعاء (`PGRST202`/`401`) لجميع الدوال الخادمية الـ**7** (بما فيها `draw_blitz_questions` و`get_logic_catalog`).
 
 ---
 
 ## C5 — المراجعة النهائية وإغلاق الخطة
 
-- [ ] **C5.1** تشغيل مراجعة شاملة للتعديلات (`code-review`) وفق معايير المشروع والمواصفات المحدّثة.
-- [ ] **C5.2** تحديث ملاحظات الإنجاز والأرقام الفعلية النهائية (أحجام البنوك، حجم قاعدة البيانات، نتائج القياسات) في `tasks2.md` و`README.md`.
+- [x] **C5.1** تشغيل مراجعة شاملة للتعديلات (`code-review`) وفق معايير المشروع والمواصفات المحدّثة.
+- [x] **C5.2** تحديث ملاحظات الإنجاز والأرقام الفعلية النهائية (أحجام البنوك، حجم قاعدة البيانات، نتائج القياسات) في `tasks2.md` و`README.md`.
 
-**Exit:** خطة `tasks2.md` مكتملة وموثّقة بالكامل وجاهزة للنشر.
+> C5.1 notes: نُفّذت مراجعة `code-review` ثنائية المحور (`Standards` و`Spec`) عبر وكيلين متوازيين بسياقات منفصلة على نطاق `d89a46d..HEAD` (مع استبعاد ملفات المسودات JSON الـ`3,048` التي فُحصت آليًا بالمدققات، وتمرير سياق `P8` من `tasks.md` للدفعة المجمّعة في `500f417`). أُغلقت جميع المخالفات القياسية والعلل المواصفاتية المؤكدة: إضافة `leading-relaxed` لنصوص العربية في `components/auth/account-menu.tsx`، وإزالة `dir="ltr"` غير المبرّرة في `components/profile/profile-screen.tsx` و`dir="rtl"` الزائدة وعلامة `...` في `components/logic-grid/logic-puzzle-picker.tsx`، وتصحيح اسم `docs/design.md` في `components/sudoku/sudoku-surface.tsx`، وتوحيد صياغة تحدي الأحد في `docs/PRD.md` (§5.9)، ومنع إعادة جلب `/api/games/sudoku/next` المهدور عقب إنهاء اللغز في `SudokuScreen` / `useSudokuNext` / `clearSudokuSessionCache` (تم التحقق حيًا على `360×800` RTL: طلب `1` عند التحميل والحل وطلب `2` عند «لغز جديد»)، وطباعة ملخّص الدفعة الكامل `result.summary` عند `--approve-batch` في `scripts/speed-blitz/review.ts`، وإضافة فحص تفرد العنوان المطبّع عبر قاعدة البيانات في `scripts/logic-grid/import-puzzles.ts` و`scripts/logic-grid/review-puzzles.ts` مع اختبارات وحدوية.
+> C5.2 notes: اكتملت جميع البوابات النهائية بعد التعديلات الأخيرة: `npm test` (**102** ملفًا، **1,411** اختبارًا ناجحًا)، `npm run typecheck` و`npm run lint` و`npm run format:check` و`npm run build` (**41/41** صفحة ثابتة)، و`npm run speed-blitz:validate` (`3,180/3,180`)، و`npm run logic-grid:validate` (`60/60`)، و`verify:rls` (`20` جدولًا + `7` دوال RPC)، وفحص خصائص RTL الفيزيائية (`0` تطابقات خارج `components/ui/dropdown-menu.tsx`)، كما حُدّث `README.md` بالأرقام النهائية وحالة الإطلاق الفعلية.
+
+**Exit:** خطة `tasks2.md` مكتملة وموثّقة بالكامل وجاهزة للنشر. ✅ (2026-12-01)

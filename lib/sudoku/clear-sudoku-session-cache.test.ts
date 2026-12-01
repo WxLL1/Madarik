@@ -31,7 +31,7 @@ describe("Sudoku query cache helpers", () => {
     expect(queryClient.getQueryData([ME_QUERY_KEY, "user-1"])).toEqual({ totalXp: 40 });
   });
 
-  it("invalidateSudokuAfterSolve evicts spent puzzle caches and invalidates me + sudoku leaderboards", () => {
+  it("invalidateSudokuAfterSolve marks sudoku-next stale with refetchType none and invalidates me + sudoku leaderboards", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData([SUDOKU_NEXT_QUERY_KEY, "user-1", 4, 0], {
       puzzle: { challenge_token: "spent-token" },
@@ -40,12 +40,16 @@ describe("Sudoku query cache helpers", () => {
 
     invalidateSudokuAfterSolve(queryClient);
 
-    expect(
-      queryClient.getQueryData([SUDOKU_NEXT_QUERY_KEY, "user-1", 4, 0]),
-    ).toBeUndefined();
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: [SUDOKU_NEXT_QUERY_KEY],
+      refetchType: "none",
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: [ME_QUERY_KEY] });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: [LEADERBOARDS_QUERY_KEY, "sudoku"],
     });
+    expect(
+      queryClient.getQueryState([SUDOKU_NEXT_QUERY_KEY, "user-1", 4, 0])?.isInvalidated,
+    ).toBe(true);
   });
 });

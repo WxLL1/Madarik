@@ -87,7 +87,7 @@ export function AccountMenu() {
             {identity.initial || <UserRoundIcon className="size-4" />}
           </span>
           {rankDisplay !== null && (
-            <span className="hidden text-xs font-medium text-foreground sm:inline">
+            <span className="hidden text-xs font-medium leading-relaxed text-foreground sm:inline">
               {rankDisplay.name}
             </span>
           )}
@@ -98,10 +98,10 @@ export function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-2 px-2 py-2">
             <div className="flex flex-col gap-0.5">
-              <span className="truncate text-sm font-semibold text-foreground">
+              <span className="truncate text-sm font-semibold leading-relaxed text-foreground">
                 {identity.displayName}
               </span>
-              <span className="truncate text-xs font-normal text-muted-foreground">
+              <span className="truncate text-xs font-normal leading-relaxed text-muted-foreground">
                 <bdi>{user.email}</bdi>
               </span>
             </div>
@@ -110,7 +110,7 @@ export function AccountMenu() {
               <Skeleton className="h-9 w-full rounded-md" aria-hidden="true" />
             ) : rankDisplay !== null ? (
               <div className="flex flex-col gap-1.5 rounded-md bg-muted/50 px-2.5 py-2">
-                <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2 text-xs leading-relaxed">
                   <span className="inline-flex items-center gap-1 font-medium text-foreground">
                     <AwardIcon className="size-3.5 text-primary" aria-hidden="true" />
                     الرتبة: {rankDisplay.name}

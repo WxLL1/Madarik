@@ -6,6 +6,7 @@ import {
   DEFAULT_BLITZ_SAMPLE_SIZE,
   approveBlitzReviewBatch,
   formatBlitzBatchSummary,
+  formatBlitzBatchSummaryLines,
   formatBlitzForReview,
   formatMachineMetadata,
   parseReviewCliArgs,
@@ -357,6 +358,11 @@ describe("batch verification, summary, and chunked approval", () => {
     });
 
     expect(result.approved).toBe(450);
+    expect(result.summary.total).toBe(450);
+    expect(result.sample).toHaveLength(DEFAULT_BLITZ_SAMPLE_SIZE);
+    expect(formatBlitzBatchSummaryLines(result.summary)).toContain(
+      "  Tier 1: 450 (arithmetic=450, sequence=0, odd_one_out=0, pattern=0)",
+    );
     expect(approveChunk).toHaveBeenCalledTimes(3);
     expect(approveChunk.mock.calls.map((call) => call[0].length)).toEqual([
       BLITZ_APPROVE_CHUNK_SIZE,

@@ -2,7 +2,7 @@ import type * as React from "react";
 import { cn } from "cn";
 
 /**
- * Shared /sudoku container: the game-surface measure from docs/DESIGN.md
+ * Shared /sudoku container: the game-surface measure from docs/design.md
  * (max-w-md with px-4 gutters), centered cleanly between header and footer.
  */
 export function SudokuSurface({

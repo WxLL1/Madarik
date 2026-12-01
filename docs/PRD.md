@@ -231,7 +231,7 @@ A pure ladder over total XP — no multipliers, no seasonality.
 
 | Riyadh weekday | Challenge target |
 |---|---|
-| Sunday | Mini Sudoku — solve one approved puzzle (any unlocked size) |
+| Sunday | Mini Sudoku — solve one puzzle (any unlocked size) |
 | Monday | N-Back — one session with accuracy ≥ 80% |
 | Tuesday | Visual Matrix — reach level 3+ in one run |
 | Wednesday | Reverse Recall — complete a length-5 sequence |

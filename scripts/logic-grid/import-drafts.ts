@@ -10,6 +10,7 @@ import {
   LOGIC_IMPORT_CHUNK_SIZE,
   importLogicDrafts,
   type ExistingLogicPuzzle,
+  type ExistingLogicTitleRow,
   type LogicDraftRow,
 } from "./import-puzzles";
 import { formatLogicValidationReport, validateLogicPath } from "./validation";
@@ -33,6 +34,16 @@ const existingLogicSchema = z.array(
     solution: z.unknown(),
     xp_reward: z.number().int(),
     status: z.enum(["draft", "approved"]),
+  }),
+);
+
+const existingLogicTitleSchema = z.array(
+  z.strictObject({
+    id: z.number().int().positive(),
+    status: z.enum(["draft", "approved"]),
+    payload: z.object({
+      title: z.string(),
+    }),
   }),
 );
 
@@ -80,6 +91,43 @@ async function findExistingLogicPuzzles(
     }
 
     collected.push(...parsed.data);
+    if (parsed.data.length < EXISTING_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return collected;
+}
+
+async function findAllLogicTitles(
+  client: SupabaseClient<Database>,
+): Promise<ExistingLogicTitleRow[]> {
+  const collected: ExistingLogicTitleRow[] = [];
+
+  for (let offset = 0; ; offset += EXISTING_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("logic_puzzles")
+      .select("id,status,payload")
+      .order("id", { ascending: true })
+      .range(offset, offset + EXISTING_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(`Unable to check existing logic puzzle titles: ${error.message}`);
+    }
+
+    const parsed = existingLogicTitleSchema.safeParse(data);
+    if (!parsed.success) {
+      throw new Error(
+        `Supabase returned an unexpected logic puzzle title payload:\n${z.prettifyError(parsed.error)}`,
+      );
+    }
+
+    for (const row of parsed.data) {
+      collected.push({
+        id: row.id,
+        status: row.status,
+        title: row.payload.title,
+      });
+    }
     if (parsed.data.length < EXISTING_PAGE_SIZE) {
       break;
     }
@@ -155,6 +203,7 @@ async function main(): Promise<void> {
     items,
     {
       findExistingBySizes: (sizes) => findExistingLogicPuzzles(client, sizes),
+      findExistingTitles: () => findAllLogicTitles(client),
       insertDrafts: (rows) => insertDraftLogicPuzzles(client, rows),
     },
     { skipApproved: options.skipApproved },

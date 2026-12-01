@@ -4,6 +4,7 @@ import type { LogicContent } from "../../lib/game/logic-grid";
 import {
   LOGIC_APPROVE_CHUNK_SIZE,
   approveLogicReviewBatch,
+  assertUniqueApprovedLogicTitle,
   formatLogicBatchSummary,
   formatLogicForReview,
   parseReviewCliArgs,
@@ -359,6 +360,25 @@ describe("batch verification, summary, and chunked approval", () => {
       }),
     ).rejects.toThrow("Duplicate normalized title");
     expect(approveChunk).not.toHaveBeenCalled();
+  });
+
+  it("rejects drafts whose normalized title collides with already-approved DB puzzles", async () => {
+    const draftWithCollision = createDistinctSize4Content("  لُغزُ الاشخاص والمدن ", 0);
+    const approveChunk = vi.fn();
+
+    await expect(
+      approveLogicReviewBatch({
+        fetchDraftRows: async () => [draftRow(10, draftWithCollision)],
+        fetchApprovedTitles: async () => [{ id: 3, title: "لغز الأشخاص والمدن" }],
+        approveChunk,
+      }),
+    ).rejects.toThrow("Duplicate normalized title");
+    expect(approveChunk).not.toHaveBeenCalled();
+
+    const parsed = verifyReviewableLogicItem(draftRow(10, draftWithCollision));
+    expect(() =>
+      assertUniqueApprovedLogicTitle(parsed, [{ id: 3, title: "لغز الأشخاص والمدن" }]),
+    ).toThrow("already approved in logic_puzzles (id 3)");
   });
 
   it("summarizes size breakdown along with every puzzle's clues and solution", () => {

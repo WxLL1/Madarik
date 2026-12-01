@@ -105,6 +105,30 @@ export function verifyReviewableLogicItem(input: unknown): ReviewableLogic {
   return reviewable;
 }
 
+export interface ExistingLogicTitle {
+  readonly id: number;
+  readonly title: string;
+}
+
+/**
+ * Ensures one draft's normalized Arabic title does not collide with any
+ * already-approved puzzle in `logic_puzzles` (PRD §5.13, C3.2).
+ */
+export function assertUniqueApprovedLogicTitle(
+  item: ReviewableLogic,
+  approvedTitles: readonly ExistingLogicTitle[],
+): void {
+  const titleKey = normalizeArabicKey(item.content.payload.title);
+  const collision = approvedTitles.find(
+    (row) => row.id !== item.id && normalizeArabicKey(row.title) === titleKey,
+  );
+  if (collision !== undefined) {
+    throw new Error(
+      `Duplicate normalized title "${item.content.payload.title}" already approved in logic_puzzles (id ${collision.id}).`,
+    );
+  }
+}
+
 /**
  * Runs an all-or-nothing pre-flight verification across an entire batch (plus
  * batch-wide duplicate id, normalized title, and content checks) before any row
@@ -112,6 +136,7 @@ export function verifyReviewableLogicItem(input: unknown): ReviewableLogic {
  */
 export function verifyReviewableLogicBatch(
   inputs: readonly unknown[],
+  existingApprovedTitles: readonly ExistingLogicTitle[] = [],
 ): ReviewableLogic[] {
   if (inputs.length === 0) {
     throw new Error("No draft logic puzzles are waiting for review.");
@@ -122,6 +147,13 @@ export function verifyReviewableLogicBatch(
   const seenTitles = new Map<string, number>();
   const seenContents = new Map<string, number>();
 
+  for (const existing of existingApprovedTitles) {
+    const titleKey = normalizeArabicKey(existing.title);
+    if (!seenTitles.has(titleKey)) {
+      seenTitles.set(titleKey, existing.id);
+    }
+  }
+
   for (const input of inputs) {
     const item = verifyReviewableLogicItem(input);
     if (seenIds.has(item.id)) {
@@ -131,9 +163,9 @@ export function verifyReviewableLogicBatch(
 
     const titleKey = normalizeArabicKey(item.content.payload.title);
     const existingTitleId = seenTitles.get(titleKey);
-    if (existingTitleId !== undefined) {
+    if (existingTitleId !== undefined && existingTitleId !== item.id) {
       throw new Error(
-        `Duplicate normalized title "${item.content.payload.title}" in review batch (ids ${existingTitleId} and ${item.id}).`,
+        `Duplicate normalized title "${item.content.payload.title}" in review batch or approved bank (ids ${existingTitleId} and ${item.id}).`,
       );
     }
     seenTitles.set(titleKey, item.id);
@@ -202,6 +234,7 @@ export function formatLogicBatchSummary(items: readonly ReviewableLogic[]): stri
 
 export interface ApproveLogicBatchDependencies {
   readonly fetchDraftRows: () => Promise<readonly unknown[]>;
+  readonly fetchApprovedTitles?: () => Promise<readonly ExistingLogicTitle[]>;
   readonly approveChunk: (ids: readonly number[]) => Promise<number>;
 }
 
@@ -229,7 +262,11 @@ export async function approveLogicReviewBatch(
     };
   }
 
-  const verified = verifyReviewableLogicBatch(rawRows);
+  const existingApprovedTitles =
+    dependencies.fetchApprovedTitles === undefined
+      ? []
+      : await dependencies.fetchApprovedTitles();
+  const verified = verifyReviewableLogicBatch(rawRows, existingApprovedTitles);
   const summary = summarizeLogicReviewBatch(verified);
   const ids = verified.map((item) => item.id);
   let approved = 0;

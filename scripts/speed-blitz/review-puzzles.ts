@@ -227,12 +227,8 @@ export function selectBlitzReviewSample(
   return sample;
 }
 
-/** Formats a batch breakdown and stratified sample preview for human review. */
-export function formatBlitzBatchSummary(
-  items: readonly ReviewableBlitz[],
-  sampleSize: number = DEFAULT_BLITZ_SAMPLE_SIZE,
-): string[] {
-  const summary = summarizeBlitzReviewBatch(items);
+/** Formats the tier/type totals and category list of a batch summary. */
+export function formatBlitzBatchSummaryLines(summary: BlitzBatchSummary): string[] {
   const lines: string[] = [
     `Draft blitz batch summary: ${summary.total} question(s).`,
     ...BLITZ_TIERS.map((tier) => {
@@ -249,6 +245,17 @@ export function formatBlitzBatchSummary(
       `  Odd-one-out categories (${summary.oddOneOutCategories.length}): ${summary.oddOneOutCategories.join("، ")}`,
     );
   }
+
+  return lines;
+}
+
+/** Formats a batch breakdown and stratified sample preview for human review. */
+export function formatBlitzBatchSummary(
+  items: readonly ReviewableBlitz[],
+  sampleSize: number = DEFAULT_BLITZ_SAMPLE_SIZE,
+): string[] {
+  const summary = summarizeBlitzReviewBatch(items);
+  const lines = formatBlitzBatchSummaryLines(summary);
 
   const sample = selectBlitzReviewSample(items, sampleSize);
   if (sample.length > 0) {

@@ -16,11 +16,15 @@ export function clearSudokuSessionCache(queryClient: QueryClient): void {
 }
 
 /**
- * Evicts cached Sudoku challenge tokens/unlocks and refreshes account summary
- * and Sudoku leaderboard queries immediately after a signed-in solve lands.
+ * Marks cached Sudoku queries stale without background refetching while the
+ * result screen is mounted (SudokuScreen evicts spent tokens once disabled)
+ * and refreshes account summary and Sudoku leaderboard queries after a solve.
  */
 export function invalidateSudokuAfterSolve(queryClient: QueryClient): void {
-  clearSudokuSessionCache(queryClient);
+  void queryClient.invalidateQueries({
+    queryKey: [SUDOKU_NEXT_QUERY_KEY],
+    refetchType: "none",
+  });
   void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
   void queryClient.invalidateQueries({
     queryKey: [LEADERBOARDS_QUERY_KEY, "sudoku"],

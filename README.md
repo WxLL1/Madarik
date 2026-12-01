@@ -8,8 +8,8 @@ accounts (Better Auth) save progress, XP, ranks, streaks, achievements, and
 leaderboard entries in the database — localStorage never holds progress data.
 
 Phase 2 (accounts, progression systems, and the five new games from
-[`tasks.md`](tasks.md)) is implemented, and the content-bank & scalability
-expansion (`C0`–`C5`) is tracked in [`tasks2.md`](tasks2.md).
+[`tasks.md`](tasks.md)) and the content-bank & scalability expansion
+(`C0`–`C5` in [`tasks2.md`](tasks2.md)) are implemented.
 
 The full product requirements live in [`docs/PRD.md`](docs/PRD.md). The
 aesthetic direction and token conventions live in
@@ -100,19 +100,36 @@ Each game follows the content rules locked in [`docs/PRD.md`](docs/PRD.md) §5�
   generation, Zod + `normalizeArabic` checks, 5-point founder review,
   `approved`-only daily schedule ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
 - **Mini Sudoku (`sudoku`):** sole bounded exception to *"never generated during
-  gameplay"*. Target `C1` architecture generates unique numeric puzzles
-  on demand on the server (`countSolutions === 1`) with HMAC-signed
-  `challenge_token`s and `challenge_nonce` replay protection (`zero` writes/reads
-  to `sudoku_puzzles`, no guest DB queries). Offline diagnostics live in
+  gameplay"*. Generates unique numeric puzzles on demand on the server
+  (`lib/game/sudoku-generator.ts`, `countSolutions === 1`) with HMAC-signed
+  `challenge_token`s and `challenge_nonce` replay protection (`0` active
+  reads/writes on `sudoku_puzzles`, no guest DB queries; `63` legacy approved
+  rows remain untouched for historical records). Offline diagnostics live in
   [`scripts/sudoku/README.md`](scripts/sudoku/README.md).
-- **Weekend Speed Blitz (`speed_blitz`):** target `C2` scales the approved
-  bank to ≥ 3,000 questions (≥ 1,000 per tier) with batch review (`--approve-batch`)
-  and bounded Postgres `draw_blitz_questions` RPC draws (≤ 160 rows/run)
+- **Weekend Speed Blitz (`speed_blitz`):** approved bank holds **3,180**
+  questions (`1,060` per tier / `265` per type per tier) with batch review
+  (`--approve-batch`) and bounded Postgres `draw_blitz_questions` RPC draws
+  (≤ 160 rows/run, `13.409 ms` warm RPC / `2.219 ms` inner `Index Only Scan`)
   ([`scripts/speed-blitz/README.md`](scripts/speed-blitz/README.md)).
-- **Logic Grid Puzzles (`logic_grid`):** target `C3` scales the approved bank to
-  60–100+ puzzles via offline hybrid authoring without any AI API (deterministic
-  unique skeletons + human-reviewed MSA clues) and lightweight catalog queries
+- **Logic Grid Puzzles (`logic_grid`):** approved bank holds **60** puzzles
+  (`30` × 3×3, `30` × 4×4) authored offline without any AI API (deterministic
+  unique skeletons + human-reviewed MSA clues) and served via the lightweight
+  `get_logic_catalog` RPC (`7.225 ms`) plus single-puzzle payload fetch
   ([`scripts/logic-grid/README.md`](scripts/logic-grid/README.md)).
+
+### Live bank & database snapshot
+
+Measured against the live Supabase Postgres project (`madarik`):
+
+| Surface / Table | Approved count | Storage (`pg_total_relation_size`) |
+| --- | --- | --- |
+| `puzzles` (`daily_connections`) | `60` | `176 kB` |
+| `sudoku_puzzles` (legacy only; active play generates on demand) | `63` (`21` per size) | `176 kB` |
+| `blitz_questions` | `3,180` (`1,060` per tier) | `3,488 kB` |
+| `logic_puzzles` | `60` (`30` × 3×3, `30` × 4×4) | `240 kB` |
+
+Total database size (`pg_database_size`): **`17 MB`** (`17,430,195` bytes of the
+`500 MB` free-tier ceiling).
 
 ## Daily puzzle API
 
@@ -185,9 +202,9 @@ Apply the migrations in `supabase/migrations/` to the Madarik project, set
 npm run verify:rls
 ```
 
-The check passes only when anonymous reads and inserts on every table are
+The check passes only when anonymous reads and inserts on all 20 tables are
 rejected with PostgreSQL permission error `42501` (HTTP 401 or 403), and
-every server-only RPC (including `draw_blitz_questions` once `C2` lands) is
-hidden (`PGRST202`) or denied (`42501`). Invalid keys and service-role keys are
+all 7 server-only RPCs (including `draw_blitz_questions` and `get_logic_catalog`)
+are hidden (`PGRST202`) or denied (`42501`). Invalid keys and service-role keys are
 rejected before or during the check; the script never intentionally uses the
 service-role key.

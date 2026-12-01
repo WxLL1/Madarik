@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
@@ -48,7 +48,7 @@ import {
   isStaleSudokuChallengeErrorCode,
   SudokuFetchError,
 } from "@/lib/sudoku/fetch-sudoku-next";
-import { useSudokuNext } from "@/lib/sudoku/use-sudoku-next";
+import { SUDOKU_NEXT_QUERY_KEY, useSudokuNext } from "@/lib/sudoku/use-sudoku-next";
 import { useSudokuSubmit } from "@/lib/sudoku/use-sudoku-submit";
 import { SudokuBoard } from "./sudoku-board";
 import { SudokuKeypad } from "./sudoku-keypad";
@@ -192,7 +192,6 @@ function SudokuPlayableBoard({
   );
   const [validationError, setValidationError] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
-  const queryClient = useQueryClient();
   const submit = useSudokuSubmit();
 
   const updateBoard = (next: SudokuBoardState) => {
@@ -251,7 +250,6 @@ function SudokuPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
-      clearSudokuSessionCache(queryClient);
       onComplete({
         size: board.size,
         elapsedMs,
@@ -365,10 +363,7 @@ function SudokuPlayableBoard({
                   variant="outline"
                   size="lg"
                   disabled={submit.isPending}
-                  onClick={() => {
-                    clearSudokuSessionCache(queryClient);
-                    onNewPuzzle();
-                  }}
+                  onClick={onNewPuzzle}
                   className="h-11"
                 >
                   <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
@@ -403,6 +398,7 @@ function SudokuPlayableBoard({
 }
 
 export function SudokuScreen() {
+  const queryClient = useQueryClient();
   const { user } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
@@ -414,7 +410,26 @@ export function SudokuScreen() {
     null,
   );
 
-  const query = useSudokuNext(selectedSize, round);
+  // Disable querying while showing the completion screen so removing spent
+  // challenge tokens never triggers a discarded background /next fetch.
+  const query = useSudokuNext(selectedSize, round, {
+    enabled: completedResult === null,
+  });
+
+  useEffect(() => {
+    if (completedResult !== null) {
+      clearSudokuSessionCache(queryClient);
+    }
+  }, [completedResult, queryClient]);
+
+  useEffect(() => {
+    if (round > 0) {
+      queryClient.removeQueries({
+        queryKey: [SUDOKU_NEXT_QUERY_KEY],
+        type: "inactive",
+      });
+    }
+  }, [round, queryClient]);
 
   const handleSelectSize = (nextSize: SudokuSize) => {
     if (nextSize === selectedSize && completedResult === null) {

@@ -288,13 +288,12 @@ export function LogicPuzzlePicker({
                     id={searchInputId}
                     type="text"
                     inputMode="search"
-                    dir="rtl"
                     value={searchQuery}
                     onChange={(event) => {
                       setSearchQuery(event.target.value);
                       setVisibleCount(LOGIC_PICKER_PAGE_SIZE);
                     }}
-                    placeholder="ابحث بعنوان اللغز..."
+                    placeholder="ابحث بعنوان اللغز…"
                     className="h-11 ps-9 pe-11 text-base md:text-sm"
                   />
                   {searchQuery.length > 0 && (

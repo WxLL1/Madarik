@@ -2,9 +2,9 @@ import type * as React from "react";
 import { cn } from "cn";
 
 /**
- * Shared /logic-grid container: keeps the compact max-w-md measure for
- * loading/error/empty/result screens and phones, expanding cleanly to max-w-3xl
- * on desktop when playing so clues and association tables sit side-by-side.
+ * Shared /logic-grid container: keeps a compact measure for error/empty/result
+ * states and phones, expanding cleanly to `lg:max-w-5xl` on desktop when
+ * playing so clues and association tables sit comfortably side-by-side.
  */
 export function LogicSurface({
   wide = false,
@@ -15,7 +15,7 @@ export function LogicSurface({
     <section
       className={cn(
         "mx-auto flex w-full flex-1 flex-col justify-center gap-5 px-4 py-8",
-        wide ? "max-w-md lg:max-w-3xl" : "max-w-md",
+        wide ? "max-w-md lg:max-w-5xl" : "max-w-md lg:max-w-lg",
         className,
       )}
       {...props}

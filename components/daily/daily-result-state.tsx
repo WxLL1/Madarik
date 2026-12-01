@@ -178,7 +178,7 @@ export function DailyResultState({
   };
 
   return (
-    <DailySurface aria-label="نتيجة لغز اليوم">
+    <DailySurface wide aria-label="نتيجة لغز اليوم">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
         {payload !== null && (
@@ -188,179 +188,186 @@ export function DailyResultState({
         )}
       </div>
 
-      <Badge variant={won ? "secondary" : "destructive"} className="h-7 px-3 text-sm">
-        {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
-        {won ? (
-          <>
-            أتممت جميع المراحل (<bdi className="tabular-nums">6/6</bdi>)
-          </>
-        ) : (
-          <>
-            أنهيت جولة اليوم (اجتزت{" "}
-            <bdi className="tabular-nums">{stagesPassed}</bdi> من{" "}
-            <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>)
-          </>
-        )}
-      </Badge>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+          <Badge
+            variant={won ? "secondary" : "destructive"}
+            className="h-7 self-start px-3 text-sm"
+          >
+            {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+            {won ? (
+              <>
+                أتممت جميع المراحل (<bdi className="tabular-nums">6/6</bdi>)
+              </>
+            ) : (
+              <>
+                أنهيت جولة اليوم (اجتزت{" "}
+                <bdi className="tabular-nums">{stagesPassed}</bdi> من{" "}
+                <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>)
+              </>
+            )}
+          </Badge>
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        الوقت الإجمالي:{" "}
-        <bdi className="tabular-nums font-semibold text-foreground">
-          {formatElapsedTime(record.timeMs)}
-        </bdi>
-        ، وإجمالي الأخطاء:{" "}
-        <bdi className="tabular-nums">{record.totalMistakes}</bdi>.
-      </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            الوقت الإجمالي:{" "}
+            <bdi className="tabular-nums font-semibold text-foreground">
+              {formatElapsedTime(record.timeMs)}
+            </bdi>
+            ، وإجمالي الأخطاء:{" "}
+            <bdi className="tabular-nums">{record.totalMistakes}</bdi>.
+          </p>
 
-      {signedIn ? (
-        <div className="flex flex-col gap-3">
-          {finishSummary !== null && (
-            <>
-              {finishSummary.xp_awarded > 0 ? (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  نقاط الخبرة المكتسبة:{" "}
-                  <bdi className="tabular-nums font-semibold text-foreground">
-                    +{finishSummary.xp_awarded}
-                  </bdi>{" "}
-                  نقطة.
-                </p>
-              ) : finishSummary.base_xp > 0 ? (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                  <bdi className="tabular-nums">1,000</bdi> نقطة).
-                </p>
-              ) : null}
-            </>
-          )}
-
-          {me.data !== undefined ? (
-            <StreakSummary
-              current={me.data.streak.current}
-              best={me.data.streak.best}
-            />
-          ) : finishSummary !== null ? (
-            <StreakSummary
-              current={finishSummary.streak.current}
-              best={finishSummary.streak.best}
-            />
-          ) : (
-            <Skeleton className="h-5 w-52" />
-          )}
-
-          {finishSummary !== null && (
-            <>
-              {finishSummary.challenge_credited && (
-                <Badge variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                </Badge>
+          {signedIn ? (
+            <div className="flex flex-col gap-3">
+              {finishSummary !== null && (
+                <>
+                  {finishSummary.xp_awarded > 0 ? (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      نقاط الخبرة المكتسبة:{" "}
+                      <bdi className="tabular-nums font-semibold text-foreground">
+                        +{finishSummary.xp_awarded}
+                      </bdi>{" "}
+                      نقطة.
+                    </p>
+                  ) : finishSummary.base_xp > 0 ? (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
+                      <bdi className="tabular-nums">1,000</bdi> نقطة).
+                    </p>
+                  ) : null}
+                </>
               )}
 
-              {finishSummary.new_milestones.map((days) => (
-                <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                </Badge>
-              ))}
+              {me.data !== undefined ? (
+                <StreakSummary
+                  current={me.data.streak.current}
+                  best={me.data.streak.best}
+                />
+              ) : finishSummary !== null ? (
+                <StreakSummary
+                  current={finishSummary.streak.current}
+                  best={finishSummary.streak.best}
+                />
+              ) : (
+                <Skeleton className="h-5 w-52" />
+              )}
 
-              {finishSummary.new_achievements.map((key) => (
-                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                  <AwardIcon aria-hidden="true" />
-                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                </Badge>
-              ))}
+              {finishSummary !== null && (
+                <>
+                  {finishSummary.challenge_credited && (
+                    <Badge variant="secondary" className="h-7 px-3 text-sm">
+                      <SparklesIcon aria-hidden="true" />
+                      أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                    </Badge>
+                  )}
+
+                  {finishSummary.new_milestones.map((days) => (
+                    <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+                      <SparklesIcon aria-hidden="true" />
+                      إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
+                    </Badge>
+                  ))}
+
+                  {finishSummary.new_achievements.map((key) => (
+                    <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                      <AwardIcon aria-hidden="true" />
+                      إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                    </Badge>
+                  ))}
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <GuestSavePrompt />
+              <div>
+                <Button asChild variant="outline" size="lg" className="h-11">
+                  <Link href="/signin?next=/daily">تسجيل الدخول</Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {finishFailure !== undefined && (
+            <>
+              <Alert variant="destructive">
+                <TriangleAlertIcon aria-hidden="true" />
+                <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
+              </Alert>
+              {onRetryFinish !== undefined &&
+                isRetryableGamePostErrorCode(finishFailure.code) && (
+                  <Button
+                    size="lg"
+                    className="h-11 min-w-32 self-start"
+                    onClick={onRetryFinish}
+                  >
+                    <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                    أعد الحفظ
+                  </Button>
+                )}
             </>
           )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <GuestSavePrompt />
-          <div>
-            <Button asChild variant="outline" size="lg" className="h-11">
-              <Link href="/signin?next=/daily">تسجيل الدخول</Link>
+
+          <div className="flex flex-wrap justify-start gap-2 pt-1">
+            <Button
+              type="button"
+              size="lg"
+              className="h-11 min-w-32"
+              onClick={() => void handleShare()}
+              disabled={payload === null}
+            >
+              <Share2Icon data-icon="inline-start" aria-hidden="true" />
+              شارك النتيجة
+            </Button>
+            <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
+              <Link href="/">الصفحة الرئيسية</Link>
             </Button>
           </div>
+
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            لغز جديد بعد{" "}
+            <bdi className="tabular-nums">{formatCountdown(nextPuzzleInMs)}</bdi> عند
+            منتصف الليل بتوقيت الرياض.
+          </p>
         </div>
-      )}
 
-      {finishFailure !== undefined && (
-        <>
-          <Alert variant="destructive">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
-          </Alert>
-          {onRetryFinish !== undefined &&
-            isRetryableGamePostErrorCode(finishFailure.code) && (
-              <Button
-                size="lg"
-                className="h-11 min-w-32 self-start"
-                onClick={onRetryFinish}
-              >
-                <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                أعد الحفظ
-              </Button>
-            )}
-        </>
-      )}
-
-      <div className="flex flex-col gap-2" aria-label="ملخّص المراحل الست">
-        <h2 className="text-sm font-semibold text-foreground">ملخّص المراحل</h2>
-        <ul className="flex flex-col gap-2">
-          {record.completedStages.map((stage) => {
-            const label = DAILY_STAGE_GAME_LABELS[stage.game];
-            return (
-              <li
-                key={stage.stageIndex}
-                className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-foreground">
-                    <bdi className="tabular-nums">{stage.stageIndex + 1}</bdi>.{" "}
-                    {stage.game === "n_back" ? <bdi>{label}</bdi> : label}
-                  </span>
-                  <DailyDifficultyBadge difficulty={stage.difficulty} />
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <bdi className="tabular-nums">{formatElapsedTime(stage.timeMs)}</bdi>
-                  {stage.passed ? (
-                    <CheckCircle2Icon
-                      className="size-4 text-emerald-700 dark:text-emerald-400"
-                      aria-label="أُنجِزت"
-                    />
-                  ) : (
-                    <XCircleIcon
-                      className="size-4 text-destructive"
-                      aria-label="لم تكتمل"
-                    />
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex flex-col gap-3" aria-label="ملخّص المراحل الست">
+          <h2 className="text-base font-semibold text-foreground">ملخّص المراحل</h2>
+          <ul className="flex flex-col gap-2">
+            {record.completedStages.map((stage) => {
+              const label = DAILY_STAGE_GAME_LABELS[stage.game];
+              return (
+                <li
+                  key={stage.stageIndex}
+                  className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-foreground">
+                      <bdi className="tabular-nums">{stage.stageIndex + 1}</bdi>.{" "}
+                      {stage.game === "n_back" ? <bdi>{label}</bdi> : label}
+                    </span>
+                    <DailyDifficultyBadge difficulty={stage.difficulty} />
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <bdi className="tabular-nums">{formatElapsedTime(stage.timeMs)}</bdi>
+                    {stage.passed ? (
+                      <CheckCircle2Icon
+                        className="size-4 text-emerald-700 dark:text-emerald-400"
+                        aria-label="أُنجِزت"
+                      />
+                    ) : (
+                      <XCircleIcon
+                        className="size-4 text-destructive"
+                        aria-label="لم تكتمل"
+                      />
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
-
-      <div className="flex justify-center gap-2">
-        <Button
-          type="button"
-          size="lg"
-          className="h-11 min-w-32"
-          onClick={() => void handleShare()}
-          disabled={payload === null}
-        >
-          <Share2Icon data-icon="inline-start" aria-hidden="true" />
-          شارك النتيجة
-        </Button>
-        <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
-          <Link href="/">الصفحة الرئيسية</Link>
-        </Button>
-      </div>
-
-      <p className="text-center text-sm leading-relaxed text-muted-foreground">
-        لغز جديد بعد{" "}
-        <bdi className="tabular-nums">{formatCountdown(nextPuzzleInMs)}</bdi> عند منتصف
-        الليل بتوقيت الرياض.
-      </p>
     </DailySurface>
   );
 }

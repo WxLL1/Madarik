@@ -66,10 +66,10 @@ export function NBackStartState({
   const stepSeconds = Math.round(NBACK_STEP_DURATION_MS / 1000);
 
   return (
-    <NBackSurface aria-label="N-Back">
+    <NBackSurface wide aria-label="N-Back">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold leading-snug">
+          <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
             <bdi>N-Back</bdi>
           </h1>
           <Badge variant="secondary" className="tabular-nums">
@@ -82,144 +82,148 @@ export function NBackStartState({
         </p>
       </div>
 
-      {signedIn ? (
-        statsPending ? (
-          <Skeleton className="h-6 w-64" aria-hidden="true" />
-        ) : stateErrorCode !== null ? (
-          <div className="flex flex-col gap-2">
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertTitle>{getNBackStateFetchMessage(stateErrorCode)}</AlertTitle>
-            </Alert>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="h-11 min-w-32 self-start"
-              disabled={isRetryingState}
-              onClick={onRetryState}
-            >
-              {isRetryingState ? (
-                <Spinner aria-hidden="true" data-icon="inline-start" />
-              ) : (
-                <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              )}
-              أعد المحاولة
-            </Button>
-          </div>
-        ) : plays > 0 ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            عدد الجلسات المكتملة:{" "}
-            <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>،
-            وأفضل دقة سُجّلت لك:{" "}
-            <bdi className="tabular-nums font-semibold text-foreground">
-              {bestScore}%
-            </bdi>
-            .
-          </p>
-        ) : null
-      ) : (
-        <GuestSavePrompt />
-      )}
-
-      <NBackLevelSelector
-        selectedLevel={selectedLevel}
-        unlockedLevel={unlockedLevel}
-        sessionsRemainingToPromote={sessionsRemainingToPromote}
-        signedIn={signedIn}
-        statsPending={statsPending}
-        onSelectLevel={onSelectLevel}
-      />
-
-      <div className="flex flex-col items-center gap-2">
-        <div
-          aria-hidden="true"
-          className={cn(
-            "grid w-full gap-2",
-            selectedLevel === 3 ? "grid-cols-4" : "grid-cols-3",
-          )}
-        >
-          {demoSequence.map((letter, index) => {
-            const isTargetDemo = index === 0 || index === demoSequence.length - 1;
-            return (
-              <div
-                key={`${index}-${letter}`}
-                className={cn(
-                  "flex flex-col items-center justify-center rounded-lg border py-2.5",
-                  isTargetDemo
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border bg-card text-muted-foreground",
-                )}
-              >
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  <bdi className="tabular-nums">{index + 1}</bdi>
-                </span>
-                <span className="text-2xl font-bold leading-snug">{letter}</span>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:items-start lg:gap-10">
+        <div className="flex flex-col gap-5">
+          {signedIn ? (
+            statsPending ? (
+              <Skeleton className="h-6 w-64" aria-hidden="true" />
+            ) : stateErrorCode !== null ? (
+              <div className="flex flex-col gap-2">
+                <Alert variant="destructive">
+                  <TriangleAlertIcon aria-hidden="true" />
+                  <AlertTitle>{getNBackStateFetchMessage(stateErrorCode)}</AlertTitle>
+                </Alert>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="h-11 min-w-32 self-start"
+                  disabled={isRetryingState}
+                  onClick={onRetryState}
+                >
+                  {isRetryingState ? (
+                    <Spinner aria-hidden="true" data-icon="inline-start" />
+                  ) : (
+                    <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
+                  )}
+                  أعد المحاولة
+                </Button>
               </div>
-            );
-          })}
+            ) : plays > 0 ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                عدد الجلسات المكتملة:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>
+                ، وأفضل دقة سُجّلت لك:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {bestScore}%
+                </bdi>
+                .
+              </p>
+            ) : null
+          ) : (
+            <GuestSavePrompt />
+          )}
+
+          <NBackLevelSelector
+            selectedLevel={selectedLevel}
+            unlockedLevel={unlockedLevel}
+            sessionsRemainingToPromote={sessionsRemainingToPromote}
+            signedIn={signedIn}
+            statsPending={statsPending}
+            onSelectLevel={onSelectLevel}
+          />
+
+          <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
+            <li>
+              تتكوّن الجلسة من <bdi className="tabular-nums">{NBACK_SESSION_STEPS}</bdi>{" "}
+              خطوة، ويعرض كل حرف لمدة{" "}
+              {stepSeconds === 2 ? (
+                "ثانيتين"
+              ) : (
+                <>
+                  <bdi className="tabular-nums">{stepSeconds}</bdi> ثوانٍ
+                </>
+              )}
+              .
+            </li>
+            <li>
+              في أول{" "}
+              {selectedLevel === 2 ? (
+                "خطوتين"
+              ) : (
+                <>
+                  <bdi className="tabular-nums">3</bdi> خطوات
+                </>
+              )}{" "}
+              للتهيئة، راقب الحروف واحفظ ترتيبها فقط.
+            </li>
+            <li>
+              بعد التهيئة، اختر «متطابق» أو «غير متطابق» قبل انتهاء الوقت (أو اضغط{" "}
+              <bdi className="tabular-nums">1</bdi> و<bdi className="tabular-nums">2</bdi>{" "}
+              من لوحة المفاتيح).
+            </li>
+            <li>
+              تحقيق دقة <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو
+              أعلى في <bdi className="tabular-nums">{NBACK_PROMOTION_SESSIONS}</bdi> جلسات
+              من <bdi className="tabular-nums">2-Back</bdi> يفتح مستوى{" "}
+              <bdi className="tabular-nums">3-Back</bdi> عند تسجيل الدخول.
+            </li>
+          </ol>
+
+          <Button
+            type="button"
+            size="lg"
+            className="h-11 min-w-36 self-start"
+            onClick={onStart}
+          >
+            <PlayIcon data-icon="inline-start" aria-hidden="true" />
+            ابدأ الجلسة
+          </Button>
         </div>
-        <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          مثال توضيحي: في الخطوة{" "}
-          <bdi className="tabular-nums">{demoSequence.length}</bdi> يظهر الحرف نفسه الذي
-          ظهر قبل{" "}
-          {selectedLevel === 2 ? (
-            "خطوتين"
-          ) : (
-            <>
-              <bdi className="tabular-nums">3</bdi> خطوات
-            </>
-          )}
-          ، لذا الإجابة «متطابق».
-        </p>
+
+        <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-5">
+          <div
+            aria-hidden="true"
+            className={cn(
+              "grid w-full gap-2",
+              selectedLevel === 3 ? "grid-cols-4" : "grid-cols-3",
+            )}
+          >
+            {demoSequence.map((letter, index) => {
+              const isTargetDemo = index === 0 || index === demoSequence.length - 1;
+              return (
+                <div
+                  key={`${index}-${letter}`}
+                  className={cn(
+                    "flex flex-col items-center justify-center rounded-lg border py-2.5",
+                    isTargetDemo
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border bg-background text-muted-foreground",
+                  )}
+                >
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    <bdi className="tabular-nums">{index + 1}</bdi>
+                  </span>
+                  <span className="text-2xl font-bold leading-snug">{letter}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-center text-xs leading-relaxed text-muted-foreground">
+            مثال توضيحي: في الخطوة{" "}
+            <bdi className="tabular-nums">{demoSequence.length}</bdi> يظهر الحرف نفسه الذي
+            ظهر قبل{" "}
+            {selectedLevel === 2 ? (
+              "خطوتين"
+            ) : (
+              <>
+                <bdi className="tabular-nums">3</bdi> خطوات
+              </>
+            )}
+            ، لذا الإجابة «متطابق».
+          </p>
+        </div>
       </div>
-
-      <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
-        <li>
-          تتكوّن الجلسة من <bdi className="tabular-nums">{NBACK_SESSION_STEPS}</bdi>{" "}
-          خطوة، ويعرض كل حرف لمدة{" "}
-          {stepSeconds === 2 ? (
-            "ثانيتين"
-          ) : (
-            <>
-              <bdi className="tabular-nums">{stepSeconds}</bdi> ثوانٍ
-            </>
-          )}
-          .
-        </li>
-        <li>
-          في أول{" "}
-          {selectedLevel === 2 ? (
-            "خطوتين"
-          ) : (
-            <>
-              <bdi className="tabular-nums">3</bdi> خطوات
-            </>
-          )}{" "}
-          للتهيئة، راقب الحروف واحفظ ترتيبها فقط.
-        </li>
-        <li>
-          بعد التهيئة، اختر «متطابق» أو «غير متطابق» قبل انتهاء الوقت (أو اضغط{" "}
-          <bdi className="tabular-nums">1</bdi> و<bdi className="tabular-nums">2</bdi>{" "}
-          من لوحة المفاتيح).
-        </li>
-        <li>
-          تحقيق دقة <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو
-          أعلى في <bdi className="tabular-nums">{NBACK_PROMOTION_SESSIONS}</bdi> جلسات
-          من <bdi className="tabular-nums">2-Back</bdi> يفتح مستوى{" "}
-          <bdi className="tabular-nums">3-Back</bdi> عند تسجيل الدخول.
-        </li>
-      </ol>
-
-      <Button
-        type="button"
-        size="lg"
-        className="h-11 min-w-36 self-start"
-        onClick={onStart}
-      >
-        <PlayIcon data-icon="inline-start" aria-hidden="true" />
-        ابدأ الجلسة
-      </Button>
     </NBackSurface>
   );
 }

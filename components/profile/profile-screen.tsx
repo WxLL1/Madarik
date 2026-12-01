@@ -88,7 +88,10 @@ function ProfileLoadingSkeleton() {
 
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-44" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-24 rounded-xl sm:col-span-2 lg:col-span-3" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
@@ -98,7 +101,9 @@ function ProfileLoadingSkeleton() {
 
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-36" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
           <Skeleton className="h-24 rounded-xl" />
@@ -137,7 +142,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
   const memberSinceText = formatProfileDate(initialUser.createdAtIso, "long");
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:py-14">
       <section
         aria-label="بيانات الحساب"
         className="flex flex-col gap-4 rounded-xl border bg-card p-5"
@@ -402,9 +407,12 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
               </p>
             </div>
 
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {state.gameBests.map((item) => (
-                <li key={item.game} className={cn(item.featured && "sm:col-span-2")}>
+                <li
+                  key={item.game}
+                  className={cn(item.featured && "sm:col-span-2 lg:col-span-3")}
+                >
                   <Link
                     href={item.href}
                     className={cn(
@@ -520,7 +528,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                 </EmptyHeader>
               </Empty>
             ) : (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {state.achievements.items.map((achievement) => (
                   <li
                     key={achievement.key}

@@ -78,7 +78,7 @@ export function BlitzResultState({
   const progression = finishResult?.progression ?? null;
 
   return (
-    <BlitzSurface aria-label="نتيجة التحدّي السريع">
+    <BlitzSurface wide aria-label="نتيجة التحدّي السريع">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold leading-snug">
           {run.endedEarly ? "انتهت الجولة" : "انتهى الوقت!"}
@@ -89,200 +89,208 @@ export function BlitzResultState({
         </Badge>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-lg border bg-card px-3 py-2.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">النقاط</p>
-          <p className="text-xl font-bold leading-snug text-foreground">
-            <bdi className="tabular-nums">{displayScore}</bdi>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+            <div className="rounded-lg border bg-card px-3 py-2.5">
+              <p className="text-xs leading-relaxed text-muted-foreground">النقاط</p>
+              <p className="text-xl font-bold leading-snug text-foreground">
+                <bdi className="tabular-nums">{displayScore}</bdi>
+              </p>
+            </div>
+            <div className="rounded-lg border bg-card px-3 py-2.5">
+              <p className="text-xs leading-relaxed text-muted-foreground">أعلى كومبو</p>
+              <p className="text-xl font-bold leading-snug text-foreground">
+                <bdi className="tabular-nums">{displayMaxCombo}</bdi>
+              </p>
+            </div>
+            <div className="rounded-lg border bg-card px-3 py-2.5">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                إجابات صحيحة
+              </p>
+              <p className="text-xl font-bold leading-snug text-foreground">
+                <bdi className="tabular-nums">{displayCorrect}</bdi>
+              </p>
+            </div>
+            <div className="rounded-lg border bg-card px-3 py-2.5">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                إجابات خاطئة
+              </p>
+              <p className="text-xl font-bold leading-snug text-foreground">
+                <bdi className="tabular-nums">{displayWrong}</bdi>
+              </p>
+            </div>
+          </div>
+
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            نسبة الدقة:{" "}
+            <bdi className="tabular-nums font-semibold text-foreground">{accuracy}%</bdi>.
           </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">أعلى كومبو</p>
-          <p className="text-xl font-bold leading-snug text-foreground">
-            <bdi className="tabular-nums">{displayMaxCombo}</bdi>
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">إجابات صحيحة</p>
-          <p className="text-xl font-bold leading-snug text-foreground">
-            <bdi className="tabular-nums">{displayCorrect}</bdi>
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card px-3 py-2.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">إجابات خاطئة</p>
-          <p className="text-xl font-bold leading-snug text-foreground">
-            <bdi className="tabular-nums">{displayWrong}</bdi>
-          </p>
-        </div>
-      </div>
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        نسبة الدقة:{" "}
-        <bdi className="tabular-nums font-semibold text-foreground">{accuracy}%</bdi>.
-      </p>
-
-      {signedIn ? (
-        <div className="flex flex-col gap-3">
-          {personalBestScore !== null && personalBestScore > 0 && (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              أفضل نتيجة شخصية:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                {personalBestScore}
-              </bdi>{" "}
-              نقطة.
-            </p>
-          )}
-
-          {weeklyBestScore !== null && (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              أفضل نتيجة لك هذا الأسبوع:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                {weeklyBestScore}
-              </bdi>{" "}
-              نقطة.
-            </p>
-          )}
-
-          {isNewPersonalBest && (
-            <Badge variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              رقم شخصي جديد!
-            </Badge>
-          )}
-
-          {finishPending && (
-            <p
-              role="status"
-              className="inline-flex items-center gap-2 text-sm leading-relaxed text-muted-foreground"
-            >
-              <Spinner aria-hidden="true" />
-              جارٍ حفظ نتيجة الجولة…
-            </p>
-          )}
-
-          {finishFailure !== undefined && (
-            <>
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertTitle>
-                  {getGamePostMessage(finishFailure.code)}
-                  {finishFailure.code === "UNAUTHORIZED" && (
-                    <>
-                      {" "}
-                      <Link href="/signin?next=/speed-blitz" className="underline">
-                        تسجيل الدخول
-                      </Link>
-                    </>
-                  )}
-                </AlertTitle>
-              </Alert>
-              {onRetryFinish !== undefined &&
-                isRetryableGamePostErrorCode(finishFailure.code) && (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-11 min-w-32 self-start"
-                    disabled={finishPending}
-                    onClick={onRetryFinish}
-                  >
-                    أعد الحفظ
-                  </Button>
-                )}
-            </>
-          )}
-
-          {progression !== null && (
-            <>
-              {progression.xp_awarded > 0 ? (
+          {signedIn ? (
+            <div className="flex flex-col gap-3">
+              {personalBestScore !== null && personalBestScore > 0 && (
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  نقاط الخبرة المكتسبة:{" "}
+                  أفضل نتيجة شخصية:{" "}
                   <bdi className="tabular-nums font-semibold text-foreground">
-                    +{progression.xp_awarded}
+                    {personalBestScore}
                   </bdi>{" "}
                   نقطة.
                 </p>
-              ) : progression.base_xp > 0 ? (
+              )}
+
+              {weeklyBestScore !== null && (
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                  <bdi className="tabular-nums">1,000</bdi> نقطة).
+                  أفضل نتيجة لك هذا الأسبوع:{" "}
+                  <bdi className="tabular-nums font-semibold text-foreground">
+                    {weeklyBestScore}
+                  </bdi>{" "}
+                  نقطة.
                 </p>
-              ) : null}
+              )}
 
-              <StreakSummary
-                current={progression.streak.current}
-                best={progression.streak.best}
-              />
-
-              {progression.challenge_credited && (
+              {isNewPersonalBest && (
                 <Badge variant="secondary" className="h-7 px-3 text-sm">
                   <SparklesIcon aria-hidden="true" />
-                  أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                  رقم شخصي جديد!
                 </Badge>
               )}
 
-              {progression.new_milestones.map((days) => (
-                <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                </Badge>
-              ))}
+              {finishPending && (
+                <p
+                  role="status"
+                  className="inline-flex items-center gap-2 text-sm leading-relaxed text-muted-foreground"
+                >
+                  <Spinner aria-hidden="true" />
+                  جارٍ حفظ نتيجة الجولة…
+                </p>
+              )}
 
-              {progression.new_achievements.map((key) => (
-                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                  <AwardIcon aria-hidden="true" />
-                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                </Badge>
-              ))}
-            </>
+              {finishFailure !== undefined && (
+                <>
+                  <Alert variant="destructive">
+                    <TriangleAlertIcon aria-hidden="true" />
+                    <AlertTitle>
+                      {getGamePostMessage(finishFailure.code)}
+                      {finishFailure.code === "UNAUTHORIZED" && (
+                        <>
+                          {" "}
+                          <Link href="/signin?next=/speed-blitz" className="underline">
+                            تسجيل الدخول
+                          </Link>
+                        </>
+                      )}
+                    </AlertTitle>
+                  </Alert>
+                  {onRetryFinish !== undefined &&
+                    isRetryableGamePostErrorCode(finishFailure.code) && (
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="h-11 min-w-32 self-start"
+                        disabled={finishPending}
+                        onClick={onRetryFinish}
+                      >
+                        أعد الحفظ
+                      </Button>
+                    )}
+                </>
+              )}
+
+              {progression !== null && (
+                <>
+                  {progression.xp_awarded > 0 ? (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      نقاط الخبرة المكتسبة:{" "}
+                      <bdi className="tabular-nums font-semibold text-foreground">
+                        +{progression.xp_awarded}
+                      </bdi>{" "}
+                      نقطة.
+                    </p>
+                  ) : progression.base_xp > 0 ? (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
+                      <bdi className="tabular-nums">1,000</bdi> نقطة).
+                    </p>
+                  ) : null}
+
+                  <StreakSummary
+                    current={progression.streak.current}
+                    best={progression.streak.best}
+                  />
+
+                  {progression.challenge_credited && (
+                    <Badge variant="secondary" className="h-7 px-3 text-sm">
+                      <SparklesIcon aria-hidden="true" />
+                      أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                    </Badge>
+                  )}
+
+                  {progression.new_milestones.map((days) => (
+                    <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+                      <SparklesIcon aria-hidden="true" />
+                      إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
+                    </Badge>
+                  ))}
+
+                  {progression.new_achievements.map((key) => (
+                    <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                      <AwardIcon aria-hidden="true" />
+                      إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
+                    </Badge>
+                  ))}
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <GuestSavePrompt />
+              <div>
+                <Button asChild variant="outline" size="lg" className="h-11">
+                  <Link href="/signin?next=/speed-blitz">تسجيل الدخول</Link>
+                </Button>
+              </div>
+            </div>
           )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <GuestSavePrompt />
-          <div>
-            <Button asChild variant="outline" size="lg" className="h-11">
-              <Link href="/signin?next=/speed-blitz">تسجيل الدخول</Link>
+
+          <div className="flex flex-wrap justify-start gap-2">
+            <Button
+              type="button"
+              size="lg"
+              className="h-11 min-w-32"
+              disabled={startPending || (signedIn && remainingRunsToday === 0)}
+              onClick={onReplay}
+            >
+              {startPending ? (
+                <Spinner aria-hidden="true" data-icon="inline-start" />
+              ) : (
+                <RotateCcwIcon aria-hidden="true" data-icon="inline-start" />
+              )}
+              جولة جديدة
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-11 min-w-32"
+              onClick={onBackToStart}
+            >
+              شاشة البداية
+            </Button>
+            <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
+              <Link href="/">الصفحة الرئيسية</Link>
             </Button>
           </div>
         </div>
-      )}
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          type="button"
-          size="lg"
-          className="h-11 min-w-32"
-          disabled={startPending || (signedIn && remainingRunsToday === 0)}
-          onClick={onReplay}
-        >
-          {startPending ? (
-            <Spinner aria-hidden="true" data-icon="inline-start" />
-          ) : (
-            <RotateCcwIcon aria-hidden="true" data-icon="inline-start" />
-          )}
-          جولة جديدة
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-11 min-w-32"
-          onClick={onBackToStart}
-        >
-          شاشة البداية
-        </Button>
-        <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
-          <Link href="/">الصفحة الرئيسية</Link>
-        </Button>
+        <LeaderboardPanel
+          game="speed_blitz"
+          currentDisplayName={currentDisplayName}
+          signedIn={signedIn}
+          deferred={finishPending}
+          showSignInCta={false}
+        />
       </div>
-
-      <LeaderboardPanel
-        game="speed_blitz"
-        currentDisplayName={currentDisplayName}
-        signedIn={signedIn}
-        deferred={finishPending}
-        showSignInCta={false}
-      />
     </BlitzSurface>
   );
 }

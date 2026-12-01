@@ -379,6 +379,10 @@ export function ReverseRecallPlayStage({
           <CheckIcon data-icon="inline-start" aria-hidden="true" />
           إرسال
         </Button>
+
+        <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
+          يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi> للإرسال.
+        </p>
       </div>
     </ReverseRecallSurface>
   );

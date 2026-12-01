@@ -216,7 +216,7 @@ export function DailyScreen() {
   let screen: ReactNode;
   if (pageState.kind === "loading") {
     screen = (
-      <DailySurface aria-busy="true" aria-label="لغز اليوم">
+      <DailySurface wide aria-busy="true" aria-label="لغز اليوم">
         <DailyHeader rightSlot={<span className="h-5 w-14" aria-hidden="true" />} />
         <DailyLoadingState />
       </DailySurface>
@@ -260,10 +260,9 @@ export function DailyScreen() {
     const activeStage =
       pageState.payload.stages[currentRecord.currentStageIndex] ??
       pageState.payload.stages[0]!;
-    const isLogicStage = activeStage.game === "logic_grid";
 
     screen = (
-      <DailySurface wide={isLogicStage} aria-label="لغز اليوم">
+      <DailySurface wide aria-label="لغز اليوم">
         <DailyHeader
           rightSlot={
             <Badge variant="secondary" className="tabular-nums">

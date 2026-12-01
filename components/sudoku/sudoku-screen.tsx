@@ -129,20 +129,23 @@ function SudokuLoadingBody({ size }: { readonly size: SudokuSize }) {
   const skeletonCount = size === 9 ? 10 : size;
 
   return (
-    <>
-      <div className="grid grid-cols-3 gap-2" aria-hidden="true">
-        <Skeleton className="h-11 rounded-lg" />
-        <Skeleton className="h-11 rounded-lg" />
-        <Skeleton className="h-11 rounded-lg" />
-      </div>
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <Skeleton className="aspect-square w-full rounded-lg" aria-hidden="true" />
-      <div className={`grid ${keypadColsClass} gap-2`} aria-hidden="true">
-        {Array.from({ length: skeletonCount }, (_, index) => (
-          <Skeleton key={index} className="h-11 rounded-lg" />
-        ))}
+      <div className="flex flex-col gap-4" aria-hidden="true">
+        <div className="grid grid-cols-3 gap-2">
+          <Skeleton className="h-11 rounded-lg" />
+          <Skeleton className="h-11 rounded-lg" />
+          <Skeleton className="h-11 rounded-lg" />
+        </div>
+        <div className={`grid ${keypadColsClass} gap-2`}>
+          {Array.from({ length: skeletonCount }, (_, index) => (
+            <Skeleton key={index} className="h-11 rounded-lg" />
+          ))}
+        </div>
+        <Skeleton className="h-11 w-full rounded-lg" />
       </div>
       <p className="sr-only">جارٍ تحميل لغز سودوكو…</p>
-    </>
+    </div>
   );
 }
 
@@ -281,24 +284,16 @@ function SudokuPlayableBoard({
     submitFailureCode !== null && isStaleSudokuChallengeErrorCode(submitFailureCode);
 
   return (
-    <>
-      <SudokuSizeSelector
-        selectedSize={board.size}
-        unlocks={unlocks}
-        signedIn={signedIn}
-        disabled={submit.isPending}
-        onSelectSize={onSelectSize}
-      />
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-3">
+        <SudokuBoard
+          board={board}
+          onSelectCell={handleSelectCell}
+          onMoveSelection={handleMoveSelection}
+          onEnterDigit={handleEnterDigit}
+          onClearCell={handleClearCell}
+        />
 
-      <SudokuBoard
-        board={board}
-        onSelectCell={handleSelectCell}
-        onMoveSelection={handleMoveSelection}
-        onEnterDigit={handleEnterDigit}
-        onClearCell={handleClearCell}
-      />
-
-      <div className="flex flex-col gap-2">
         {board.conflicts.length > 0 ? (
           <p
             role="status"
@@ -321,6 +316,16 @@ function SudokuPlayableBoard({
             )}
           </p>
         )}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <SudokuSizeSelector
+          selectedSize={board.size}
+          unlocks={unlocks}
+          signedIn={signedIn}
+          disabled={submit.isPending}
+          onSelectSize={onSelectSize}
+        />
 
         {validationError !== null && (
           <Alert variant="destructive">
@@ -360,27 +365,31 @@ function SudokuPlayableBoard({
             )}
           </Alert>
         )}
-      </div>
 
-      <SudokuKeypad
-        size={board.size}
-        canEditSelected={canEditSelected}
-        canClearSelected={canClearSelected}
-        canUndo={board.history.length > 0}
-        canReset={
-          board.history.length > 0 ||
-          board.grid.some((value, index) => value !== board.givens[index])
-        }
-        canSubmit={isFilled && !isStaleChallenge}
-        submitPending={submit.isPending}
-        hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
-        onDigit={handleEnterDigit}
-        onClear={handleClearCell}
-        onUndo={handleUndo}
-        onReset={handleReset}
-        onSubmit={handleSubmit}
-      />
-    </>
+        <SudokuKeypad
+          size={board.size}
+          canEditSelected={canEditSelected}
+          canClearSelected={canClearSelected}
+          canUndo={board.history.length > 0}
+          canReset={
+            board.history.length > 0 ||
+            board.grid.some((value, index) => value !== board.givens[index])
+          }
+          canSubmit={isFilled && !isStaleChallenge}
+          submitPending={submit.isPending}
+          hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
+          onDigit={handleEnterDigit}
+          onClear={handleClearCell}
+          onUndo={handleUndo}
+          onReset={handleReset}
+          onSubmit={handleSubmit}
+        />
+
+        <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
+          يمكنك التنقّل بالأسهم وإدخال الأرقام من لوحة المفاتيح.
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -449,7 +458,7 @@ export function SudokuScreen() {
 
   if (query.isPending) {
     return (
-      <SudokuSurface aria-busy="true" aria-label="سودكو">
+      <SudokuSurface wide aria-busy="true" aria-label="سودكو">
         <SudokuHeader
           size={selectedSize}
           showNewPuzzle
@@ -550,7 +559,7 @@ export function SudokuScreen() {
   const unlocks = data?.unlocks ?? DEFAULT_GUEST_UNLOCKS;
 
   return (
-    <SudokuSurface aria-label="سودكو">
+    <SudokuSurface wide aria-label="سودكو">
       <SudokuHeader
         size={data.puzzle.size}
         onNewPuzzle={() => handlePlayNext(data.puzzle.size)}

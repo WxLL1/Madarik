@@ -29,60 +29,70 @@ export function MatrixStartState({
   onStart,
 }: MatrixStartStateProps) {
   return (
-    <MatrixSurface aria-label="ذاكرة المصفوفة">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold leading-snug">ذاكرة المصفوفة</h1>
-        <p className="leading-relaxed text-muted-foreground">
-          تدريب ترفيهي قصير: راقب البلاطات المضيئة، ثم أعد إنتاجها من ذاكرتك.
-        </p>
-      </div>
+    <MatrixSurface wide aria-label="ذاكرة المصفوفة">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:items-center lg:gap-10">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
+              ذاكرة المصفوفة
+            </h1>
+            <p className="leading-relaxed text-muted-foreground">
+              تدريب ترفيهي قصير: راقب البلاطات المضيئة، ثم أعد إنتاجها من ذاكرتك.
+            </p>
+          </div>
 
-      {statsPending && signedIn ? (
-        <Skeleton className="h-6 w-64" aria-hidden="true" />
-      ) : signedIn ? (
-        plays > 0 && (
-          <p className="leading-relaxed text-muted-foreground">
-            أفضل مستوى وصلتَ إليه: <bdi className="tabular-nums">{bestLevel}</bdi>، وعدد
-            الجولات المكتملة: <bdi className="tabular-nums">{plays}</bdi>.
+          {statsPending && signedIn ? (
+            <Skeleton className="h-6 w-64" aria-hidden="true" />
+          ) : signedIn ? (
+            plays > 0 && (
+              <p className="leading-relaxed text-muted-foreground">
+                أفضل مستوى وصلتَ إليه:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {bestLevel}
+                </bdi>
+                ، وعدد الجولات المكتملة:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>.
+              </p>
+            )
+          ) : (
+            <GuestSavePrompt />
+          )}
+
+          <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
+            <li>
+              تبدأ الشبكة <bdi>3×3</bdi> بثلاث بلاطات مضيئة.
+            </li>
+            <li>تبقى البلاطات ظاهرة لثانيتين ثم تُخفى جميعها.</li>
+            <li>انقر على البلاطات التي تتذكر مواضعها، ثم أرسل إجابتك.</li>
+            <li>
+              الإجابة الصحيحة تنقلك إلى المستوى التالي وتضيف بلاطة مضيئة جديدة، فتتوسع
+              الشبكة تدريجيًا حتى <bdi>6×6</bdi>.
+            </li>
+            <li>
+              الإجابة الخاطئة تخسرك واحدة من ثلاث أرواح، ويعاد المستوى نفسه بنمط جديد.
+            </li>
+            <li>عند نفاد الأرواح ينتهي التدريب، وتكون نتيجتك أعلى مستوى وصلت إليه.</li>
+            <li>يُحفظ أفضل مستوى في حسابك عند تسجيل الدخول.</li>
+          </ol>
+
+          <Button size="lg" className="h-11 min-w-36 self-start" onClick={onStart}>
+            ابدأ اللعب
+          </Button>
+        </div>
+
+        <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-5">
+          <MatrixGrid
+            mode="reveal"
+            gridSize={3}
+            litIndices={DEMO_PATTERN}
+            className="w-full max-w-56"
+            aria-hidden="true"
+          />
+          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+            هكذا تظهر البلاطات المضيئة في المستوى الأول.
           </p>
-        )
-      ) : (
-        <GuestSavePrompt />
-      )}
-
-      <div className="flex flex-col items-center gap-3">
-        <MatrixGrid
-          mode="reveal"
-          gridSize={3}
-          litIndices={DEMO_PATTERN}
-          className="w-full max-w-56"
-          aria-hidden="true"
-        />
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          هكذا تظهر البلاطات المضيئة في المستوى الأول.
-        </p>
+        </div>
       </div>
-
-      <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
-        <li>
-          تبدأ الشبكة <bdi>3×3</bdi> بثلاث بلاطات مضيئة.
-        </li>
-        <li>تبقى البلاطات ظاهرة لثانيتين ثم تُخفى جميعها.</li>
-        <li>انقر على البلاطات التي تتذكر مواضعها، ثم أرسل إجابتك.</li>
-        <li>
-          الإجابة الصحيحة تنقلك إلى المستوى التالي وتضيف بلاطة مضيئة جديدة، فتتوسع
-          الشبكة تدريجيًا حتى <bdi>6×6</bdi>.
-        </li>
-        <li>
-          الإجابة الخاطئة تخسرك واحدة من ثلاث أرواح، ويعاد المستوى نفسه بنمط جديد.
-        </li>
-        <li>عند نفاد الأرواح ينتهي التدريب، وتكون نتيجتك أعلى مستوى وصلت إليه.</li>
-        <li>يُحفظ أفضل مستوى في حسابك عند تسجيل الدخول.</li>
-      </ol>
-
-      <Button size="lg" className="h-11 min-w-32 self-start" onClick={onStart}>
-        ابدأ اللعب
-      </Button>
     </MatrixSurface>
   );
 }

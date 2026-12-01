@@ -1,4 +1,6 @@
-import type { ComponentProps, CSSProperties } from "react";
+"use client";
+
+import { useRef, type ComponentProps, type CSSProperties, type KeyboardEvent } from "react";
 import type { MatrixGridSize } from "@/lib/game/matrix";
 import { cn } from "cn";
 
@@ -38,6 +40,8 @@ function gridStyle(gridSize: MatrixGridSize): CSSProperties {
  * renders identical anonymous tiles so the board cannot leak the answer.
  */
 export function MatrixGrid(props: MatrixGridProps) {
+  const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
   if (props.mode === "reveal") {
     const { gridSize, litIndices, className, ...rest } = props;
     const lit = new Set(litIndices);
@@ -66,6 +70,33 @@ export function MatrixGrid(props: MatrixGridProps) {
   const { gridSize, selection, onTileToggle, className, ...rest } = props;
   const selected = new Set(selection);
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    const row = Math.floor(index / gridSize);
+    const col = index % gridSize;
+    const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    let nextRow = row;
+    let nextCol = col;
+
+    if (event.key === "ArrowUp") {
+      nextRow = Math.max(0, row - 1);
+    } else if (event.key === "ArrowDown") {
+      nextRow = Math.min(gridSize - 1, row + 1);
+    } else if (event.key === "ArrowRight") {
+      nextCol = isRtl ? Math.max(0, col - 1) : Math.min(gridSize - 1, col + 1);
+    } else if (event.key === "ArrowLeft") {
+      nextCol = isRtl ? Math.min(gridSize - 1, col + 1) : Math.max(0, col - 1);
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    tileRefs.current[nextRow * gridSize + nextCol]?.focus();
+  };
+
   return (
     <div
       className={cn("grid aspect-square gap-2", className)}
@@ -82,11 +113,15 @@ export function MatrixGrid(props: MatrixGridProps) {
         return (
           <button
             key={index}
+            ref={(element) => {
+              tileRefs.current[index] = element;
+            }}
             type="button"
             aria-pressed={isSelected}
             aria-label={`بلاطة، الصف ${row}، العمود ${column}`}
             autoFocus={index === 0}
             onClick={() => onTileToggle(index)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
               "rounded-lg border outline-none select-none transition-[background-color,border-color] ease-out motion-safe:[transition-property:background-color,border-color,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:translate-y-px",
               isSelected

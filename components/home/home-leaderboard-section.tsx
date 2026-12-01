@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AwardIcon, ZapIcon } from "lucide-react";
 
+import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { LeaderboardGame } from "@/lib/api/leaderboards";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
@@ -88,19 +91,29 @@ export function HomeLeaderboardSection() {
         </Tabs>
       </div>
 
-      <div className="hidden lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        {HOME_LEADERBOARD_TABS.map((tab) => (
-          <LeaderboardPanel
-            key={tab.game}
-            game={tab.game}
-            currentDisplayName={currentDisplayName}
-            signedIn={signedIn}
-            sessionPending={sessionPending}
-            showSignInCta={false}
-            headingAs="h3"
-            signInNext="/"
-          />
-        ))}
+      <div className="hidden lg:flex lg:flex-col lg:gap-4">
+        <div className="grid grid-cols-2 items-start gap-6">
+          {HOME_LEADERBOARD_TABS.map((tab) => (
+            <LeaderboardPanel
+              key={tab.game}
+              game={tab.game}
+              currentDisplayName={currentDisplayName}
+              signedIn={signedIn}
+              sessionPending={sessionPending}
+              showGuestPrompt={false}
+              headingAs="h3"
+              signInNext="/"
+            />
+          ))}
+        </div>
+        {!sessionPending && !signedIn && (
+          <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
+            <GuestSavePrompt />
+            <Button asChild variant="outline" size="lg" className="h-11 shrink-0">
+              <Link href="/signin?next=/">تسجيل الدخول</Link>
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );

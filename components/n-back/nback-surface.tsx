@@ -2,14 +2,20 @@ import type * as React from "react";
 import { cn } from "cn";
 
 /**
- * Shared /n-back container: the game-surface measure from docs/design.md
- * (max-w-md with px-4 gutters), centered cleanly between header and footer.
+ * Shared /n-back container: compact on phones (`max-w-md`) and expands cleanly
+ * on desktop (`lg:max-w-4xl` for two-column start layout, `lg:max-w-lg` for
+ * active play & results).
  */
-export function NBackSurface({ className, ...props }: React.ComponentProps<"section">) {
+export function NBackSurface({
+  wide = false,
+  className,
+  ...props
+}: React.ComponentProps<"section"> & { readonly wide?: boolean }) {
   return (
     <section
       className={cn(
-        "mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 py-8",
+        "mx-auto flex w-full flex-1 flex-col justify-center gap-5 px-4 py-8",
+        wide ? "max-w-md lg:max-w-4xl" : "max-w-md lg:max-w-lg",
         className,
       )}
       {...props}

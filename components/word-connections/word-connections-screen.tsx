@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { cn } from "cn";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DifficultyLegend } from "@/components/difficulty-legend";
@@ -69,11 +70,17 @@ interface CompletedRun {
 
 function WordConnectionsSurface({
   children,
+  wide = false,
+  className,
   ...props
-}: React.ComponentProps<"section">) {
+}: React.ComponentProps<"section"> & { readonly wide?: boolean }) {
   return (
     <section
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-8"
+      className={cn(
+        "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
+        wide ? "max-w-md lg:max-w-5xl" : "max-w-md lg:max-w-xl",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -180,7 +187,7 @@ export function WordConnectionsScreen() {
       finish.isError && finish.error instanceof GamePostError ? finish.error.code : null;
 
     return (
-      <WordConnectionsSurface aria-label="نتيجة الربط اللغوي">
+      <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
           <Badge variant={won ? "secondary" : "destructive"} className="h-7 px-3 text-sm">
@@ -189,134 +196,138 @@ export function WordConnectionsScreen() {
           </Badge>
         </div>
 
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          الوقت:{" "}
-          <bdi className="tabular-nums font-semibold text-foreground">
-            {formatElapsedTime(completed.elapsedMs)}
-          </bdi>
-          ، والأخطاء: <bdi className="tabular-nums">{completed.mistakes}</bdi> من{" "}
-          <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
-        </p>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+          <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              الوقت:{" "}
+              <bdi className="tabular-nums font-semibold text-foreground">
+                {formatElapsedTime(completed.elapsedMs)}
+              </bdi>
+              ، والأخطاء: <bdi className="tabular-nums">{completed.mistakes}</bdi> من{" "}
+              <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
+            </p>
 
-        {signedIn ? (
-          <div className="flex flex-col gap-3">
-            {finish.isPending && <Skeleton className="h-12 w-full" />}
-            {summary !== null && (
-              <>
-                {summary.xp_awarded > 0 ? (
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    نقاط الخبرة المكتسبة:{" "}
-                    <bdi className="tabular-nums font-semibold text-foreground">
-                      +{summary.xp_awarded}
-                    </bdi>{" "}
-                    نقطة.
-                  </p>
-                ) : summary.base_xp > 0 ? (
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                    <bdi className="tabular-nums">1,000</bdi> نقطة).
-                  </p>
-                ) : null}
+            {signedIn ? (
+              <div className="flex flex-col gap-3">
+                {finish.isPending && <Skeleton className="h-12 w-full" />}
+                {summary !== null && (
+                  <>
+                    {summary.xp_awarded > 0 ? (
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        نقاط الخبرة المكتسبة:{" "}
+                        <bdi className="tabular-nums font-semibold text-foreground">
+                          +{summary.xp_awarded}
+                        </bdi>{" "}
+                        نقطة.
+                      </p>
+                    ) : summary.base_xp > 0 ? (
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
+                        <bdi className="tabular-nums">1,000</bdi> نقطة).
+                      </p>
+                    ) : null}
 
-                <StreakSummary
-                  current={summary.streak.current}
-                  best={summary.streak.best}
-                />
+                    <StreakSummary
+                      current={summary.streak.current}
+                      best={summary.streak.best}
+                    />
 
-                {summary.challenge_credited && (
-                  <Badge variant="secondary" className="h-7 px-3 text-sm">
-                    <SparklesIcon aria-hidden="true" />
-                    أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                  </Badge>
+                    {summary.challenge_credited && (
+                      <Badge variant="secondary" className="h-7 px-3 text-sm">
+                        <SparklesIcon aria-hidden="true" />
+                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                      </Badge>
+                    )}
+
+                    {summary.new_milestones.map((days) => (
+                      <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+                        <SparklesIcon aria-hidden="true" />
+                        إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
+                      </Badge>
+                    ))}
+
+                    {summary.new_achievements.map((key) => (
+                      <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
+                        <AwardIcon aria-hidden="true" />
+                        إنجاز مفتوح:{" "}
+                        {resolveAchievementTitle(key, me.data?.achievements)}
+                      </Badge>
+                    ))}
+                  </>
                 )}
 
-                {summary.new_milestones.map((days) => (
-                  <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                    <SparklesIcon aria-hidden="true" />
-                    إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                  </Badge>
-                ))}
-
-                {summary.new_achievements.map((key) => (
-                  <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                    <AwardIcon aria-hidden="true" />
-                    إنجاز مفتوح:{" "}
-                    {resolveAchievementTitle(key, me.data?.achievements)}
-                  </Badge>
-                ))}
-              </>
-            )}
-
-            {finishFailureCode !== null && (
-              <div className="flex flex-col gap-2">
-                <Alert variant="destructive">
-                  <TriangleAlertIcon aria-hidden="true" />
-                  <AlertTitle>{getGamePostMessage(finishFailureCode)}</AlertTitle>
-                </Alert>
-                {isRetryableGamePostErrorCode(finishFailureCode) && (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-11 self-start"
-                    onClick={() => {
-                      finish.mutate(
-                        {
-                          puzzle_id: completed.puzzleId,
-                          outcome: completed.outcome,
-                          mistakes: completed.mistakes,
-                          elapsed_ms: completed.elapsedMs,
-                          guesses: completed.guesses.map((row) => [...row]),
-                        },
-                        {
-                          onSuccess: (nextSummary) => {
-                            setCompleted((current) =>
-                              current ? { ...current, summary: nextSummary } : current,
-                            );
-                          },
-                        },
-                      );
-                    }}
-                  >
-                    <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                    أعد الحفظ
-                  </Button>
+                {finishFailureCode !== null && (
+                  <div className="flex flex-col gap-2">
+                    <Alert variant="destructive">
+                      <TriangleAlertIcon aria-hidden="true" />
+                      <AlertTitle>{getGamePostMessage(finishFailureCode)}</AlertTitle>
+                    </Alert>
+                    {isRetryableGamePostErrorCode(finishFailureCode) && (
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="h-11 self-start"
+                        onClick={() => {
+                          finish.mutate(
+                            {
+                              puzzle_id: completed.puzzleId,
+                              outcome: completed.outcome,
+                              mistakes: completed.mistakes,
+                              elapsed_ms: completed.elapsedMs,
+                              guesses: completed.guesses.map((row) => [...row]),
+                            },
+                            {
+                              onSuccess: (nextSummary) => {
+                                setCompleted((current) =>
+                                  current ? { ...current, summary: nextSummary } : current,
+                                );
+                              },
+                            },
+                          );
+                        }}
+                      >
+                        <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                        أعد الحفظ
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
+            ) : (
+              <GuestSavePrompt />
             )}
+
+            <div className="flex flex-wrap justify-start gap-2 pt-1">
+              <Button
+                type="button"
+                size="lg"
+                className="h-11 min-w-32"
+                onClick={() => handleLoadNewPuzzle(completed.puzzleId)}
+              >
+                <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
+                لغز جديد
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="h-11 min-w-32"
+                onClick={() => void handleShare(completed)}
+              >
+                <Share2Icon data-icon="inline-start" aria-hidden="true" />
+                شارك النتيجة
+              </Button>
+              <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
+                <Link href="/">الصفحة الرئيسية</Link>
+              </Button>
+            </div>
           </div>
-        ) : (
-          <GuestSavePrompt />
-        )}
 
-        <div className="flex flex-col gap-2" aria-label="الحل الكامل">
-          {completed.puzzle.groups.map((group) => (
-            <DailyGroupBand key={group.difficulty} group={group} />
-          ))}
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button
-            type="button"
-            size="lg"
-            className="h-11 min-w-32"
-            onClick={() => handleLoadNewPuzzle(completed.puzzleId)}
-          >
-            <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-            لغز جديد
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="h-11 min-w-32"
-            onClick={() => void handleShare(completed)}
-          >
-            <Share2Icon data-icon="inline-start" aria-hidden="true" />
-            شارك النتيجة
-          </Button>
-          <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
-            <Link href="/">الصفحة الرئيسية</Link>
-          </Button>
+          <div className="flex flex-col gap-2" aria-label="الحل الكامل">
+            {completed.puzzle.groups.map((group) => (
+              <DailyGroupBand key={group.difficulty} group={group} />
+            ))}
+          </div>
         </div>
       </WordConnectionsSurface>
     );
@@ -324,18 +335,23 @@ export function WordConnectionsScreen() {
 
   if (query.isPending) {
     return (
-      <WordConnectionsSurface aria-busy="true" aria-label="الربط اللغوي">
+      <WordConnectionsSurface wide aria-busy="true" aria-label="الربط اللغوي">
         <div className="flex items-baseline justify-between gap-2">
           <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
           <Skeleton className="h-6 w-24 rounded-4xl" />
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
-        </p>
-        <div className="grid grid-cols-4 gap-2">
-          {Array.from({ length: 16 }, (_, index) => (
-            <Skeleton key={index} className="h-14 w-full rounded-lg" />
-          ))}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <div className="flex flex-col gap-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
+            </p>
+            <Skeleton className="h-10 w-full rounded-lg" aria-hidden="true" />
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {Array.from({ length: 16 }, (_, index) => (
+              <Skeleton key={index} className="h-19 w-full rounded-lg" />
+            ))}
+          </div>
         </div>
       </WordConnectionsSurface>
     );
@@ -410,7 +426,7 @@ export function WordConnectionsScreen() {
   const data = query.data;
 
   return (
-    <WordConnectionsSurface aria-label="الربط اللغوي">
+    <WordConnectionsSurface wide aria-label="الربط اللغوي">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
@@ -434,26 +450,30 @@ export function WordConnectionsScreen() {
         </Button>
       </div>
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
-      </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
+          </p>
 
-      <DifficultyLegend />
+          <DifficultyLegend />
 
-      {data.repeat && (
-        <p
-          role="status"
-          className="rounded-lg border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground"
-        >
-          أكملتَ جميع الألغاز المتاحة؛ يُعرض لك لغز إضافي للتمرين.
-        </p>
-      )}
+          {data.repeat && (
+            <p
+              role="status"
+              className="rounded-lg border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground"
+            >
+              أكملتَ جميع الألغاز المتاحة؛ يُعرض لك لغز إضافي للتمرين.
+            </p>
+          )}
+        </div>
 
-      <WordConnectionsBoard
-        key={`${data.puzzle.id}-${round}`}
-        puzzle={data.puzzle.payload}
-        onComplete={handleComplete(data.puzzle.id, data.puzzle.payload)}
-      />
+        <WordConnectionsBoard
+          key={`${data.puzzle.id}-${round}`}
+          puzzle={data.puzzle.payload}
+          onComplete={handleComplete(data.puzzle.id, data.puzzle.payload)}
+        />
+      </div>
     </WordConnectionsSurface>
   );
 }

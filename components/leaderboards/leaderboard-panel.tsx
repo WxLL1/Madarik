@@ -45,6 +45,8 @@ interface LeaderboardPanelProps {
   readonly variant?: "card" | "embedded";
   /** Omit the panel heading/subtitle when rendered under DialogTitle/Description. */
   readonly showHeader?: boolean;
+  /** Render the guest prompt + sign-in block (disable when shown once externally). */
+  readonly showGuestPrompt?: boolean;
   /** Render the sign-in button under GuestSavePrompt (disable when adjacent). */
   readonly showSignInCta?: boolean;
   /** Override the ?next= target on the sign-in CTA (defaults to config.route). */
@@ -231,6 +233,7 @@ export function LeaderboardPanel({
   deferred = false,
   variant = "card",
   showHeader = true,
+  showGuestPrompt = true,
   showSignInCta = true,
   signInNext,
   headingAs = "h2",
@@ -315,22 +318,24 @@ export function LeaderboardPanel({
         />
       )}
 
-      {sessionPending ? (
-        <div className="flex flex-col gap-2 pt-1" aria-hidden="true">
-          <Skeleton className="h-5 w-64" />
-          {showSignInCta && <Skeleton className="h-11 w-36" />}
-        </div>
-      ) : !signedIn ? (
-        <div className="flex flex-col gap-2 pt-1">
-          <GuestSavePrompt />
-          {showSignInCta && (
-            <Button asChild variant="outline" size="lg" className="h-11 self-start">
-              <Link href={`/signin?next=${signInNext ?? config.route}`}>
-                تسجيل الدخول
-              </Link>
-            </Button>
-          )}
-        </div>
+      {showGuestPrompt ? (
+        sessionPending ? (
+          <div className="flex flex-col gap-2 pt-1" aria-hidden="true">
+            <Skeleton className="h-5 w-64" />
+            {showSignInCta && <Skeleton className="h-11 w-36" />}
+          </div>
+        ) : !signedIn ? (
+          <div className="flex flex-col gap-2 pt-1">
+            <GuestSavePrompt />
+            {showSignInCta && (
+              <Button asChild variant="outline" size="lg" className="h-11 self-start">
+                <Link href={`/signin?next=${signInNext ?? config.route}`}>
+                  تسجيل الدخول
+                </Link>
+              </Button>
+            )}
+          </div>
+        ) : null
       ) : null}
     </section>
   );

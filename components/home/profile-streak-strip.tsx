@@ -148,7 +148,7 @@ export function ProfileStreakStrip() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 border-t border-border/70 pt-3 sm:grid-cols-2 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 border-t border-border/70 pt-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.4fr)] lg:items-center lg:gap-6">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 text-xs font-medium leading-relaxed text-muted-foreground">
             <FlameIcon className="size-4 text-primary" aria-hidden="true" />
@@ -204,71 +204,71 @@ export function ProfileStreakStrip() {
             </p>
           )}
         </div>
-      </div>
 
-      <div className="border-t border-border/70 pt-3">
-        <Link
-          href={state.dailyChallenge.href}
-          className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
-        >
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold leading-snug text-foreground">
-                تحدّي اليوم
-              </span>
-              {state.dailyChallenge.status === "done" ? (
-                <Badge
-                  variant="secondary"
-                  className="h-6 bg-primary/10 px-2 text-xs text-primary"
-                >
-                  <CheckCircle2Icon aria-hidden="true" />
-                  <span>
-                    مكتمل (
-                    <bdi dir="ltr" className="tabular-nums">
-                      +{state.dailyChallenge.rewardXpText}
-                    </bdi>{" "}
-                    نقطة)
-                  </span>
-                </Badge>
-              ) : (
-                <Badge variant="secondary" className="h-6 px-2 text-xs">
-                  <ClockIcon aria-hidden="true" />
-                  <span>
-                    قيد الانتظار ·{" "}
-                    <bdi dir="ltr" className="tabular-nums">
-                      +{state.dailyChallenge.rewardXpText}
-                    </bdi>{" "}
-                    نقطة
-                  </span>
-                </Badge>
-              )}
-            </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {state.dailyChallenge.gameTitleBidi ? (
-                  <bdi>{state.dailyChallenge.gameTitle}</bdi>
+        <div className="border-t border-border/70 pt-3 sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-s lg:ps-6 lg:pt-0">
+          <Link
+            href={state.dailyChallenge.href}
+            className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold leading-snug text-foreground">
+                  تحدّي اليوم
+                </span>
+                {state.dailyChallenge.status === "done" ? (
+                  <Badge
+                    variant="secondary"
+                    className="h-6 bg-primary/10 px-2 text-xs text-primary"
+                  >
+                    <CheckCircle2Icon aria-hidden="true" />
+                    <span>
+                      مكتمل (
+                      <bdi dir="ltr" className="tabular-nums">
+                        +{state.dailyChallenge.rewardXpText}
+                      </bdi>{" "}
+                      نقطة)
+                    </span>
+                  </Badge>
                 ) : (
-                  state.dailyChallenge.gameTitle
+                  <Badge variant="secondary" className="h-6 px-2 text-xs">
+                    <ClockIcon aria-hidden="true" />
+                    <span>
+                      قيد الانتظار ·{" "}
+                      <bdi dir="ltr" className="tabular-nums">
+                        +{state.dailyChallenge.rewardXpText}
+                      </bdi>{" "}
+                      نقطة
+                    </span>
+                  </Badge>
                 )}
-              </span>
-              :{" "}
-              {state.dailyChallenge.parts.map((part, index) => (
-                <Fragment key={`${index}-${part.text}`}>
-                  {index > 0 ? " " : null}
-                  {part.bidi ? (
-                    <bdi className="tabular-nums">{part.text}</bdi>
+              </div>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {state.dailyChallenge.gameTitleBidi ? (
+                    <bdi>{state.dailyChallenge.gameTitle}</bdi>
                   ) : (
-                    part.text
+                    state.dailyChallenge.gameTitle
                   )}
-                </Fragment>
-              ))}
-            </p>
-          </div>
-          <ChevronRightIcon
-            className="ms-auto size-4 shrink-0 text-primary rtl:-scale-x-100"
-            aria-hidden="true"
-          />
-        </Link>
+                </span>
+                :{" "}
+                {state.dailyChallenge.parts.map((part, index) => (
+                  <Fragment key={`${index}-${part.text}`}>
+                    {index > 0 ? " " : null}
+                    {part.bidi ? (
+                      <bdi className="tabular-nums">{part.text}</bdi>
+                    ) : (
+                      part.text
+                    )}
+                  </Fragment>
+                ))}
+              </p>
+            </div>
+            <ChevronRightIcon
+              className="ms-auto size-4 shrink-0 text-primary rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
       </div>
     </section>
   );

@@ -1,26 +1,68 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "cn";
 
 import { AccountMenu } from "@/components/auth/account-menu";
 import { MadarikMark } from "@/components/madarik-mark";
 
+const DESKTOP_NAV_LINKS = [
+  { href: "/", label: "الرئيسية" },
+  { href: "/daily", label: "لغز اليوم" },
+  { href: "/speed-blitz", label: "التحدّي السريع" },
+  { href: "/word-connections", label: "الربط اللغوي" },
+  { href: "/about", label: "عن مدارك" },
+] as const;
+
 export function SiteHeader() {
+  const pathname = usePathname();
+
   return (
-    <header className="pt-safe border-b border-border/70">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-4">
+    <header className="pt-safe border-b border-border/70 bg-background/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-1 px-4 sm:h-16 sm:gap-2">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <MadarikMark className="size-6" />
           <span className="text-lg font-bold leading-snug">مدارك</span>
         </Link>
+
+        <nav
+          aria-label="التنقّل الرئيسي"
+          className="ms-4 hidden items-center gap-1 md:flex"
+        >
+          {DESKTOP_NAV_LINKS.map((item) => {
+            const isActive =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-md px-3 text-sm leading-relaxed outline-offset-2 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  isActive
+                    ? "bg-primary/10 font-semibold text-primary"
+                    : "font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
         <Link
           href="/about"
-          className="ms-auto inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="ms-auto inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:hidden"
         >
           عن مدارك
         </Link>
-        <div className="ms-1 flex items-center sm:ms-2">
+
+        <div className="ms-1 flex items-center sm:ms-2 md:ms-auto">
           <AccountMenu />
         </div>
       </div>

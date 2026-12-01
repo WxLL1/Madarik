@@ -1,5 +1,7 @@
+import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameCardsGrid } from "@/components/home/game-cards-grid";
 import { HomeLeaderboardSection } from "@/components/home/home-leaderboard-section";
+import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
 import { SpeedBlitzSpotlightCard } from "@/components/home/speed-blitz-spotlight-card";
 import { MadarikMark } from "@/components/madarik-mark";
 import { ImportOffer } from "@/components/progress-import/import-offer";
@@ -10,14 +12,23 @@ export const PINNED_HOME_HERO = "تحدٍّ ذهني ترفيهي قصير، ج�
 
 export default function Home() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:py-10">
-      <div className="flex flex-col items-start gap-4">
-        <MadarikMark className="size-12" />
-        <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
-        <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
-          {PINNED_HOME_HERO}
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:py-10 lg:py-12">
+      <section
+        aria-label="التعريف بالمنصّة"
+        className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8"
+      >
+        <div className="flex flex-col items-start gap-4">
+          <MadarikMark className="size-12" />
+          <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
+          <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
+            {PINNED_HOME_HERO}
+          </p>
+        </div>
+
+        <div className="lg:pb-1">
+          <DifficultyLegend />
+        </div>
+      </section>
 
       <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
         <ImportOffer />
@@ -27,7 +38,10 @@ export default function Home() {
         </div>
       </section>
 
+      <ProfileStreakStrip />
+
       <section
+        id="brain-challenges"
         aria-labelledby="brain-challenge-heading"
         className="flex flex-col gap-6"
       >

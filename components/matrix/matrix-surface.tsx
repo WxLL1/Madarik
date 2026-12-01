@@ -2,17 +2,20 @@ import type * as React from "react";
 import { cn } from "cn";
 
 /**
- * Shared /matrix container: the game-surface measure from docs/design.md
- * (max-w-md with px-4 gutters), stretched between the app header and footer.
+ * Shared /matrix container: compact on phones (`max-w-md`) and expands cleanly
+ * on desktop (`lg:max-w-4xl` for two-column start layout, `lg:max-w-lg` for the
+ * square board & result summary).
  */
 export function MatrixSurface({
+  wide = false,
   className,
   ...props
-}: React.ComponentProps<"section">) {
+}: React.ComponentProps<"section"> & { readonly wide?: boolean }) {
   return (
     <section
       className={cn(
-        "mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-8",
+        "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
+        wide ? "max-w-md lg:max-w-4xl" : "max-w-md lg:max-w-lg",
         className,
       )}
       {...props}

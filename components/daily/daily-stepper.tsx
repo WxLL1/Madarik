@@ -29,7 +29,7 @@ export function DailyStepper({
 
   return (
     <nav aria-label="مراحل لغز اليوم الست" className="w-full">
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {stages.map((stage) => {
           const done = completedByIndex.get(stage.stageIndex);
           const isCurrent = stage.stageIndex === currentStageIndex && done === undefined;

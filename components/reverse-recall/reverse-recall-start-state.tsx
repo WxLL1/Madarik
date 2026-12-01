@@ -49,142 +49,148 @@ export function ReverseRecallStartState({
   onStart,
 }: ReverseRecallStartStateProps) {
   return (
-    <ReverseRecallSurface aria-label="الاستدعاء العكسي">
+    <ReverseRecallSurface wide aria-label="الاستدعاء العكسي">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold leading-snug">الاستدعاء العكسي</h1>
+        <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
+          الاستدعاء العكسي
+        </h1>
         <p className="leading-relaxed text-muted-foreground">
           تحدٍّ ترفيهي قصير: احفظ تسلسل الأرقام المعروض، ثم أعد إدخاله بالترتيب المعكوس.
         </p>
       </div>
 
-      {signedIn ? (
-        statsPending ? (
-          <Skeleton className="h-6 w-64" aria-hidden="true" />
-        ) : statsErrorCode !== null ? (
-          <div className="flex flex-col gap-2">
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertTitle>{getMeFetchMessage(statsErrorCode)}</AlertTitle>
-            </Alert>
-            {isRetryableMeFetchErrorCode(statsErrorCode) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="h-11 min-w-32 self-start"
-                disabled={isRetryingStats}
-                onClick={onRetryStats}
-              >
-                {isRetryingStats ? (
-                  <Spinner aria-hidden="true" data-icon="inline-start" />
-                ) : (
-                  <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:items-start lg:gap-10">
+        <div className="flex flex-col gap-5">
+          {signedIn ? (
+            statsPending ? (
+              <Skeleton className="h-6 w-64" aria-hidden="true" />
+            ) : statsErrorCode !== null ? (
+              <div className="flex flex-col gap-2">
+                <Alert variant="destructive">
+                  <TriangleAlertIcon aria-hidden="true" />
+                  <AlertTitle>{getMeFetchMessage(statsErrorCode)}</AlertTitle>
+                </Alert>
+                {isRetryableMeFetchErrorCode(statsErrorCode) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="h-11 min-w-32 self-start"
+                    disabled={isRetryingStats}
+                    onClick={onRetryStats}
+                  >
+                    {isRetryingStats ? (
+                      <Spinner aria-hidden="true" data-icon="inline-start" />
+                    ) : (
+                      <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
+                    )}
+                    أعد المحاولة
+                  </Button>
                 )}
-                أعد المحاولة
-              </Button>
-            )}
-          </div>
-        ) : plays > 0 ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            عدد الجلسات المكتملة:{" "}
-            <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>،
-            وأفضل طول سُجّل لك:{" "}
-            <bdi className="tabular-nums font-semibold text-foreground">
-              {bestLength}
-            </bdi>{" "}
-            أرقام.
-          </p>
-        ) : null
-      ) : (
-        <GuestSavePrompt />
-      )}
-
-      <div
-        aria-hidden="true"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-4"
-      >
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium leading-relaxed text-muted-foreground">
-            التسلسل المعروض
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {DEMO_SEQUENCE.map((digit, index) => (
-              <div
-                key={`demo-seq-${index}`}
-                className="flex flex-col items-center justify-center rounded-lg border border-border bg-background py-2"
-              >
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  <bdi className="tabular-nums">{index + 1}</bdi>
-                </span>
-                <span className="text-2xl font-bold leading-snug text-foreground">
-                  <bdi className="tabular-nums">{digit}</bdi>
-                </span>
               </div>
-            ))}
-          </div>
+            ) : plays > 0 ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                عدد الجلسات المكتملة:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>
+                ، وأفضل طول سُجّل لك:{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {bestLength}
+                </bdi>{" "}
+                أرقام.
+              </p>
+            ) : null
+          ) : (
+            <GuestSavePrompt />
+          )}
+
+          <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
+            <li>
+              يبدأ التسلسل بطول{" "}
+              <bdi className="tabular-nums">{REVERSE_RECALL_START_LENGTH}</bdi> أرقام،
+              ويرتفع برقم واحد مع كل إجابة صحيحة حتى{" "}
+              <bdi className="tabular-nums">{REVERSE_RECALL_MAX_LENGTH}</bdi> أرقام.
+            </li>
+            <li>
+              يظهر التسلسل لمدة قصيرة (<bdi className="tabular-nums">0.6</bdi> ثانية لكل
+              رقم بحدّ أدنى <bdi className="tabular-nums">1.5</bdi> ثانية) ثم يُخفى.
+            </li>
+            <li>
+              أعد إدخال الأرقام بالترتيب العكسي عبر لوحة الأرقام أو مفاتيح الأرقام في لوحة
+              المفاتيح.
+            </li>
+            <li>
+              الإجابة الخاطئة تخصم روحًا من أصل{" "}
+              <bdi className="tabular-nums">{REVERSE_RECALL_LIVES}</bdi> أرواح، ويعاد الطول
+              نفسه بتسلسل جديد.
+            </li>
+            <li>
+              عند نفاد الأرواح تنتهي الجلسة، ويُحفظ أعلى طول وصلتَ إليه في حسابك عند تسجيل
+              الدخول.
+            </li>
+          </ol>
+
+          <Button
+            type="button"
+            size="lg"
+            className="h-11 min-w-36 self-start"
+            onClick={onStart}
+          >
+            <PlayIcon data-icon="inline-start" aria-hidden="true" />
+            ابدأ الجلسة
+          </Button>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium leading-relaxed text-muted-foreground">
-            الإدخال العكسي المطلوب
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {DEMO_REVERSED.map((digit, index) => (
-              <div
-                key={`demo-rev-${index}`}
-                className="flex flex-col items-center justify-center rounded-lg border border-primary bg-primary/10 py-2"
-              >
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  <bdi className="tabular-nums">{index + 1}</bdi>
-                </span>
-                <span className="text-2xl font-bold leading-snug text-foreground">
-                  <bdi className="tabular-nums">{digit}</bdi>
-                </span>
-              </div>
-            ))}
+        <div
+          aria-hidden="true"
+          className="flex flex-col gap-3 rounded-xl border bg-card p-5"
+        >
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium leading-relaxed text-muted-foreground">
+              التسلسل المعروض
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_SEQUENCE.map((digit, index) => (
+                <div
+                  key={`demo-seq-${index}`}
+                  className="flex flex-col items-center justify-center rounded-lg border border-border bg-background py-2"
+                >
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    <bdi className="tabular-nums">{index + 1}</bdi>
+                  </span>
+                  <span className="text-2xl font-bold leading-snug text-foreground">
+                    <bdi className="tabular-nums">{digit}</bdi>
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          مثال توضيحي: يبدأ الإدخال من الرقم الأخير في التسلسل وصولًا إلى الأول.
-        </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium leading-relaxed text-muted-foreground">
+              الإدخال العكسي المطلوب
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_REVERSED.map((digit, index) => (
+                <div
+                  key={`demo-rev-${index}`}
+                  className="flex flex-col items-center justify-center rounded-lg border border-primary bg-primary/10 py-2"
+                >
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    <bdi className="tabular-nums">{index + 1}</bdi>
+                  </span>
+                  <span className="text-2xl font-bold leading-snug text-foreground">
+                    <bdi className="tabular-nums">{digit}</bdi>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-center text-xs leading-relaxed text-muted-foreground">
+            مثال توضيحي: يبدأ الإدخال من الرقم الأخير في التسلسل وصولًا إلى الأول.
+          </p>
+        </div>
       </div>
-
-      <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed">
-        <li>
-          يبدأ التسلسل بطول{" "}
-          <bdi className="tabular-nums">{REVERSE_RECALL_START_LENGTH}</bdi> أرقام،
-          ويرتفع برقم واحد مع كل إجابة صحيحة حتى{" "}
-          <bdi className="tabular-nums">{REVERSE_RECALL_MAX_LENGTH}</bdi> أرقام.
-        </li>
-        <li>
-          يظهر التسلسل لمدة قصيرة (<bdi className="tabular-nums">0.6</bdi> ثانية لكل رقم
-          بحدّ أدنى <bdi className="tabular-nums">1.5</bdi> ثانية) ثم يُخفى.
-        </li>
-        <li>
-          أعد إدخال الأرقام بالترتيب العكسي عبر لوحة الأرقام أو مفاتيح الأرقام في لوحة
-          المفاتيح.
-        </li>
-        <li>
-          الإجابة الخاطئة تخصم روحًا من أصل{" "}
-          <bdi className="tabular-nums">{REVERSE_RECALL_LIVES}</bdi> أرواح، ويعاد الطول
-          نفسه بتسلسل جديد.
-        </li>
-        <li>
-          عند نفاد الأرواح تنتهي الجلسة، ويُحفظ أعلى طول وصلتَ إليه في حسابك عند تسجيل
-          الدخول.
-        </li>
-      </ol>
-
-      <Button
-        type="button"
-        size="lg"
-        className="h-11 min-w-36 self-start"
-        onClick={onStart}
-      >
-        <PlayIcon data-icon="inline-start" aria-hidden="true" />
-        ابدأ الجلسة
-      </Button>
     </ReverseRecallSurface>
   );
 }

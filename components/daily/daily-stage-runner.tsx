@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -135,12 +135,14 @@ function DailyWordConnectionsStage({
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        صنّف الكلمات إلى أربع مجموعات مترابطة (الحدّ المسموح به{" "}
-        <bdi className="tabular-nums">{stage.maxMistakes}</bdi> أخطاء).
-      </p>
-      <DifficultyLegend />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          صنّف الكلمات إلى أربع مجموعات مترابطة (الحدّ المسموح به{" "}
+          <bdi className="tabular-nums">{stage.maxMistakes}</bdi> أخطاء).
+        </p>
+        <DifficultyLegend />
+      </div>
       <WordConnectionsBoard
         puzzle={stage.puzzle}
         puzzleDate={puzzleDate}
@@ -273,13 +275,13 @@ function DailyMatrixStage({
           mode="reveal"
           gridSize={stage.gridSize}
           litIndices={activePattern}
-          className="mx-auto w-full max-w-64"
+          className="mx-auto w-full max-w-64 sm:max-w-80"
           aria-label="النمط الصحيح"
         />
         <Button
           type="button"
           size="lg"
-          className="h-11 w-full"
+          className="h-11 w-full sm:mx-auto sm:max-w-sm"
           onClick={() =>
             onStageComplete({
               stageIndex: stage.stageIndex,
@@ -327,7 +329,7 @@ function DailyMatrixStage({
           mode="reveal"
           gridSize={stage.gridSize}
           litIndices={activePattern}
-          className="mx-auto w-full max-w-64"
+          className="mx-auto w-full max-w-64 sm:max-w-80"
         />
       ) : (
         <MatrixGrid
@@ -335,7 +337,7 @@ function DailyMatrixStage({
           gridSize={stage.gridSize}
           selection={selection}
           onTileToggle={handleTileToggle}
-          className="mx-auto w-full max-w-64"
+          className="mx-auto w-full max-w-64 sm:max-w-80"
         />
       )}
     </div>
@@ -429,101 +431,111 @@ function DailySudokuStageView({
         دون تكرار في أي صف أو عمود أو منطقة.
       </p>
 
-      <SudokuBoard
-        board={board}
-        onSelectCell={(index) => {
-          noteInteraction(startedAtRef);
-          setBoard((current) => selectSudokuCell(current, index));
-        }}
-        onMoveSelection={(next) => {
-          noteInteraction(startedAtRef);
-          setBoard(next);
-        }}
-        onEnterDigit={(digit) => {
-          noteInteraction(startedAtRef);
-          setErrorMessage(null);
-          setBoard((current) => enterSudokuDigit(current, digit));
-        }}
-        onClearCell={() => {
-          noteInteraction(startedAtRef);
-          setErrorMessage(null);
-          setBoard((current) => clearSudokuCell(current));
-        }}
-      />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-3">
+          <SudokuBoard
+            board={board}
+            onSelectCell={(index) => {
+              noteInteraction(startedAtRef);
+              setBoard((current) => selectSudokuCell(current, index));
+            }}
+            onMoveSelection={(next) => {
+              noteInteraction(startedAtRef);
+              setBoard(next);
+            }}
+            onEnterDigit={(digit) => {
+              noteInteraction(startedAtRef);
+              setErrorMessage(null);
+              setBoard((current) => enterSudokuDigit(current, digit));
+            }}
+            onClearCell={() => {
+              noteInteraction(startedAtRef);
+              setErrorMessage(null);
+              setBoard((current) => clearSudokuCell(current));
+            }}
+          />
 
-      {board.conflicts.length > 0 ? (
-        <p
-          role="status"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          يوجد تكرار في صف أو عمود أو منطقة.
-        </p>
-      ) : (
-        <p className="text-center text-sm text-muted-foreground" aria-live="polite">
-          {isFilled ? (
-            "الشبكة مكتملة — اضغط للتحقّق."
+          {board.conflicts.length > 0 ? (
+            <p
+              role="status"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              يوجد تكرار في صف أو عمود أو منطقة.
+            </p>
           ) : (
-            <>
-              متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
-            </>
+            <p className="text-center text-sm text-muted-foreground" aria-live="polite">
+              {isFilled ? (
+                "الشبكة مكتملة — اضغط للتحقّق."
+              ) : (
+                <>
+                  متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+                </>
+              )}
+            </p>
           )}
-        </p>
-      )}
+        </div>
 
-      {errorMessage !== null && (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertTitle>{errorMessage}</AlertTitle>
-        </Alert>
-      )}
+        <div className="flex flex-col gap-4">
+          {errorMessage !== null && (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertTitle>{errorMessage}</AlertTitle>
+            </Alert>
+          )}
 
-      <SudokuKeypad
-        size={board.size}
-        canEditSelected={canEditSelected}
-        canClearSelected={canClearSelected}
-        canUndo={board.history.length > 0}
-        canReset={
-          board.history.length > 0 ||
-          board.grid.some((value, index) => value !== board.givens[index])
-        }
-        canSubmit={isFilled && !verifying && !finishPending}
-        submitPending={verifying || finishPending}
-        hasSubmitError={errorMessage !== null}
-        onDigit={(digit) => {
-          noteInteraction(startedAtRef);
-          setErrorMessage(null);
-          setBoard((current) => enterSudokuDigit(current, digit));
-        }}
-        onClear={() => {
-          noteInteraction(startedAtRef);
-          setErrorMessage(null);
-          setBoard((current) => clearSudokuCell(current));
-        }}
-        onUndo={() => setBoard((current) => undoSudokuMove(current))}
-        onReset={() => setBoard((current) => resetSudokuBoard(current))}
-        onSubmit={() => void handleSubmit()}
-      />
+          <SudokuKeypad
+            size={board.size}
+            canEditSelected={canEditSelected}
+            canClearSelected={canClearSelected}
+            canUndo={board.history.length > 0}
+            canReset={
+              board.history.length > 0 ||
+              board.grid.some((value, index) => value !== board.givens[index])
+            }
+            canSubmit={isFilled && !verifying && !finishPending}
+            submitPending={verifying || finishPending}
+            hasSubmitError={errorMessage !== null}
+            onDigit={(digit) => {
+              noteInteraction(startedAtRef);
+              setErrorMessage(null);
+              setBoard((current) => enterSudokuDigit(current, digit));
+            }}
+            onClear={() => {
+              noteInteraction(startedAtRef);
+              setErrorMessage(null);
+              setBoard((current) => clearSudokuCell(current));
+            }}
+            onUndo={() => setBoard((current) => undoSudokuMove(current))}
+            onReset={() => setBoard((current) => resetSudokuBoard(current))}
+            onSubmit={() => void handleSubmit()}
+          />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={verifying || finishPending}
-        className="self-center text-muted-foreground"
-        onClick={() =>
-          onStageComplete({
-            stageIndex: stage.stageIndex,
-            game: "sudoku",
-            difficulty: stage.difficulty,
-            passed: false,
-            mistakes,
-            timeMs: measureElapsedMs(startedAtRef),
-          })
-        }
-      >
-        <SkipForwardIcon data-icon="inline-start" aria-hidden="true" />
-        تخطّي المرحلة ({continueLabel})
-      </Button>
+          <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
+            يمكنك التنقّل بالأسهم وإدخال الأرقام من لوحة المفاتيح.
+          </p>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={verifying || finishPending}
+            className="self-center text-muted-foreground"
+            onClick={() =>
+              onStageComplete({
+                stageIndex: stage.stageIndex,
+                game: "sudoku",
+                difficulty: stage.difficulty,
+                passed: false,
+                mistakes,
+                timeMs: measureElapsedMs(startedAtRef),
+              })
+            }
+          >
+            <SkipForwardIcon data-icon="inline-start" aria-hidden="true" />
+            تخطّي المرحلة ({continueLabel})
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -612,8 +624,8 @@ function DailyLogicStageView({
         ) — استنتج الارتباط الصحيح بين الفئات.
       </p>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start">
-        <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-3 lg:sticky lg:top-4">
           <LogicCluesList
             clues={board.clues}
             violatedIndices={hints.violatedClueIndices}
@@ -774,6 +786,55 @@ function DailyNBackStageView({
     return () => window.clearTimeout(timer);
   }, [run.phase, run.stepIndex, stage.stepCount]);
 
+  const isWarmup = run.stepIndex < stage.level;
+  const currentChoice = run.responses[run.stepIndex] ?? null;
+
+  const choose = useCallback(
+    (choice: NBackChoice) => {
+      if (isWarmup || currentChoice !== null) {
+        return;
+      }
+      setRun((current) => {
+        const nextResponses = [...current.responses];
+        nextResponses[current.stepIndex] = choice;
+        return { ...current, responses: nextResponses };
+      });
+    },
+    [currentChoice, isWarmup],
+  );
+
+  useEffect(() => {
+    if (run.phase !== "playing" || isWarmup || currentChoice !== null) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "1") {
+        event.preventDefault();
+        choose("match");
+      } else if (event.key === "2") {
+        event.preventDefault();
+        choose("no_match");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [choose, currentChoice, isWarmup, run.phase]);
+
   if (run.phase === "ready") {
     return (
       <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
@@ -866,22 +927,9 @@ function DailyNBackStageView({
   }
 
   const currentLetter = stage.sequence[run.stepIndex]!;
-  const isWarmup = run.stepIndex < stage.level;
-  const currentChoice = run.responses[run.stepIndex] ?? null;
-
-  const choose = (choice: NBackChoice) => {
-    if (isWarmup || currentChoice !== null) {
-      return;
-    }
-    setRun((current) => {
-      const nextResponses = [...current.responses];
-      nextResponses[current.stepIndex] = choice;
-      return { ...current, responses: nextResponses };
-    });
-  };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <bdi className="tabular-nums">{stage.level}-Back</bdi>
         <span>
@@ -890,8 +938,8 @@ function DailyNBackStageView({
         </span>
       </div>
 
-      <div className="mx-auto flex size-36 items-center justify-center rounded-2xl border bg-card shadow-xs">
-        <span className="text-6xl font-bold leading-none text-foreground">
+      <div className="mx-auto flex size-36 items-center justify-center rounded-2xl border bg-card shadow-xs sm:size-44">
+        <span className="text-6xl font-bold leading-none text-foreground sm:text-7xl">
           {currentLetter}
         </span>
         <span className="sr-only">{NBACK_SYMBOL_NAMES[currentLetter]}</span>
@@ -909,20 +957,26 @@ function DailyNBackStageView({
             size="lg"
             variant={currentChoice === "match" ? "default" : "outline"}
             disabled={currentChoice !== null}
-            className="h-12"
+            className="h-12 justify-center px-4 sm:justify-between"
             onClick={() => choose("match")}
           >
-            تطابق
+            <span>تطابق</span>
+            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 text-xs font-medium sm:inline-flex">
+              <bdi className="tabular-nums">1</bdi>
+            </kbd>
           </Button>
           <Button
             type="button"
             size="lg"
             variant={currentChoice === "no_match" ? "default" : "outline"}
             disabled={currentChoice !== null}
-            className="h-12"
+            className="h-12 justify-center px-4 sm:justify-between"
             onClick={() => choose("no_match")}
           >
-            لا تطابق
+            <span>لا تطابق</span>
+            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 text-xs font-medium sm:inline-flex">
+              <bdi className="tabular-nums">2</bdi>
+            </kbd>
           </Button>
         </div>
       )}
@@ -962,14 +1016,19 @@ function DailyReverseRecallStageView({
     return () => window.clearTimeout(timer);
   }, [phase, attemptIndex, displayDurationMs]);
 
-  const handleDigit = (digit: ReverseRecallDigit) => {
-    if (phase !== "input" || input.length >= stage.length) {
-      return;
-    }
-    setInput((current) => [...current, digit]);
-  };
+  const handleDigit = useCallback(
+    (digit: ReverseRecallDigit) => {
+      if (phase !== "input") {
+        return;
+      }
+      setInput((current) =>
+        current.length >= stage.length ? current : [...current, digit],
+      );
+    },
+    [phase, stage.length],
+  );
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     if (phase !== "input" || input.length !== stage.length) {
       return;
     }
@@ -993,7 +1052,50 @@ function DailyReverseRecallStageView({
       setPassed(false);
       setPhase("resolved");
     }
-  };
+  }, [attemptIndex, input, mistakes, phase, sequence, stage.length, stage.maxAttempts]);
+
+  useEffect(() => {
+    if (phase !== "input") {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key >= "0" && event.key <= "9") {
+        event.preventDefault();
+        handleDigit(Number(event.key) as ReverseRecallDigit);
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        setInput((current) => current.slice(0, -1));
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        setInput([]);
+      } else if (
+        event.key === "Enter" &&
+        input.length === stage.length &&
+        !(target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)
+      ) {
+        event.preventDefault();
+        handleSubmit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleDigit, handleSubmit, input.length, phase, stage.length]);
 
   if (phase === "ready") {
     return (
@@ -1098,7 +1200,7 @@ function DailyReverseRecallStageView({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
       <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <EyeOffIcon className="size-4" aria-hidden="true" />
         <span>أدخل التسلسل بالترتيب المعكوس</span>
@@ -1177,6 +1279,10 @@ function DailyReverseRecallStageView({
       >
         تحقّق
       </Button>
+
+      <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
+        يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi> للتحقّق.
+      </p>
     </div>
   );
 }
@@ -1195,7 +1301,7 @@ export function DailyStageRunner({
   const gameTitle = DAILY_STAGE_GAME_LABELS[stage.game];
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-4">
+    <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">

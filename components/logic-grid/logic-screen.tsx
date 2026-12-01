@@ -119,13 +119,21 @@ function LogicHeader({
 function LogicLoadingBody() {
   return (
     <>
-      <div className="grid grid-cols-3 gap-2" aria-hidden="true">
+      <div className="grid grid-cols-3 gap-2 sm:max-w-sm" aria-hidden="true">
         <Skeleton className="h-11 rounded-lg" />
         <Skeleton className="h-11 rounded-lg" />
         <Skeleton className="h-11 rounded-lg" />
       </div>
-      <Skeleton className="h-44 w-full rounded-xl" aria-hidden="true" />
-      <Skeleton className="h-64 w-full rounded-xl" aria-hidden="true" />
+      <div
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        aria-hidden="true"
+      >
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-56 w-full rounded-xl" />
+          <Skeleton className="h-56 w-full rounded-xl" />
+        </div>
+      </div>
       <p className="sr-only">جارٍ تحميل اللغز المنطقي…</p>
     </>
   );
@@ -277,7 +285,7 @@ function LogicPlayableBoard({
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-3 lg:sticky lg:top-4">
           <LogicCluesList
             clues={board.clues}
@@ -482,7 +490,7 @@ export function LogicScreen() {
 
   if (query.isPending) {
     return (
-      <LogicSurface aria-busy="true" aria-label="الألغاز المنطقية">
+      <LogicSurface wide aria-busy="true" aria-label="الألغاز المنطقية">
         <LogicHeader />
         <LogicLoadingBody />
       </LogicSurface>

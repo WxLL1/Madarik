@@ -6,8 +6,9 @@ interface DailySurfaceProps extends React.ComponentProps<"section"> {
 }
 
 /**
- * Shared /daily container: stays compact (`max-w-md`) for standard stages and
- * expands cleanly (`max-w-3xl`) when the 2-column Logic Grid stage is active.
+ * Shared /daily container: compact on phones (`max-w-md`) and expands cleanly on
+ * desktop (`lg:max-w-5xl` when `wide`, `lg:max-w-xl` otherwise) so every stage
+ * keeps a consistent desktop footprint without jumping width between stages.
  */
 export function DailySurface({
   className,
@@ -18,7 +19,7 @@ export function DailySurface({
     <section
       className={cn(
         "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
-        wide ? "max-w-3xl" : "max-w-md",
+        wide ? "max-w-md lg:max-w-5xl" : "max-w-md lg:max-w-xl",
         className,
       )}
       {...props}

@@ -1,0 +1,14 @@
+{
+  "id": "86be4e8d-1178-4321-a47c-a2b38630509b",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 43 + 15",
+    "options": ["58", "60", "28", "68"],
+    "a": 43,
+    "b": 15,
+    "op": "+"
+  },
+  "answer": "58"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "fb398259-de30-4e29-b98e-3acc5a1d4a2b",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 15، 45، 135، ؟",
+    "options": ["1215", "403", "407", "405"],
+    "rule": {
+      "kind": "geometric",
+      "start": 15,
+      "ratio": 3
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "405"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "f506cae4-eb74-48a9-bbd5-450c40e8661a",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 22 − 5",
+    "options": ["17", "7", "16", "18"],
+    "a": 22,
+    "b": 5,
+    "op": "−"
+  },
+  "answer": "17"
+}

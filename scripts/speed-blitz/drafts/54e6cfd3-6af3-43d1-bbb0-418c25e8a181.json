@@ -1,0 +1,14 @@
+{
+  "id": "54e6cfd3-6af3-43d1-bbb0-418c25e8a181",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 + 13",
+    "options": ["13", "0", "25", "23"],
+    "a": 10,
+    "b": 13,
+    "op": "+"
+  },
+  "answer": "23"
+}

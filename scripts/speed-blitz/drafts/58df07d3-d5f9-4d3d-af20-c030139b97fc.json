@@ -1,0 +1,14 @@
+{
+  "id": "58df07d3-d5f9-4d3d-af20-c030139b97fc",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 70 ÷ 7",
+    "options": ["77", "11", "10", "8"],
+    "a": 70,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "10"
+}

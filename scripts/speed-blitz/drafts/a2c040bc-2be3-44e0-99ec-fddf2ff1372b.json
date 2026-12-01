@@ -1,0 +1,13 @@
+{
+  "id": "a2c040bc-2be3-44e0-99ec-fddf2ff1372b",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ نجم، كوكب، مجرة، نجم",
+    "options": ["نجم", "كوكب", "مرجان", "حجر"],
+    "cycle": ["نجم", "كوكب", "مجرة"],
+    "shownCount": 4
+  },
+  "answer": "كوكب"
+}

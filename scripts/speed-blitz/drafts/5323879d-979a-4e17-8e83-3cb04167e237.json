@@ -1,0 +1,14 @@
+{
+  "id": "5323879d-979a-4e17-8e83-3cb04167e237",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 128 ÷ 16",
+    "options": ["9", "18", "8", "112"],
+    "a": 128,
+    "b": 16,
+    "op": "÷"
+  },
+  "answer": "8"
+}

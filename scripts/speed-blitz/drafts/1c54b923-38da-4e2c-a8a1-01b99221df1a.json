@@ -1,0 +1,13 @@
+{
+  "id": "1c54b923-38da-4e2c-a8a1-01b99221df1a",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ قلم، دفتر، قلم، دفتر",
+    "options": ["نور", "موجة", "نار", "قلم"],
+    "cycle": ["قلم", "دفتر"],
+    "shownCount": 4
+  },
+  "answer": "قلم"
+}

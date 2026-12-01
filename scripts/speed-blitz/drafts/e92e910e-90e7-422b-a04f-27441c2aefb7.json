@@ -1,0 +1,18 @@
+{
+  "id": "e92e910e-90e7-422b-a04f-27441c2aefb7",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 11، 22، 44، 88، 176، ؟",
+    "options": ["354", "352", "704", "350"],
+    "rule": {
+      "kind": "geometric",
+      "start": 11,
+      "ratio": 2
+    },
+    "missingIndex": 5,
+    "termsCount": 6
+  },
+  "answer": "352"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "000bf1c3-6772-4c22-812a-0bbd64149d84",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 24 + 18",
+    "options": ["42", "6", "32", "52"],
+    "a": 24,
+    "b": 18,
+    "op": "+"
+  },
+  "answer": "42"
+}

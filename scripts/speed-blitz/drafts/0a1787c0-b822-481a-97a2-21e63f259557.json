@@ -1,0 +1,18 @@
+{
+  "id": "0a1787c0-b822-481a-97a2-21e63f259557",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ ؟، 33، 99، 297",
+    "options": ["33", "21", "11", "1"],
+    "rule": {
+      "kind": "geometric",
+      "start": 11,
+      "ratio": 3
+    },
+    "missingIndex": 0,
+    "termsCount": 4
+  },
+  "answer": "11"
+}

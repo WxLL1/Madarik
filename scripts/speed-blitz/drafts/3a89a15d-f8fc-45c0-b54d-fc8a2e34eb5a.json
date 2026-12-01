@@ -1,0 +1,13 @@
+{
+  "id": "3a89a15d-f8fc-45c0-b54d-fc8a2e34eb5a",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ أسد، نمر، فهد، أسد، نمر",
+    "options": ["رعد", "رخام", "فهد", "جبل"],
+    "cycle": ["أسد", "نمر", "فهد"],
+    "shownCount": 5
+  },
+  "answer": "فهد"
+}

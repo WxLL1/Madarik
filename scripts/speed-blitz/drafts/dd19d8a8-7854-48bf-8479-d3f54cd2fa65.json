@@ -1,0 +1,13 @@
+{
+  "id": "dd19d8a8-7854-48bf-8479-d3f54cd2fa65",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ مد، جزر، مد، جزر",
+    "options": ["مد", "خريف", "رخام", "جبل"],
+    "cycle": ["مد", "جزر"],
+    "shownCount": 4
+  },
+  "answer": "مد"
+}

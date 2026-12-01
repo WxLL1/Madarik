@@ -1,0 +1,13 @@
+{
+  "id": "e42cd90f-fb2c-407c-b109-55835b00cbf3",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فرح، سرور، فرح، سرور",
+    "options": ["فرح", "خريف", "زجاج", "ماء"],
+    "cycle": ["فرح", "سرور"],
+    "shownCount": 4
+  },
+  "answer": "فرح"
+}

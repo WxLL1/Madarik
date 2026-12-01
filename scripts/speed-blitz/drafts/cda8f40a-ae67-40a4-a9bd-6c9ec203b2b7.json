@@ -1,0 +1,14 @@
+{
+  "id": "cda8f40a-ae67-40a4-a9bd-6c9ec203b2b7",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 120 ÷ 8",
+    "options": ["17", "16", "5", "15"],
+    "a": 120,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "15"
+}

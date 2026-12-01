@@ -1,0 +1,14 @@
+{
+  "id": "da32706f-fb09-4d43-b031-ce6977ed3f69",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 98 ÷ 14",
+    "options": ["7", "112", "9", "8"],
+    "a": 98,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "7"
+}

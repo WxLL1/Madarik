@@ -1,0 +1,18 @@
+{
+  "id": "89d467a4-ffeb-4514-8d85-e541e73af04c",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 15، 60، 240، ؟",
+    "options": ["950", "964", "958", "960"],
+    "rule": {
+      "kind": "geometric",
+      "start": 15,
+      "ratio": 4
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "960"
+}

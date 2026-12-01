@@ -1,0 +1,13 @@
+{
+  "id": "e9dfdd9f-5f3e-474f-a148-bc386bf36085",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ وتر، قانون، وتر، قانون",
+    "options": ["جسر", "مطر", "منارة", "وتر"],
+    "cycle": ["وتر", "قانون"],
+    "shownCount": 4
+  },
+  "answer": "وتر"
+}

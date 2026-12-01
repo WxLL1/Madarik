@@ -1,0 +1,14 @@
+{
+  "id": "3be80276-3175-4a45-9bd9-78da377a37e7",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 209 ÷ 11",
+    "options": ["19", "18", "17", "29"],
+    "a": 209,
+    "b": 11,
+    "op": "÷"
+  },
+  "answer": "19"
+}

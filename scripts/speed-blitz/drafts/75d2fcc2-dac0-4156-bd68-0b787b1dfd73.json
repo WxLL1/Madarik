@@ -1,0 +1,14 @@
+{
+  "id": "75d2fcc2-dac0-4156-bd68-0b787b1dfd73",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 59 − 34",
+    "options": ["27", "23", "26", "25"],
+    "a": 59,
+    "b": 34,
+    "op": "−"
+  },
+  "answer": "25"
+}

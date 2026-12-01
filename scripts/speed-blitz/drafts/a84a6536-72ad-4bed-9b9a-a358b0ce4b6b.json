@@ -1,0 +1,13 @@
+{
+  "id": "a84a6536-72ad-4bed-9b9a-a358b0ce4b6b",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ أمس، اليوم، غد، أمس، اليوم",
+    "options": ["ورقة", "كوكب", "شهاب", "غد"],
+    "cycle": ["أمس", "اليوم", "غد"],
+    "shownCount": 5
+  },
+  "answer": "غد"
+}

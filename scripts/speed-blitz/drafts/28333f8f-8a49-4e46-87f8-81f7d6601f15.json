@@ -1,0 +1,14 @@
+{
+  "id": "28333f8f-8a49-4e46-87f8-81f7d6601f15",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 24 − 4",
+    "options": ["20", "21", "10", "28"],
+    "a": 24,
+    "b": 4,
+    "op": "−"
+  },
+  "answer": "20"
+}

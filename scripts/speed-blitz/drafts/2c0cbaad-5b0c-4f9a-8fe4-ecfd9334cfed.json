@@ -1,0 +1,12 @@
+{
+  "id": "2c0cbaad-5b0c-4f9a-8fe4-ecfd9334cfed",
+  "type": "odd_one_out",
+  "tier": 2,
+  "payload": {
+    "kind": "odd_one_out",
+    "prompt": "أيّ كلمة لا تنتمي إلى المجموعة؟",
+    "options": ["التنس", "غراب", "بطريق", "هدهد"],
+    "categories": ["الرياضات", "الطيور", "الطيور", "الطيور"]
+  },
+  "answer": "التنس"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "1b0b33e8-5e63-41e7-9cc9-536a884f41da",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 304 ÷ 19",
+    "options": ["17", "323", "285", "16"],
+    "a": 304,
+    "b": 19,
+    "op": "÷"
+  },
+  "answer": "16"
+}

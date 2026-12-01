@@ -1,0 +1,14 @@
+{
+  "id": "f6053ca6-b062-46bf-bf54-96b555873252",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 25 + 54",
+    "options": ["81", "80", "0", "79"],
+    "a": 25,
+    "b": 54,
+    "op": "+"
+  },
+  "answer": "79"
+}

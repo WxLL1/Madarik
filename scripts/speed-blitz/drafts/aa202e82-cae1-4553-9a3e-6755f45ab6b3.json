@@ -1,0 +1,14 @@
+{
+  "id": "aa202e82-cae1-4553-9a3e-6755f45ab6b3",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 56 ÷ 14",
+    "options": ["4", "42", "3", "14"],
+    "a": 56,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "4"
+}

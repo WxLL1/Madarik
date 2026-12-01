@@ -1,0 +1,14 @@
+{
+  "id": "0d756224-e1bc-4a53-a286-d1b4ff28a331",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 + 9",
+    "options": ["39", "31", "29", "28"],
+    "a": 20,
+    "b": 9,
+    "op": "+"
+  },
+  "answer": "29"
+}

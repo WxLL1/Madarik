@@ -1,0 +1,14 @@
+{
+  "id": "ddfe20f8-523b-4e0c-b266-7f7c63b3bca7",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 40 ÷ 8",
+    "options": ["5", "3", "6", "15"],
+    "a": 40,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "5"
+}

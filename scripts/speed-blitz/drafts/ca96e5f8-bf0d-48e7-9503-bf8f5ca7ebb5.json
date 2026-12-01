@@ -1,0 +1,14 @@
+{
+  "id": "ca96e5f8-bf0d-48e7-9503-bf8f5ca7ebb5",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 57 − 44",
+    "options": ["3", "11", "13", "12"],
+    "a": 57,
+    "b": 44,
+    "op": "−"
+  },
+  "answer": "13"
+}

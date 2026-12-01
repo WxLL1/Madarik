@@ -1,0 +1,14 @@
+{
+  "id": "076f1f82-4e88-430e-ae68-1c78e8fbc332",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 22 − 3",
+    "options": ["9", "25", "21", "19"],
+    "a": 22,
+    "b": 3,
+    "op": "−"
+  },
+  "answer": "19"
+}

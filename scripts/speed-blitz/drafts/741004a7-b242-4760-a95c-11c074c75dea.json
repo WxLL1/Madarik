@@ -1,0 +1,14 @@
+{
+  "id": "741004a7-b242-4760-a95c-11c074c75dea",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 105 ÷ 7",
+    "options": ["15", "5", "25", "98"],
+    "a": 105,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "15"
+}

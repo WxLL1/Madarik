@@ -1,0 +1,13 @@
+{
+  "id": "950dbc0d-f3a2-4d1e-9ac5-685b6c50b2ac",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ حرير، قطن، حرير، قطن",
+    "options": ["ميناء", "رمل", "أرض", "حرير"],
+    "cycle": ["حرير", "قطن"],
+    "shownCount": 4
+  },
+  "answer": "حرير"
+}

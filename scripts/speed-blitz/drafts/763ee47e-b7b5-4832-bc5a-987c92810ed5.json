@@ -1,0 +1,14 @@
+{
+  "id": "763ee47e-b7b5-4832-bc5a-987c92810ed5",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 17 × 22",
+    "options": ["375", "384", "372", "374"],
+    "a": 17,
+    "b": 22,
+    "op": "×"
+  },
+  "answer": "374"
+}

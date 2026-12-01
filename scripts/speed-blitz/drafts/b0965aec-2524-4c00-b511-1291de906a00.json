@@ -1,0 +1,14 @@
+{
+  "id": "b0965aec-2524-4c00-b511-1291de906a00",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 91 ÷ 13",
+    "options": ["7", "9", "78", "5"],
+    "a": 91,
+    "b": 13,
+    "op": "÷"
+  },
+  "answer": "7"
+}

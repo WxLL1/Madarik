@@ -1,0 +1,14 @@
+{
+  "id": "0e31b2a2-e83b-4437-bb56-c11ab16ea46c",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 − 21",
+    "options": ["81", "37", "39", "38"],
+    "a": 60,
+    "b": 21,
+    "op": "−"
+  },
+  "answer": "39"
+}

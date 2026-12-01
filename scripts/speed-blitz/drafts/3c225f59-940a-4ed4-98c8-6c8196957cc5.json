@@ -1,0 +1,14 @@
+{
+  "id": "3c225f59-940a-4ed4-98c8-6c8196957cc5",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 112 ÷ 7",
+    "options": ["15", "16", "119", "17"],
+    "a": 112,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "16"
+}

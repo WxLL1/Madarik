@@ -1,0 +1,14 @@
+{
+  "id": "41966b96-15fb-481b-a2d9-0b808b5fc772",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 × 16",
+    "options": ["119", "110", "122", "112"],
+    "a": 7,
+    "b": 16,
+    "op": "×"
+  },
+  "answer": "112"
+}

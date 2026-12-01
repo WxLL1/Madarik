@@ -1,0 +1,18 @@
+{
+  "id": "d621b4a2-1874-44a5-8e24-aa22866a6f8c",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 26، 20، ؟، 8",
+    "options": ["8", "12", "13", "14"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 26,
+      "step": -6
+    },
+    "missingIndex": 2,
+    "termsCount": 4
+  },
+  "answer": "14"
+}

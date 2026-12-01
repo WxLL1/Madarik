@@ -1,0 +1,18 @@
+{
+  "id": "32093d40-d6b2-4f5e-a3b8-41d5fd20d610",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 73، 59، ؟، 31، 17، 3",
+    "options": ["59", "43", "31", "45"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 73,
+      "step": -14
+    },
+    "missingIndex": 2,
+    "termsCount": 6
+  },
+  "answer": "45"
+}

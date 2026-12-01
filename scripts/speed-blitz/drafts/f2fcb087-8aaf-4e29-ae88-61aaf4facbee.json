@@ -1,0 +1,14 @@
+{
+  "id": "f2fcb087-8aaf-4e29-ae88-61aaf4facbee",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 41 − 25",
+    "options": ["18", "16", "6", "14"],
+    "a": 41,
+    "b": 25,
+    "op": "−"
+  },
+  "answer": "16"
+}

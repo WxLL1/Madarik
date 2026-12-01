@@ -1,0 +1,14 @@
+{
+  "id": "52719bf6-4f78-43ea-9d88-b916b061980d",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 × 15",
+    "options": ["149", "150", "152", "148"],
+    "a": 10,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "150"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "523783bf-c274-4dde-857a-be5e8f73d2a6",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 30 + 42",
+    "options": ["73", "72", "62", "82"],
+    "a": 30,
+    "b": 42,
+    "op": "+"
+  },
+  "answer": "72"
+}

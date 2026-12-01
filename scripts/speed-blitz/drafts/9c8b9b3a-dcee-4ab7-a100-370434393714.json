@@ -1,0 +1,14 @@
+{
+  "id": "9c8b9b3a-dcee-4ab7-a100-370434393714",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 32 − 22",
+    "options": ["10", "54", "11", "8"],
+    "a": 32,
+    "b": 22,
+    "op": "−"
+  },
+  "answer": "10"
+}

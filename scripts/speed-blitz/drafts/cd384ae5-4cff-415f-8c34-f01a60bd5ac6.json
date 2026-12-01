@@ -1,0 +1,13 @@
+{
+  "id": "cd384ae5-4cff-415f-8c34-f01a60bd5ac6",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ مربع، مثلث، مربع، مثلث",
+    "options": ["مربع", "سماء", "شلال", "جسر"],
+    "cycle": ["مربع", "مثلث"],
+    "shownCount": 4
+  },
+  "answer": "مربع"
+}

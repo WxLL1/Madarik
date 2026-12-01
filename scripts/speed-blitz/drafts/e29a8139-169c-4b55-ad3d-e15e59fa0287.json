@@ -1,0 +1,14 @@
+{
+  "id": "e29a8139-169c-4b55-ad3d-e15e59fa0287",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 24 ÷ 3",
+    "options": ["10", "7", "8", "6"],
+    "a": 24,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "8"
+}

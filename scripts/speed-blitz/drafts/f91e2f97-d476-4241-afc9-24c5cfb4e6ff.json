@@ -1,0 +1,14 @@
+{
+  "id": "f91e2f97-d476-4241-afc9-24c5cfb4e6ff",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 + 10",
+    "options": ["28", "27", "6", "26"],
+    "a": 16,
+    "b": 10,
+    "op": "+"
+  },
+  "answer": "26"
+}

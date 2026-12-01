@@ -1,0 +1,14 @@
+{
+  "id": "f0f0f64d-e70a-406a-a2ee-8541ea60e084",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 400 ÷ 20",
+    "options": ["20", "22", "420", "30"],
+    "a": 400,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "20"
+}

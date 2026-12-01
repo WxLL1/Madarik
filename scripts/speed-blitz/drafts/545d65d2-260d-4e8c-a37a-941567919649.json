@@ -1,0 +1,14 @@
+{
+  "id": "545d65d2-260d-4e8c-a37a-941567919649",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 102 ÷ 6",
+    "options": ["17", "108", "96", "15"],
+    "a": 102,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "17"
+}

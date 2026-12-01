@@ -1,0 +1,14 @@
+{
+  "id": "caa2e409-5f5f-4556-a932-741f8eaef404",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 15 × 3",
+    "options": ["43", "45", "47", "35"],
+    "a": 15,
+    "b": 3,
+    "op": "×"
+  },
+  "answer": "45"
+}

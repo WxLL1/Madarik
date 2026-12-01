@@ -1,0 +1,14 @@
+{
+  "id": "d1a9cb6a-77ff-4d54-aaf4-091a8be0239d",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 17 × 21",
+    "options": ["378", "357", "359", "355"],
+    "a": 17,
+    "b": 21,
+    "op": "×"
+  },
+  "answer": "357"
+}

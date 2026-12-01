@@ -1,0 +1,14 @@
+{
+  "id": "64e4ba31-46fd-4de5-86fc-63e84a3d7841",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 51 + 36",
+    "options": ["87", "97", "85", "88"],
+    "a": 51,
+    "b": 36,
+    "op": "+"
+  },
+  "answer": "87"
+}

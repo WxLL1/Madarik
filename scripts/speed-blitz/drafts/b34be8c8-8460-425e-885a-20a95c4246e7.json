@@ -1,0 +1,14 @@
+{
+  "id": "b34be8c8-8460-425e-885a-20a95c4246e7",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 6 + 24",
+    "options": ["40", "20", "32", "30"],
+    "a": 6,
+    "b": 24,
+    "op": "+"
+  },
+  "answer": "30"
+}

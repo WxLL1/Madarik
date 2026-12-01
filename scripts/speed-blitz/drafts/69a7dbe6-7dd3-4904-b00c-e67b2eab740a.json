@@ -1,0 +1,14 @@
+{
+  "id": "69a7dbe6-7dd3-4904-b00c-e67b2eab740a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 150 ÷ 15",
+    "options": ["9", "8", "11", "10"],
+    "a": 150,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "10"
+}

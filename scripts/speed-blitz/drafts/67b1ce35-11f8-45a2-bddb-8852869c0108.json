@@ -1,0 +1,14 @@
+{
+  "id": "67b1ce35-11f8-45a2-bddb-8852869c0108",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 47 − 47",
+    "options": ["0", "94", "2", "10"],
+    "a": 47,
+    "b": 47,
+    "op": "−"
+  },
+  "answer": "0"
+}

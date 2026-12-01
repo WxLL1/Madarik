@@ -1,0 +1,14 @@
+{
+  "id": "eddbd62f-ae63-40b1-885e-1e76f1032cf7",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 11 + 41",
+    "options": ["50", "52", "54", "51"],
+    "a": 11,
+    "b": 41,
+    "op": "+"
+  },
+  "answer": "52"
+}

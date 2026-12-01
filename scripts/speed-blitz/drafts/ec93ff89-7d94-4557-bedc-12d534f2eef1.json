@@ -1,0 +1,14 @@
+{
+  "id": "ec93ff89-7d94-4557-bedc-12d534f2eef1",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 30 + 54",
+    "options": ["94", "84", "85", "82"],
+    "a": 30,
+    "b": 54,
+    "op": "+"
+  },
+  "answer": "84"
+}

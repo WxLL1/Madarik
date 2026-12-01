@@ -1,0 +1,13 @@
+{
+  "id": "fb62f9bc-0e5f-4d55-977e-d37fa4210d95",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ حبر، ريشة، حبر، ريشة، حبر",
+    "options": ["ريشة", "جبل", "شمس", "فجر"],
+    "cycle": ["حبر", "ريشة"],
+    "shownCount": 5
+  },
+  "answer": "ريشة"
+}

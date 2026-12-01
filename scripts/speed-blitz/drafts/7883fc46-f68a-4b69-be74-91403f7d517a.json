@@ -1,0 +1,14 @@
+{
+  "id": "7883fc46-f68a-4b69-be74-91403f7d517a",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 + 46",
+    "options": ["60", "64", "63", "62"],
+    "a": 16,
+    "b": 46,
+    "op": "+"
+  },
+  "answer": "62"
+}

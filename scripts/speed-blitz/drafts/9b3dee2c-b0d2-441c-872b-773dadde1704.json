@@ -1,0 +1,13 @@
+{
+  "id": "9b3dee2c-b0d2-441c-872b-773dadde1704",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ عنب، تين، عنب، تين",
+    "options": ["مفتاح", "عنب", "مساء", "زهرة"],
+    "cycle": ["عنب", "تين"],
+    "shownCount": 4
+  },
+  "answer": "عنب"
+}

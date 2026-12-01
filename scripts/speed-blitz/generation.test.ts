@@ -294,7 +294,7 @@ describe("generateBlitzQuestions", () => {
 });
 
 describe("generateBlitzDrafts", () => {
-  it("writes one UUID-named file per question and re-runs idempotently", async () => {
+  it("writes one UUID-named file per question and draws distinct stems on subsequent runs", async () => {
     const directory = await createTemporaryDirectory();
     const seeded = createSeededRandom(2026);
 
@@ -324,8 +324,20 @@ describe("generateBlitzDrafts", () => {
       outputDirectory: directory,
       random: createSeededRandom(2026),
     });
-    expect(secondRun).toHaveLength(0);
-    expect(await readdir(directory)).toHaveLength(12);
+    expect(secondRun).toHaveLength(12);
+
+    const allFiles = (await readdir(directory)).filter((name) =>
+      name.endsWith(".json"),
+    );
+    expect(allFiles).toHaveLength(24);
+    const items = await Promise.all(
+      allFiles.map(async (name) =>
+        blitzBankItemSchema.parse(
+          JSON.parse(await readFile(path.join(directory, name), "utf8")),
+        ),
+      ),
+    );
+    expect(new Set(items.map(canonicalQuestionKey)).size).toBe(24);
   });
 });
 

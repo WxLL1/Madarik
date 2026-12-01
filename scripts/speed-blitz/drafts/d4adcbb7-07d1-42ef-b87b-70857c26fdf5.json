@@ -1,0 +1,13 @@
+{
+  "id": "d4adcbb7-07d1-42ef-b87b-70857c26fdf5",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ أب، أم، ابن، أب",
+    "options": ["مفتاح", "نحاس", "أم", "شرق"],
+    "cycle": ["أب", "أم", "ابن"],
+    "shownCount": 4
+  },
+  "answer": "أم"
+}

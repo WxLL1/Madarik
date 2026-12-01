@@ -1,0 +1,14 @@
+{
+  "id": "34f74842-b62e-4bc8-b716-491e814aca11",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 53 − 31",
+    "options": ["21", "84", "22", "12"],
+    "a": 53,
+    "b": 31,
+    "op": "−"
+  },
+  "answer": "22"
+}

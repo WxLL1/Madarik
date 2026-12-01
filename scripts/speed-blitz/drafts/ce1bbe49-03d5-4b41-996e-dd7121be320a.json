@@ -1,0 +1,14 @@
+{
+  "id": "ce1bbe49-03d5-4b41-996e-dd7121be320a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 300 ÷ 15",
+    "options": ["20", "315", "18", "10"],
+    "a": 300,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "20"
+}

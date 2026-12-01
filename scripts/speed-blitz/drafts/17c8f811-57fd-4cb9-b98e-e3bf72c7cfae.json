@@ -1,0 +1,18 @@
+{
+  "id": "17c8f811-57fd-4cb9-b98e-e3bf72c7cfae",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 7، ؟، 112، 448",
+    "options": ["18", "28", "30", "26"],
+    "rule": {
+      "kind": "geometric",
+      "start": 7,
+      "ratio": 4
+    },
+    "missingIndex": 1,
+    "termsCount": 4
+  },
+  "answer": "28"
+}

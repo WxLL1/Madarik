@@ -1,0 +1,14 @@
+{
+  "id": "bf259204-5386-4d49-bac4-6779db721571",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 342 ÷ 19",
+    "options": ["17", "8", "18", "19"],
+    "a": 342,
+    "b": 19,
+    "op": "÷"
+  },
+  "answer": "18"
+}

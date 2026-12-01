@@ -1,0 +1,14 @@
+{
+  "id": "427f22e2-f10d-4cd2-8bb7-7a7865858afc",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 19 × 8",
+    "options": ["154", "151", "152", "133"],
+    "a": 19,
+    "b": 8,
+    "op": "×"
+  },
+  "answer": "152"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "45a17912-43a3-4e51-93a1-a2a7ba9b538d",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 114 ÷ 6",
+    "options": ["120", "20", "9", "19"],
+    "a": 114,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "19"
+}

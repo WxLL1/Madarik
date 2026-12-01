@@ -1,0 +1,14 @@
+{
+  "id": "e6633dc3-66a6-4a72-84c2-3f636d6d4600",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 272 ÷ 17",
+    "options": ["289", "18", "255", "16"],
+    "a": 272,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "16"
+}

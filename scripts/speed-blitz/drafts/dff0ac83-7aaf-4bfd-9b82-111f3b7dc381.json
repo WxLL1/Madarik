@@ -1,0 +1,14 @@
+{
+  "id": "dff0ac83-7aaf-4bfd-9b82-111f3b7dc381",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 × 20",
+    "options": ["142", "139", "130", "140"],
+    "a": 7,
+    "b": 20,
+    "op": "×"
+  },
+  "answer": "140"
+}

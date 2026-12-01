@@ -1,0 +1,13 @@
+{
+  "id": "bcf1cbb1-4513-4aac-b466-46e03f8912ea",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ صيف، شتاء، صيف، شتاء، صيف",
+    "options": ["كتاب", "شتاء", "شرق", "مساء"],
+    "cycle": ["صيف", "شتاء"],
+    "shownCount": 5
+  },
+  "answer": "شتاء"
+}

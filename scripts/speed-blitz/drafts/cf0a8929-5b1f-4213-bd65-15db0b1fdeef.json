@@ -1,0 +1,14 @@
+{
+  "id": "cf0a8929-5b1f-4213-bd65-15db0b1fdeef",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 2 × 4",
+    "options": ["8", "6", "7", "10"],
+    "a": 2,
+    "b": 4,
+    "op": "×"
+  },
+  "answer": "8"
+}

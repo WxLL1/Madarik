@@ -1,0 +1,14 @@
+{
+  "id": "596c0c1c-6eb5-4182-bc5d-60872fdba622",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 50 − 23",
+    "options": ["29", "27", "73", "25"],
+    "a": 50,
+    "b": 23,
+    "op": "−"
+  },
+  "answer": "27"
+}

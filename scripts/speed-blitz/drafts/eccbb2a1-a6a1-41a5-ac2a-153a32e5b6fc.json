@@ -1,0 +1,13 @@
+{
+  "id": "eccbb2a1-a6a1-41a5-ac2a-153a32e5b6fc",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ربح، خسارة، ربح، خسارة، ربح",
+    "options": ["وادي", "ماء", "زمرد", "خسارة"],
+    "cycle": ["ربح", "خسارة"],
+    "shownCount": 5
+  },
+  "answer": "خسارة"
+}

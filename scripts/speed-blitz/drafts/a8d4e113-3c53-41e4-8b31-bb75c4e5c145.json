@@ -1,0 +1,14 @@
+{
+  "id": "a8d4e113-3c53-41e4-8b31-bb75c4e5c145",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 144 ÷ 8",
+    "options": ["8", "19", "18", "28"],
+    "a": 144,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "18"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "9538d42e-c7bf-4b12-8016-b9b6c0f6c079",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 240 ÷ 15",
+    "options": ["15", "16", "6", "225"],
+    "a": 240,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "16"
+}

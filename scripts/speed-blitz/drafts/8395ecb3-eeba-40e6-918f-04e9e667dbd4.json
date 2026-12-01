@@ -1,0 +1,14 @@
+{
+  "id": "8395ecb3-eeba-40e6-918f-04e9e667dbd4",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 22 + 9",
+    "options": ["32", "29", "21", "31"],
+    "a": 22,
+    "b": 9,
+    "op": "+"
+  },
+  "answer": "31"
+}

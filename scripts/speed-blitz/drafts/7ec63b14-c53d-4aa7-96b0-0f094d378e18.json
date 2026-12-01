@@ -1,0 +1,14 @@
+{
+  "id": "7ec63b14-c53d-4aa7-96b0-0f094d378e18",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 32 ÷ 4",
+    "options": ["10", "8", "28", "9"],
+    "a": 32,
+    "b": 4,
+    "op": "÷"
+  },
+  "answer": "8"
+}

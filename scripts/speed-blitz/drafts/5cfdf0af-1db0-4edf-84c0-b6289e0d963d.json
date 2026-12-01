@@ -1,0 +1,14 @@
+{
+  "id": "5cfdf0af-1db0-4edf-84c0-b6289e0d963d",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 112 ÷ 16",
+    "options": ["6", "96", "8", "7"],
+    "a": 112,
+    "b": 16,
+    "op": "÷"
+  },
+  "answer": "7"
+}

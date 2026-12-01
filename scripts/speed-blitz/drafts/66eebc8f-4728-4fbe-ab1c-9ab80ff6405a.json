@@ -1,0 +1,13 @@
+{
+  "id": "66eebc8f-4728-4fbe-ab1c-9ab80ff6405a",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ تفاح، برتقال، تفاح، برتقال",
+    "options": ["صباح", "تفاح", "ثمرة", "بذرة"],
+    "cycle": ["تفاح", "برتقال"],
+    "shownCount": 4
+  },
+  "answer": "تفاح"
+}

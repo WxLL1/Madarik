@@ -1,0 +1,14 @@
+{
+  "id": "6638ca28-bc31-4c9f-afd7-f2c0d3922285",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 12 × 7",
+    "options": ["83", "84", "86", "82"],
+    "a": 12,
+    "b": 7,
+    "op": "×"
+  },
+  "answer": "84"
+}

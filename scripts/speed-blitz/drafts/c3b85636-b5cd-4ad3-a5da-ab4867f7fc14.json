@@ -1,0 +1,13 @@
+{
+  "id": "c3b85636-b5cd-4ad3-a5da-ab4867f7fc14",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ طويل، قصير، طويل، قصير",
+    "options": ["حديد", "طويل", "ضياء", "مرجان"],
+    "cycle": ["طويل", "قصير"],
+    "shownCount": 4
+  },
+  "answer": "طويل"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "0dd38724-2b8f-4222-a83c-50352a1929fa",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 × 13",
+    "options": ["234", "224", "252", "233"],
+    "a": 18,
+    "b": 13,
+    "op": "×"
+  },
+  "answer": "234"
+}

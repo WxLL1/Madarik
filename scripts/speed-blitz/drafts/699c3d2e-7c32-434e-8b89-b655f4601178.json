@@ -1,0 +1,14 @@
+{
+  "id": "699c3d2e-7c32-434e-8b89-b655f4601178",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 19 × 22",
+    "options": ["428", "418", "416", "420"],
+    "a": 19,
+    "b": 22,
+    "op": "×"
+  },
+  "answer": "418"
+}

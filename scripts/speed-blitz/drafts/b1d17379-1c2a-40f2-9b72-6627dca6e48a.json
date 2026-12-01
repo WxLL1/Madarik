@@ -1,0 +1,14 @@
+{
+  "id": "b1d17379-1c2a-40f2-9b72-6627dca6e48a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 102 ÷ 17",
+    "options": ["6", "16", "85", "7"],
+    "a": 102,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "6"
+}

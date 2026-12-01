@@ -1,0 +1,14 @@
+{
+  "id": "35b87575-54a8-4429-8c63-02e4bb0b4a39",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 13 × 15",
+    "options": ["182", "195", "193", "205"],
+    "a": 13,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "195"
+}

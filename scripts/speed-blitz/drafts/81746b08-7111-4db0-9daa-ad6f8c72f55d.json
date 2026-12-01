@@ -1,0 +1,14 @@
+{
+  "id": "81746b08-7111-4db0-9daa-ad6f8c72f55d",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 8 × 9",
+    "options": ["70", "71", "72", "62"],
+    "a": 8,
+    "b": 9,
+    "op": "×"
+  },
+  "answer": "72"
+}

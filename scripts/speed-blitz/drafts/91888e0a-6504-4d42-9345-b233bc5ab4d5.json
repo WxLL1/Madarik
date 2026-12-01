@@ -1,0 +1,14 @@
+{
+  "id": "91888e0a-6504-4d42-9345-b233bc5ab4d5",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 28 + 50",
+    "options": ["76", "79", "80", "78"],
+    "a": 28,
+    "b": 50,
+    "op": "+"
+  },
+  "answer": "78"
+}

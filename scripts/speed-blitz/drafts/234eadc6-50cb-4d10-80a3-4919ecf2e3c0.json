@@ -1,0 +1,14 @@
+{
+  "id": "234eadc6-50cb-4d10-80a3-4919ecf2e3c0",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 22 × 4",
+    "options": ["78", "98", "86", "88"],
+    "a": 22,
+    "b": 4,
+    "op": "×"
+  },
+  "answer": "88"
+}

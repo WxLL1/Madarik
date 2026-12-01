@@ -1,0 +1,18 @@
+{
+  "id": "df34bae9-c572-4fd0-acab-09b7f7d5255e",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 38، 47، 56، 65، 74، ؟",
+    "options": ["81", "84", "83", "74"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 38,
+      "step": 9
+    },
+    "missingIndex": 5,
+    "termsCount": 6
+  },
+  "answer": "83"
+}

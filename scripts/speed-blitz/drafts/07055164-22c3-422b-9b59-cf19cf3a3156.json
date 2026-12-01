@@ -1,0 +1,14 @@
+{
+  "id": "07055164-22c3-422b-9b59-cf19cf3a3156",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 51 ÷ 3",
+    "options": ["15", "27", "17", "48"],
+    "a": 51,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "17"
+}

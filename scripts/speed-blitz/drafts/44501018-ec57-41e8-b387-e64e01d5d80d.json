@@ -1,0 +1,18 @@
+{
+  "id": "44501018-ec57-41e8-b387-e64e01d5d80d",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 29، ؟، 41، 47، 53، 59",
+    "options": ["36", "35", "41", "45"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 29,
+      "step": 6
+    },
+    "missingIndex": 1,
+    "termsCount": 6
+  },
+  "answer": "35"
+}

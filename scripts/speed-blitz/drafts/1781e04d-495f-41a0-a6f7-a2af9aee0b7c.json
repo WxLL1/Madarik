@@ -1,0 +1,14 @@
+{
+  "id": "1781e04d-495f-41a0-a6f7-a2af9aee0b7c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 × 6",
+    "options": ["83", "70", "86", "84"],
+    "a": 14,
+    "b": 6,
+    "op": "×"
+  },
+  "answer": "84"
+}

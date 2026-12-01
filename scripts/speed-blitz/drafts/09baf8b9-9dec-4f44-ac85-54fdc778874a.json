@@ -1,0 +1,13 @@
+{
+  "id": "09baf8b9-9dec-4f44-ac85-54fdc778874a",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ نسر، صقر، نسر، صقر، نسر",
+    "options": ["نار", "صقر", "شمال", "ندى"],
+    "cycle": ["نسر", "صقر"],
+    "shownCount": 5
+  },
+  "answer": "صقر"
+}

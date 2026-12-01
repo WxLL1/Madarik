@@ -1,0 +1,14 @@
+{
+  "id": "5ef244a1-09ae-4369-8dd2-deaf86b0d5f8",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 112 ÷ 8",
+    "options": ["104", "15", "14", "24"],
+    "a": 112,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "14"
+}

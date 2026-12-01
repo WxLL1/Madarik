@@ -1,0 +1,14 @@
+{
+  "id": "23a17335-d9be-4c65-a2b9-b030a6d3aa2e",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 170 ÷ 17",
+    "options": ["10", "153", "0", "12"],
+    "a": 170,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "10"
+}

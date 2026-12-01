@@ -1,0 +1,14 @@
+{
+  "id": "ae52d7f4-f9f9-4c64-ab68-82a5e500430f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 143 ÷ 13",
+    "options": ["10", "156", "11", "12"],
+    "a": 143,
+    "b": 13,
+    "op": "÷"
+  },
+  "answer": "11"
+}

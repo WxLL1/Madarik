@@ -1,0 +1,18 @@
+{
+  "id": "58a40671-68f6-40fe-811e-c41e542769a0",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 6، ؟، 24، 48",
+    "options": ["12", "13", "6", "2"],
+    "rule": {
+      "kind": "geometric",
+      "start": 6,
+      "ratio": 2
+    },
+    "missingIndex": 1,
+    "termsCount": 4
+  },
+  "answer": "12"
+}

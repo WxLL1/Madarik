@@ -1,0 +1,13 @@
+{
+  "id": "bf9dab02-85be-4059-ab0e-9990eb68aad5",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ عين، أنف، أذن، عين، أنف، أذن",
+    "options": ["شلال", "عين", "غرب", "أرض"],
+    "cycle": ["عين", "أنف", "أذن"],
+    "shownCount": 6
+  },
+  "answer": "عين"
+}

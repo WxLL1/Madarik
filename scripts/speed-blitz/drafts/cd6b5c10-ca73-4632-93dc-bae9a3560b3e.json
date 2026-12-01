@@ -1,0 +1,18 @@
+{
+  "id": "cd6b5c10-ca73-4632-93dc-bae9a3560b3e",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 58، 69، 80، 91، ؟",
+    "options": ["92", "102", "113", "101"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 58,
+      "step": 11
+    },
+    "missingIndex": 4,
+    "termsCount": 5
+  },
+  "answer": "102"
+}

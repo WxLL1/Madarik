@@ -1,0 +1,14 @@
+{
+  "id": "411b8a92-6d5e-4103-8b11-e821ac083ba2",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 39 ÷ 3",
+    "options": ["15", "23", "13", "12"],
+    "a": 39,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "13"
+}

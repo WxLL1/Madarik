@@ -1,0 +1,13 @@
+{
+  "id": "6fbc3d74-9f8f-443a-9dd0-ff4e9a714191",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ كوكب، مدار، كوكب، مدار",
+    "options": ["نور", "كوكب", "حرير", "ماء"],
+    "cycle": ["كوكب", "مدار"],
+    "shownCount": 4
+  },
+  "answer": "كوكب"
+}

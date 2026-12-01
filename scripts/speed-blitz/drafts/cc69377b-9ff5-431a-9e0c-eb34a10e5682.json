@@ -1,0 +1,14 @@
+{
+  "id": "cc69377b-9ff5-431a-9e0c-eb34a10e5682",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 68 ÷ 4",
+    "options": ["18", "7", "17", "15"],
+    "a": 68,
+    "b": 4,
+    "op": "÷"
+  },
+  "answer": "17"
+}

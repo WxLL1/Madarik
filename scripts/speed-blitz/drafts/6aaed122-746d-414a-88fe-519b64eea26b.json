@@ -1,0 +1,14 @@
+{
+  "id": "6aaed122-746d-414a-88fe-519b64eea26b",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 80 ÷ 16",
+    "options": ["6", "4", "3", "5"],
+    "a": 80,
+    "b": 16,
+    "op": "÷"
+  },
+  "answer": "5"
+}

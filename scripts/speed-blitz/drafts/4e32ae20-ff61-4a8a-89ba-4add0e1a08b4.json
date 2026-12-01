@@ -1,0 +1,14 @@
+{
+  "id": "4e32ae20-ff61-4a8a-89ba-4add0e1a08b4",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 48 ÷ 6",
+    "options": ["9", "18", "54", "8"],
+    "a": 48,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "8"
+}

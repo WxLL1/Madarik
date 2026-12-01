@@ -67,6 +67,7 @@ npm run speed-blitz:validate -- --path scripts/speed-blitz/drafts
 
 ```bash
 npm run speed-blitz:import
+npm run speed-blitz:import -- --skip-approved
 ```
 
 يتحقق من جميع المسودات بالفحوص نفسها أولًا، ثم يتصل بـSupabase عبر
@@ -74,8 +75,10 @@ npm run speed-blitz:import
 مسار الألغاز اليومية؛ فلا يقبل مفتاح `anon` ولا publishable).
 
 - يقارن بالبصمة `(type, tier, payload, answer)`: فما يطابق صفًّا معتمدًا يرفض
-  الاستيراد كله، وما يطابق صفًّا مسودة يُتخطى، والباقي يُدرج بحالة `draft` (في
-  `C2.3` عبر دفعات مجزّأة لتفادي حدود حجم طلب PostgREST عند استيراد الآلاف).
+  الاستيراد كله افتراضيًا (أو يتخطاه عند تمرير `--skip-approved` أثناء استيراد
+  دفعة تراكمية فوق مسودات معتمدة سابقة)، وما يطابق صفًّا مسودة يُتخطى، والباقي
+  يُدرج بحالة `draft` (في `C2.3` عبر دفعات مجزّأة لتفادي حدود حجم طلب
+  PostgREST عند استيراد الآلاف، مع دعم `--path <directory>` اختياريًا).
   أعمدة الصف هي أعمدة `blitz_questions` نفسها: `type` و`tier` و`payload` و
   `answer` و`status`، ومعرفه `serial` من قاعدة البيانات.
 - **السحب المحدود في التشغيل (`C2.1`–`C2.2`):** يسحب الخادم الأسئلة المعتمدة

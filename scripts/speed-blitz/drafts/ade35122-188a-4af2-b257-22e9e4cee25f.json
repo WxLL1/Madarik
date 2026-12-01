@@ -1,0 +1,14 @@
+{
+  "id": "ade35122-188a-4af2-b257-22e9e4cee25f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 × 13",
+    "options": ["250", "260", "273", "258"],
+    "a": 20,
+    "b": 13,
+    "op": "×"
+  },
+  "answer": "260"
+}

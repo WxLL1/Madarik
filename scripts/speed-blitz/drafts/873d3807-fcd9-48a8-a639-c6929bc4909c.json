@@ -1,0 +1,14 @@
+{
+  "id": "873d3807-fcd9-48a8-a639-c6929bc4909c",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 25 + 30",
+    "options": ["53", "55", "45", "57"],
+    "a": 25,
+    "b": 30,
+    "op": "+"
+  },
+  "answer": "55"
+}

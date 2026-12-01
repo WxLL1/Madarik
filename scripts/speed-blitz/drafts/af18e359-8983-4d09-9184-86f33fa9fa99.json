@@ -1,0 +1,14 @@
+{
+  "id": "af18e359-8983-4d09-9184-86f33fa9fa99",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 − 17",
+    "options": ["17", "9", "18", "19"],
+    "a": 36,
+    "b": 17,
+    "op": "−"
+  },
+  "answer": "19"
+}

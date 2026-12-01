@@ -1,0 +1,13 @@
+{
+  "id": "129fbd9f-4c0d-48d3-a473-7ad32c297afb",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ جذر، ثمرة، جذر، ثمرة",
+    "options": ["غابة", "جذر", "مساء", "ظلام"],
+    "cycle": ["جذر", "ثمرة"],
+    "shownCount": 4
+  },
+  "answer": "جذر"
+}

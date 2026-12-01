@@ -1,0 +1,14 @@
+{
+  "id": "6178e0f5-29f0-4e70-b3a6-f3012bad5f9a",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 15 + 23",
+    "options": ["40", "36", "38", "39"],
+    "a": 15,
+    "b": 23,
+    "op": "+"
+  },
+  "answer": "38"
+}

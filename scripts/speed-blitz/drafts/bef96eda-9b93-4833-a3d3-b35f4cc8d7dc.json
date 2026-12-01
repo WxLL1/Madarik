@@ -1,0 +1,14 @@
+{
+  "id": "bef96eda-9b93-4833-a3d3-b35f4cc8d7dc",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 19 + 12",
+    "options": ["41", "31", "21", "30"],
+    "a": 19,
+    "b": 12,
+    "op": "+"
+  },
+  "answer": "31"
+}

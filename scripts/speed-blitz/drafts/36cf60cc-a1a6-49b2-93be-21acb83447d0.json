@@ -1,0 +1,14 @@
+{
+  "id": "36cf60cc-a1a6-49b2-93be-21acb83447d0",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 43 + 53",
+    "options": ["96", "86", "97", "106"],
+    "a": 43,
+    "b": 53,
+    "op": "+"
+  },
+  "answer": "96"
+}

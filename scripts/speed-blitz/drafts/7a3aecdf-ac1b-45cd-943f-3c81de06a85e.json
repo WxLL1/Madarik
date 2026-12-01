@@ -1,0 +1,13 @@
+{
+  "id": "7a3aecdf-ac1b-45cd-943f-3c81de06a85e",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ سنة، عقد، قرن، سنة",
+    "options": ["فضة", "صيف", "شهاب", "عقد"],
+    "cycle": ["سنة", "عقد", "قرن"],
+    "shownCount": 4
+  },
+  "answer": "عقد"
+}

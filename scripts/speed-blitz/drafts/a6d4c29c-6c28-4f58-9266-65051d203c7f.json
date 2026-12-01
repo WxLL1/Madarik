@@ -1,0 +1,14 @@
+{
+  "id": "a6d4c29c-6c28-4f58-9266-65051d203c7f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 ÷ 20",
+    "options": ["3", "2", "13", "80"],
+    "a": 60,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "3"
+}

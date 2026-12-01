@@ -1,0 +1,13 @@
+{
+  "id": "c6ad1513-3d8c-4df2-aa9f-7199459a7f3c",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ حصان، جمل، حصان، جمل، حصان",
+    "options": ["جمل", "بحر", "صوف", "شرق"],
+    "cycle": ["حصان", "جمل"],
+    "shownCount": 5
+  },
+  "answer": "جمل"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "b71f03ea-fe6e-400b-8bc3-b4dafe348af4",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شرق، غرب، شرق، غرب، شرق، غرب، شرق",
+    "options": ["طريق", "رخام", "خريف", "غرب"],
+    "cycle": ["شرق", "غرب"],
+    "shownCount": 7
+  },
+  "answer": "غرب"
+}

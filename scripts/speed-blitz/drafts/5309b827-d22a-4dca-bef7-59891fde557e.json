@@ -1,0 +1,14 @@
+{
+  "id": "5309b827-d22a-4dca-bef7-59891fde557e",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 12 × 16",
+    "options": ["202", "193", "208", "192"],
+    "a": 12,
+    "b": 16,
+    "op": "×"
+  },
+  "answer": "192"
+}

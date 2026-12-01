@@ -1,0 +1,14 @@
+{
+  "id": "cc612b62-c52b-4203-a405-e01fb51d7a62",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 180 ÷ 9",
+    "options": ["19", "30", "21", "20"],
+    "a": 180,
+    "b": 9,
+    "op": "÷"
+  },
+  "answer": "20"
+}

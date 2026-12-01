@@ -1,0 +1,14 @@
+{
+  "id": "80126e45-b874-405d-84a5-82bd4bd999a2",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 × 9",
+    "options": ["160", "182", "200", "180"],
+    "a": 20,
+    "b": 9,
+    "op": "×"
+  },
+  "answer": "180"
+}

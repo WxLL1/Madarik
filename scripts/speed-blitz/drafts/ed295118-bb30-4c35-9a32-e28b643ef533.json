@@ -1,0 +1,14 @@
+{
+  "id": "ed295118-bb30-4c35-9a32-e28b643ef533",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 × 8",
+    "options": ["88", "90", "80", "70"],
+    "a": 10,
+    "b": 8,
+    "op": "×"
+  },
+  "answer": "80"
+}

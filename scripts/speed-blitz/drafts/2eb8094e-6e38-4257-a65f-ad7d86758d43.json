@@ -1,0 +1,14 @@
+{
+  "id": "2eb8094e-6e38-4257-a65f-ad7d86758d43",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 81 ÷ 9",
+    "options": ["19", "90", "9", "11"],
+    "a": 81,
+    "b": 9,
+    "op": "÷"
+  },
+  "answer": "9"
+}

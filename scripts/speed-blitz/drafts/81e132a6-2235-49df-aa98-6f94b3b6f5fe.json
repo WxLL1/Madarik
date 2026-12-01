@@ -1,0 +1,14 @@
+{
+  "id": "81e132a6-2235-49df-aa98-6f94b3b6f5fe",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 66 ÷ 6",
+    "options": ["11", "21", "72", "10"],
+    "a": 66,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "11"
+}

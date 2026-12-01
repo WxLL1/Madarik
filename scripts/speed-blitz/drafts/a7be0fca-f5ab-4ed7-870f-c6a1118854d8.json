@@ -1,0 +1,18 @@
+{
+  "id": "a7be0fca-f5ab-4ed7-870f-c6a1118854d8",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 32، 42، 52، 62، ؟",
+    "options": ["74", "72", "73", "62"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 32,
+      "step": 10
+    },
+    "missingIndex": 4,
+    "termsCount": 5
+  },
+  "answer": "72"
+}

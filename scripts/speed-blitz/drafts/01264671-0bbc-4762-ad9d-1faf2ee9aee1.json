@@ -1,0 +1,18 @@
+{
+  "id": "01264671-0bbc-4762-ad9d-1faf2ee9aee1",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 13، 39، 117، ؟، 1053",
+    "options": ["354", "1053", "351", "341"],
+    "rule": {
+      "kind": "geometric",
+      "start": 13,
+      "ratio": 3
+    },
+    "missingIndex": 3,
+    "termsCount": 5
+  },
+  "answer": "351"
+}

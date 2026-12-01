@@ -1,0 +1,14 @@
+{
+  "id": "4f701216-77ba-4297-a25f-c069cf8bad05",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 37 − 26",
+    "options": ["9", "11", "10", "1"],
+    "a": 37,
+    "b": 26,
+    "op": "−"
+  },
+  "answer": "11"
+}

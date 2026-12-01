@@ -1,0 +1,14 @@
+{
+  "id": "41a543aa-72d9-48a8-badb-64c62cc09cd7",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 180 ÷ 15",
+    "options": ["12", "2", "22", "11"],
+    "a": 180,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "12"
+}

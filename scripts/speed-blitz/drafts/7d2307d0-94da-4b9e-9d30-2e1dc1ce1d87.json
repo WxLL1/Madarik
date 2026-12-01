@@ -1,0 +1,13 @@
+{
+  "id": "7d2307d0-94da-4b9e-9d30-2e1dc1ce1d87",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ بر، بحر، بر، بحر، بر، بحر",
+    "options": ["حجر", "ظلام", "بر", "غابة"],
+    "cycle": ["بر", "بحر"],
+    "shownCount": 6
+  },
+  "answer": "بر"
+}

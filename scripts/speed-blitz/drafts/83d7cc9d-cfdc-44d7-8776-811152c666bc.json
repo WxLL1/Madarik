@@ -1,0 +1,14 @@
+{
+  "id": "83d7cc9d-cfdc-44d7-8776-811152c666bc",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 30 ÷ 6",
+    "options": ["36", "4", "5", "24"],
+    "a": 30,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "5"
+}

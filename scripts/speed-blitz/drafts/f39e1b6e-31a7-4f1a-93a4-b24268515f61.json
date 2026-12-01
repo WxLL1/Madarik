@@ -1,0 +1,14 @@
+{
+  "id": "f39e1b6e-31a7-4f1a-93a4-b24268515f61",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 255 ÷ 17",
+    "options": ["5", "25", "15", "14"],
+    "a": 255,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "15"
+}

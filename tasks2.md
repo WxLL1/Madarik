@@ -99,7 +99,7 @@
 - [x] **C2.4** دعم المراجعة والاعتماد بالدفعات في `scripts/speed-blitz/review-puzzles.ts` و`scripts/speed-blitz/review.ts`:
   - إضافة وضع عرض ملخّص الدفعة + عينة مراجعة + اعتماد جماعي (`--approve-batch --confirm-msa --confirm-answer --confirm-tier`) يعيد التحقق الكامل من كل صف (`blitzQuestionContentSchema` + `recomputeAnswer` + `blitzTierMatchesDifficulty`) قبل نقله من `draft` إلى `approved`.
   - تغطية الوضع الجديد باختبارات في `scripts/speed-blitz/review-puzzles.test.ts`.
-- [ ] **C2.5** توليد وبذر الدفعة الكبرى في قاعدة البيانات:
+- [x] **C2.5** توليد وبذر الدفعة الكبرى في قاعدة البيانات:
   - توليد **3,000 سؤال** (`npm run speed-blitz:generate -- --per-tier 1000 --tier all --type all`) — بواقع 1,000 سؤال لكل درجة (250 لكل نوع).
   - تشغيل `npm run speed-blitz:validate` (صفر أخطاء) ← `npm run speed-blitz:import` ← مراجعة الفئات/العينات والاعتماد إلى `approved`.
 

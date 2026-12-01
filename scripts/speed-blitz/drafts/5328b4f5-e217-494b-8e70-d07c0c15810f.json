@@ -1,0 +1,18 @@
+{
+  "id": "5328b4f5-e217-494b-8e70-d07c0c15810f",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 9، 36، 144، ؟",
+    "options": ["578", "566", "144", "576"],
+    "rule": {
+      "kind": "geometric",
+      "start": 9,
+      "ratio": 4
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "576"
+}

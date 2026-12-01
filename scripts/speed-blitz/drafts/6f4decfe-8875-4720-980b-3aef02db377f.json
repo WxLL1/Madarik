@@ -1,0 +1,14 @@
+{
+  "id": "6f4decfe-8875-4720-980b-3aef02db377f",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 + 14",
+    "options": ["34", "6", "32", "35"],
+    "a": 20,
+    "b": 14,
+    "op": "+"
+  },
+  "answer": "34"
+}

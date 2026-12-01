@@ -1,0 +1,14 @@
+{
+  "id": "65705a70-64ee-4d17-88f5-767947458447",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 15 + 2",
+    "options": ["19", "16", "13", "17"],
+    "a": 15,
+    "b": 2,
+    "op": "+"
+  },
+  "answer": "17"
+}

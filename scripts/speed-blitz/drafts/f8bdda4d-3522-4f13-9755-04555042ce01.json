@@ -1,0 +1,14 @@
+{
+  "id": "f8bdda4d-3522-4f13-9755-04555042ce01",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 38 + 34",
+    "options": ["72", "71", "4", "70"],
+    "a": 38,
+    "b": 34,
+    "op": "+"
+  },
+  "answer": "72"
+}

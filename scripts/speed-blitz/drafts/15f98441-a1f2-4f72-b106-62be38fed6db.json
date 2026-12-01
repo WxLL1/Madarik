@@ -1,0 +1,14 @@
+{
+  "id": "15f98441-a1f2-4f72-b106-62be38fed6db",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 9 × 17",
+    "options": ["152", "153", "162", "170"],
+    "a": 9,
+    "b": 17,
+    "op": "×"
+  },
+  "answer": "153"
+}

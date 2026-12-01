@@ -1,0 +1,13 @@
+{
+  "id": "ddad0907-540c-41b3-bd3b-2ec040fee28f",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فخار، زجاج، فخار، زجاج، فخار",
+    "options": ["شلال", "شرق", "زجاج", "مطر"],
+    "cycle": ["فخار", "زجاج"],
+    "shownCount": 5
+  },
+  "answer": "زجاج"
+}

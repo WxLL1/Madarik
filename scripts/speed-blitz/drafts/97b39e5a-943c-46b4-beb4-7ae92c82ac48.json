@@ -1,0 +1,13 @@
+{
+  "id": "97b39e5a-943c-46b4-beb4-7ae92c82ac48",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ تمر، عسل، لبن، تمر",
+    "options": ["زمرد", "عسل", "كوكب", "شمال"],
+    "cycle": ["تمر", "عسل", "لبن"],
+    "shownCount": 4
+  },
+  "answer": "عسل"
+}

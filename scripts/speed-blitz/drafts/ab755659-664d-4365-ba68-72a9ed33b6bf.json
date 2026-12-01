@@ -1,0 +1,14 @@
+{
+  "id": "ab755659-664d-4365-ba68-72a9ed33b6bf",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 13 × 5",
+    "options": ["75", "67", "66", "65"],
+    "a": 13,
+    "b": 5,
+    "op": "×"
+  },
+  "answer": "65"
+}

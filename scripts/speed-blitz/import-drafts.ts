@@ -1,3 +1,4 @@
+import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parseArgs } from "node:util";
 import { z } from "zod";
@@ -13,12 +14,13 @@ import {
 } from "./import-puzzles";
 import { formatBlitzValidationReport, validateBlitzPath } from "./validation";
 
-const USAGE = `Usage: npm run speed-blitz:import
+const USAGE = `Usage: npm run speed-blitz:import -- [--skip-approved] [--path <directory>]
 
-Validates scripts/speed-blitz/drafts, skips content the bank already holds,
-and inserts the rest into blitz_questions with status "draft". Approved bank
-content is never duplicated or overwritten. Requires SUPABASE_URL and
-SUPABASE_SERVICE_ROLE_KEY.`;
+Validates scripts/speed-blitz/drafts (or --path), skips content the bank
+already holds, and inserts the rest into blitz_questions with status "draft".
+Approved bank content is never duplicated or overwritten; by default, colliding
+with already-approved content aborts the import unless --skip-approved is
+passed. Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.`;
 
 const existingBlitzSchema = z.array(
   z.strictObject({
@@ -96,25 +98,47 @@ async function insertDraftBlitzQuestions(
   }
 }
 
-function parseImportCliArgs(args: readonly string[]): boolean {
+interface ImportCliOptions {
+  readonly help: boolean;
+  readonly skipApproved: boolean;
+  readonly inputPath: string;
+}
+
+function parseImportCliArgs(args: readonly string[]): ImportCliOptions {
   const { values } = parseArgs({
     args,
     options: {
       help: { type: "boolean", short: "h", default: false },
+      "skip-approved": { type: "boolean", default: false },
+      path: { type: "string" },
     },
     allowPositionals: false,
     strict: true,
   });
-  return values.help;
+
+  const rawPath = values.path?.trim();
+  if (rawPath !== undefined && rawPath.length === 0) {
+    throw new Error("--path must be a non-empty directory path when provided.");
+  }
+
+  return {
+    help: values.help,
+    skipApproved: values["skip-approved"],
+    inputPath:
+      rawPath === undefined
+        ? DEFAULT_SPEED_BLITZ_DRAFT_DIRECTORY
+        : path.resolve(rawPath),
+  };
 }
 
 async function main(): Promise<void> {
-  if (parseImportCliArgs(process.argv.slice(2))) {
+  const options = parseImportCliArgs(process.argv.slice(2));
+  if (options.help) {
     console.log(USAGE);
     return;
   }
 
-  const report = await validateBlitzPath(DEFAULT_SPEED_BLITZ_DRAFT_DIRECTORY);
+  const report = await validateBlitzPath(options.inputPath);
   if (report.issues.length > 0) {
     for (const line of formatBlitzValidationReport(report)) {
       console.error(line);
@@ -126,10 +150,14 @@ async function main(): Promise<void> {
   const environment = parsePuzzleImportEnvironment(process.env);
   const client = createImportClient(environment);
   const items = report.items.map((entry) => entry.item);
-  const result = await importBlitzDrafts(items, {
-    findExistingByTypes: (types) => findExistingBlitzQuestions(client, types),
-    insertDrafts: (rows) => insertDraftBlitzQuestions(client, rows),
-  });
+  const result = await importBlitzDrafts(
+    items,
+    {
+      findExistingByTypes: (types) => findExistingBlitzQuestions(client, types),
+      insertDrafts: (rows) => insertDraftBlitzQuestions(client, rows),
+    },
+    { skipApproved: options.skipApproved },
+  );
 
   console.log(
     `Imported ${result.inserted} new speed blitz draft(s), skipped ${result.skippedIds.length} already-banked draft(s). No question was approved.`,

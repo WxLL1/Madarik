@@ -1,0 +1,13 @@
+{
+  "id": "ac25558c-bf8f-4347-be34-4bbf9f7aefa9",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ أمام، خلف، أمام، خلف، أمام، خلف",
+    "options": ["شمال", "قلم", "أمام", "ورقة"],
+    "cycle": ["أمام", "خلف"],
+    "shownCount": 6
+  },
+  "answer": "أمام"
+}

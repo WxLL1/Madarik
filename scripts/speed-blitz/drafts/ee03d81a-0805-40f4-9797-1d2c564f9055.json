@@ -1,0 +1,14 @@
+{
+  "id": "ee03d81a-0805-40f4-9797-1d2c564f9055",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 12 × 5",
+    "options": ["61", "59", "60", "48"],
+    "a": 12,
+    "b": 5,
+    "op": "×"
+  },
+  "answer": "60"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "41081fc0-5e79-4cb3-80e9-346b8118958b",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 − 2",
+    "options": ["15", "5", "7", "3"],
+    "a": 7,
+    "b": 2,
+    "op": "−"
+  },
+  "answer": "5"
+}

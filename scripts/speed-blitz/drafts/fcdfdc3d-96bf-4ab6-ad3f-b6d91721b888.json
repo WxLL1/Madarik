@@ -1,0 +1,18 @@
+{
+  "id": "fcdfdc3d-96bf-4ab6-ad3f-b6d91721b888",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 74، 88، 102، ؟، 130، 144",
+    "options": ["106", "130", "114", "116"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 74,
+      "step": 14
+    },
+    "missingIndex": 3,
+    "termsCount": 6
+  },
+  "answer": "116"
+}

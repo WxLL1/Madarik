@@ -1,0 +1,13 @@
+{
+  "id": "ab69935a-728a-4eba-9c5a-5ec6017a1d5b",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ثلج، جليد، ثلج، جليد",
+    "options": ["ثلج", "منارة", "هلال", "مساء"],
+    "cycle": ["ثلج", "جليد"],
+    "shownCount": 4
+  },
+  "answer": "ثلج"
+}

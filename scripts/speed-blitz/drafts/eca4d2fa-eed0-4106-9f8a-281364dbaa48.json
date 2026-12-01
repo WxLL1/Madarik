@@ -1,0 +1,14 @@
+{
+  "id": "eca4d2fa-eed0-4106-9f8a-281364dbaa48",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 23 + 6",
+    "options": ["17", "27", "31", "29"],
+    "a": 23,
+    "b": 6,
+    "op": "+"
+  },
+  "answer": "29"
+}

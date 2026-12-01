@@ -1,0 +1,14 @@
+{
+  "id": "e485cdf6-dae9-4107-b841-d753adb575d5",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 49 + 56",
+    "options": ["105", "106", "0", "95"],
+    "a": 49,
+    "b": 56,
+    "op": "+"
+  },
+  "answer": "105"
+}

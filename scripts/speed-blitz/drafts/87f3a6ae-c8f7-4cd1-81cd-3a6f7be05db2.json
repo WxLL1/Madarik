@@ -1,0 +1,13 @@
+{
+  "id": "87f3a6ae-c8f7-4cd1-81cd-3a6f7be05db2",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ نسيم، عاصفة، نسيم، عاصفة",
+    "options": ["نسيم", "حديد", "فضة", "أرض"],
+    "cycle": ["نسيم", "عاصفة"],
+    "shownCount": 4
+  },
+  "answer": "نسيم"
+}

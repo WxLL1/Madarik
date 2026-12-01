@@ -1,0 +1,14 @@
+{
+  "id": "fd6b0701-1823-4252-8e80-7c6d8633d608",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 38 − 13",
+    "options": ["26", "51", "15", "25"],
+    "a": 38,
+    "b": 13,
+    "op": "−"
+  },
+  "answer": "25"
+}

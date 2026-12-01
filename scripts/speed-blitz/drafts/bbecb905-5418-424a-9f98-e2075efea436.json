@@ -1,0 +1,14 @@
+{
+  "id": "bbecb905-5418-424a-9f98-e2075efea436",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 − 45",
+    "options": ["15", "14", "13", "25"],
+    "a": 60,
+    "b": 45,
+    "op": "−"
+  },
+  "answer": "15"
+}

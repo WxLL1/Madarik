@@ -29,6 +29,15 @@ export interface ImportBlitzDraftsResult {
   readonly skippedIds: readonly string[];
 }
 
+export interface ImportBlitzDraftsOptions {
+  /**
+   * When true, drafts matching already-approved DB rows are added to
+   * `skippedIds` instead of aborting the whole import (useful when staging a
+   * cumulative drafts folder alongside previously approved batches).
+   */
+  readonly skipApproved?: boolean;
+}
+
 export interface ImportBlitzDraftsDependencies {
   readonly findExistingByTypes: (
     types: readonly string[],
@@ -54,6 +63,7 @@ function contentFingerprint(item: {
 export async function importBlitzDrafts(
   items: readonly BlitzBankItem[],
   dependencies: ImportBlitzDraftsDependencies,
+  options: ImportBlitzDraftsOptions = {},
 ): Promise<ImportBlitzDraftsResult> {
   if (items.length === 0) {
     throw new Error("No speed blitz drafts were provided for import.");
@@ -96,13 +106,15 @@ export async function importBlitzDrafts(
     }
   }
 
-  const approvedCollisions = items
-    .filter((item) => approvedFingerprints.has(contentFingerprint(item)))
-    .map((item) => item.id);
-  if (approvedCollisions.length > 0) {
-    throw new Error(
-      `Refusing to import content already approved in the bank: ${approvedCollisions.join(", ")}`,
-    );
+  if (!options.skipApproved) {
+    const approvedCollisions = items
+      .filter((item) => approvedFingerprints.has(contentFingerprint(item)))
+      .map((item) => item.id);
+    if (approvedCollisions.length > 0) {
+      throw new Error(
+        `Refusing to import content already approved in the bank: ${approvedCollisions.join(", ")}`,
+      );
+    }
   }
 
   const rows: BlitzDraftRow[] = [];

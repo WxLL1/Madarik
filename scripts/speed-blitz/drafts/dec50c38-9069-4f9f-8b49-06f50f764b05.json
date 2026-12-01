@@ -1,0 +1,14 @@
+{
+  "id": "dec50c38-9069-4f9f-8b49-06f50f764b05",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 × 6",
+    "options": ["102", "96", "98", "94"],
+    "a": 16,
+    "b": 6,
+    "op": "×"
+  },
+  "answer": "96"
+}

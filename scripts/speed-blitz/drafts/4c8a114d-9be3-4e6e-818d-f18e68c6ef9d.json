@@ -1,0 +1,14 @@
+{
+  "id": "4c8a114d-9be3-4e6e-818d-f18e68c6ef9d",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 5 + 18",
+    "options": ["21", "22", "23", "33"],
+    "a": 5,
+    "b": 18,
+    "op": "+"
+  },
+  "answer": "23"
+}

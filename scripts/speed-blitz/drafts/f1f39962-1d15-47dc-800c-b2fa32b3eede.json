@@ -1,0 +1,14 @@
+{
+  "id": "f1f39962-1d15-47dc-800c-b2fa32b3eede",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 56 − 12",
+    "options": ["44", "54", "68", "45"],
+    "a": 56,
+    "b": 12,
+    "op": "−"
+  },
+  "answer": "44"
+}

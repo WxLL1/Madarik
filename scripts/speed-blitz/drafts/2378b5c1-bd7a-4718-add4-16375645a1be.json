@@ -1,0 +1,14 @@
+{
+  "id": "2378b5c1-bd7a-4718-add4-16375645a1be",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 168 ÷ 14",
+    "options": ["12", "11", "14", "2"],
+    "a": 168,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "12"
+}

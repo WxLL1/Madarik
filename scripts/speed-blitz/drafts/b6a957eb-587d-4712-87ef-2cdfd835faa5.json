@@ -1,0 +1,13 @@
+{
+  "id": "b6a957eb-587d-4712-87ef-2cdfd835faa5",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شهاب، نيزك، شهاب، نيزك",
+    "options": ["شهاب", "قلم", "فجر", "زمرد"],
+    "cycle": ["شهاب", "نيزك"],
+    "shownCount": 4
+  },
+  "answer": "شهاب"
+}

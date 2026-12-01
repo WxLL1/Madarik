@@ -1,0 +1,14 @@
+{
+  "id": "75416095-2360-47b3-a62e-5539acae4536",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 99 ÷ 11",
+    "options": ["7", "11", "9", "10"],
+    "a": 99,
+    "b": 11,
+    "op": "÷"
+  },
+  "answer": "9"
+}

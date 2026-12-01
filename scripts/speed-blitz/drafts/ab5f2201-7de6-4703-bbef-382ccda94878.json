@@ -1,0 +1,13 @@
+{
+  "id": "ab5f2201-7de6-4703-bbef-382ccda94878",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فكرة، هدف، فكرة، هدف",
+    "options": ["زجاج", "فكرة", "بذرة", "نار"],
+    "cycle": ["فكرة", "هدف"],
+    "shownCount": 4
+  },
+  "answer": "فكرة"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "d654629b-22ce-4a2b-b384-030e07910757",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 234 ÷ 18",
+    "options": ["216", "3", "15", "13"],
+    "a": 234,
+    "b": 18,
+    "op": "÷"
+  },
+  "answer": "13"
+}

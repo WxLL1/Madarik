@@ -1,0 +1,14 @@
+{
+  "id": "e0dd0266-f985-4adc-b70a-55686862fabc",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 × 8",
+    "options": ["169", "147", "166", "168"],
+    "a": 21,
+    "b": 8,
+    "op": "×"
+  },
+  "answer": "168"
+}

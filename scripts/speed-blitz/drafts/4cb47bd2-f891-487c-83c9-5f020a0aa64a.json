@@ -1,0 +1,18 @@
+{
+  "id": "4cb47bd2-f891-487c-83c9-5f020a0aa64a",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ ؟، 16، 32، 64، 128",
+    "options": ["16", "6", "18", "8"],
+    "rule": {
+      "kind": "geometric",
+      "start": 8,
+      "ratio": 2
+    },
+    "missingIndex": 0,
+    "termsCount": 5
+  },
+  "answer": "8"
+}

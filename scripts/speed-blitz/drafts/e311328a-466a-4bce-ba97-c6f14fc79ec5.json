@@ -1,0 +1,13 @@
+{
+  "id": "e311328a-466a-4bce-ba97-c6f14fc79ec5",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فوق، تحت، فوق، تحت، فوق، تحت",
+    "options": ["شهاب", "فوق", "مجرة", "مساء"],
+    "cycle": ["فوق", "تحت"],
+    "shownCount": 6
+  },
+  "answer": "فوق"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "d371a4ad-d672-4fcb-a5e3-c2a1667ef861",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 19 × 11",
+    "options": ["211", "209", "190", "220"],
+    "a": 19,
+    "b": 11,
+    "op": "×"
+  },
+  "answer": "209"
+}

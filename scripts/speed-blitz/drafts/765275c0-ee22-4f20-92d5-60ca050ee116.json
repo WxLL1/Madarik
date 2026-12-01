@@ -1,0 +1,14 @@
+{
+  "id": "765275c0-ee22-4f20-92d5-60ca050ee116",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 6 × 15",
+    "options": ["91", "92", "90", "88"],
+    "a": 6,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "90"
+}

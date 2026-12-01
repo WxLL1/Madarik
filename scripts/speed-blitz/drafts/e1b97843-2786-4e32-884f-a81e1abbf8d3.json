@@ -1,0 +1,14 @@
+{
+  "id": "e1b97843-2786-4e32-884f-a81e1abbf8d3",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 × 22",
+    "options": ["308", "330", "294", "298"],
+    "a": 14,
+    "b": 22,
+    "op": "×"
+  },
+  "answer": "308"
+}

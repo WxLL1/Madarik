@@ -1,0 +1,14 @@
+{
+  "id": "98e731e1-018d-40e4-9509-bac54a3104b3",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 43 + 24",
+    "options": ["19", "67", "69", "68"],
+    "a": 43,
+    "b": 24,
+    "op": "+"
+  },
+  "answer": "67"
+}

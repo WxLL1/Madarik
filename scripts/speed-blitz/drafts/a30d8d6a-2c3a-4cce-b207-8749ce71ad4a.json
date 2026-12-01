@@ -1,0 +1,14 @@
+{
+  "id": "a30d8d6a-2c3a-4cce-b207-8749ce71ad4a",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 3 + 21",
+    "options": ["14", "23", "24", "34"],
+    "a": 3,
+    "b": 21,
+    "op": "+"
+  },
+  "answer": "24"
+}

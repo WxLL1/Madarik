@@ -1,0 +1,14 @@
+{
+  "id": "d037b09f-01b1-4a0f-b142-1a4cf2f51e1e",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 23 + 59",
+    "options": ["92", "82", "80", "72"],
+    "a": 23,
+    "b": 59,
+    "op": "+"
+  },
+  "answer": "82"
+}

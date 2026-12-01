@@ -1,0 +1,13 @@
+{
+  "id": "f7d2c7ee-bb36-47d7-b2f2-b1be8b6ec62b",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ قصر، حديقة، قصر، حديقة",
+    "options": ["رعد", "هلال", "صيف", "قصر"],
+    "cycle": ["قصر", "حديقة"],
+    "shownCount": 4
+  },
+  "answer": "قصر"
+}

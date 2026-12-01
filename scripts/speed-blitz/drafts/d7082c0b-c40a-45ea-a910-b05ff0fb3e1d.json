@@ -1,0 +1,14 @@
+{
+  "id": "d7082c0b-c40a-45ea-a910-b05ff0fb3e1d",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 × 15",
+    "options": ["61", "58", "60", "50"],
+    "a": 4,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "60"
+}

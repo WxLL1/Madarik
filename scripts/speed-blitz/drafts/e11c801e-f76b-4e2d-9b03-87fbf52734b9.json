@@ -1,0 +1,14 @@
+{
+  "id": "e11c801e-f76b-4e2d-9b03-87fbf52734b9",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 37 + 50",
+    "options": ["87", "0", "85", "97"],
+    "a": 37,
+    "b": 50,
+    "op": "+"
+  },
+  "answer": "87"
+}

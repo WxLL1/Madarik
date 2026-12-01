@@ -1,0 +1,13 @@
+{
+  "id": "f6df9cf5-f6c6-4dc7-ac2e-628c129b682b",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ سكون، حركة، سكون، حركة",
+    "options": ["قطن", "حجر", "ثلج", "سكون"],
+    "cycle": ["سكون", "حركة"],
+    "shownCount": 4
+  },
+  "answer": "سكون"
+}

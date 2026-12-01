@@ -1,0 +1,14 @@
+{
+  "id": "19ea1ad7-6028-4ca5-8e59-21a855accad4",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 132 ÷ 12",
+    "options": ["9", "1", "13", "11"],
+    "a": 132,
+    "b": 12,
+    "op": "÷"
+  },
+  "answer": "11"
+}

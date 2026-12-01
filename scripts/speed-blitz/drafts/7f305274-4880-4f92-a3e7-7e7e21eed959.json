@@ -1,0 +1,14 @@
+{
+  "id": "7f305274-4880-4f92-a3e7-7e7e21eed959",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 13 × 7",
+    "options": ["91", "92", "101", "98"],
+    "a": 13,
+    "b": 7,
+    "op": "×"
+  },
+  "answer": "91"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "3799ab66-ad29-4916-a587-9793d2bc29e2",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 × 16",
+    "options": ["258", "257", "256", "254"],
+    "a": 16,
+    "b": 16,
+    "op": "×"
+  },
+  "answer": "256"
+}

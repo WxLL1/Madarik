@@ -1,0 +1,13 @@
+{
+  "id": "ccc4d207-b6cb-4ad3-b11c-073ef66ff5a5",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شهر، سنة، شهر، سنة، شهر، سنة، شهر",
+    "options": ["سنة", "نور", "غرب", "ياقوت"],
+    "cycle": ["شهر", "سنة"],
+    "shownCount": 7
+  },
+  "answer": "سنة"
+}

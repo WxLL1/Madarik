@@ -1,0 +1,14 @@
+{
+  "id": "ef3701e1-a9ca-4d00-b89f-85339965644c",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 39 + 60",
+    "options": ["0", "101", "99", "97"],
+    "a": 39,
+    "b": 60,
+    "op": "+"
+  },
+  "answer": "99"
+}

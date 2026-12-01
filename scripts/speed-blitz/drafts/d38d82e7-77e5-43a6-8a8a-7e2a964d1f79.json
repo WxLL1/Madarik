@@ -1,0 +1,14 @@
+{
+  "id": "d38d82e7-77e5-43a6-8a8a-7e2a964d1f79",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 9 + 2",
+    "options": ["11", "1", "12", "13"],
+    "a": 9,
+    "b": 2,
+    "op": "+"
+  },
+  "answer": "11"
+}

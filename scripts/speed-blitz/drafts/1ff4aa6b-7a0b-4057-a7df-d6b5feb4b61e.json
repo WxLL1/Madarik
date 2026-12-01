@@ -1,0 +1,14 @@
+{
+  "id": "1ff4aa6b-7a0b-4057-a7df-d6b5feb4b61e",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 × 19",
+    "options": ["306", "294", "320", "304"],
+    "a": 16,
+    "b": 19,
+    "op": "×"
+  },
+  "answer": "304"
+}

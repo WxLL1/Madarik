@@ -1,0 +1,18 @@
+{
+  "id": "3b2efd93-65fc-4c74-a0ce-a61f7cfd5499",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 10، 20، 40، 80، ؟",
+    "options": ["80", "160", "162", "320"],
+    "rule": {
+      "kind": "geometric",
+      "start": 10,
+      "ratio": 2
+    },
+    "missingIndex": 4,
+    "termsCount": 5
+  },
+  "answer": "160"
+}

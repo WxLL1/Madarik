@@ -1,0 +1,18 @@
+{
+  "id": "9373b184-48d7-413e-b3ca-e839d15e2506",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 1، 4، ؟، 64",
+    "options": ["6", "14", "4", "16"],
+    "rule": {
+      "kind": "geometric",
+      "start": 1,
+      "ratio": 4
+    },
+    "missingIndex": 2,
+    "termsCount": 4
+  },
+  "answer": "16"
+}

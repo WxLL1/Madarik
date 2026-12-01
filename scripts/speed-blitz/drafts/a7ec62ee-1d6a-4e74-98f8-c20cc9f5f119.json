@@ -1,0 +1,14 @@
+{
+  "id": "a7ec62ee-1d6a-4e74-98f8-c20cc9f5f119",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 58 − 48",
+    "options": ["12", "8", "10", "106"],
+    "a": 58,
+    "b": 48,
+    "op": "−"
+  },
+  "answer": "10"
+}

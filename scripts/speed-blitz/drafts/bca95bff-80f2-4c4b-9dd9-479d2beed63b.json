@@ -1,0 +1,13 @@
+{
+  "id": "bca95bff-80f2-4c4b-9dd9-479d2beed63b",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ برق، رعد، برق، رعد",
+    "options": ["رعد", "صيف", "برق", "صحراء"],
+    "cycle": ["برق", "رعد"],
+    "shownCount": 4
+  },
+  "answer": "برق"
+}

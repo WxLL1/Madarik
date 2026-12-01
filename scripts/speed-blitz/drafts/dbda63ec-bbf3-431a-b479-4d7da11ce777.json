@@ -1,0 +1,14 @@
+{
+  "id": "dbda63ec-bbf3-431a-b479-4d7da11ce777",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 ÷ 15",
+    "options": ["4", "14", "45", "6"],
+    "a": 60,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "4"
+}

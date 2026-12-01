@@ -1,0 +1,13 @@
+{
+  "id": "e190f789-dbd8-445d-87ad-c9d05f9e1bb6",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ حرف، كلمة، حرف، كلمة",
+    "options": ["حرف", "صوف", "نحاس", "منارة"],
+    "cycle": ["حرف", "كلمة"],
+    "shownCount": 4
+  },
+  "answer": "حرف"
+}

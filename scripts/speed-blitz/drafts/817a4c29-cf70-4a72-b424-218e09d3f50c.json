@@ -1,0 +1,14 @@
+{
+  "id": "817a4c29-cf70-4a72-b424-218e09d3f50c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 × 16",
+    "options": ["315", "338", "336", "326"],
+    "a": 21,
+    "b": 16,
+    "op": "×"
+  },
+  "answer": "336"
+}

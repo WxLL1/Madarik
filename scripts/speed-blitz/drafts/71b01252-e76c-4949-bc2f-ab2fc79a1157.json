@@ -1,0 +1,14 @@
+{
+  "id": "71b01252-e76c-4949-bc2f-ab2fc79a1157",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 200 ÷ 10",
+    "options": ["20", "210", "19", "190"],
+    "a": 200,
+    "b": 10,
+    "op": "÷"
+  },
+  "answer": "20"
+}

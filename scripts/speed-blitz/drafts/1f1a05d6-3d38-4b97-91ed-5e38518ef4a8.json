@@ -1,0 +1,14 @@
+{
+  "id": "1f1a05d6-3d38-4b97-91ed-5e38518ef4a8",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 85 ÷ 5",
+    "options": ["17", "19", "80", "15"],
+    "a": 85,
+    "b": 5,
+    "op": "÷"
+  },
+  "answer": "17"
+}

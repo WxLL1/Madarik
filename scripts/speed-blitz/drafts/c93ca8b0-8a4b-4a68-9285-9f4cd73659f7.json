@@ -1,0 +1,14 @@
+{
+  "id": "c93ca8b0-8a4b-4a68-9285-9f4cd73659f7",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 266 ÷ 14",
+    "options": ["9", "19", "21", "17"],
+    "a": 266,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "19"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "e16cbbdb-ee70-4e76-b8c3-8c037760de07",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 126 ÷ 18",
+    "options": ["108", "7", "8", "9"],
+    "a": 126,
+    "b": 18,
+    "op": "÷"
+  },
+  "answer": "7"
+}

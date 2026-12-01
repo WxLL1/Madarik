@@ -1,0 +1,14 @@
+{
+  "id": "1b3c8dfa-d80c-481f-8591-80b4eda0d556",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 162 ÷ 18",
+    "options": ["19", "180", "8", "9"],
+    "a": 162,
+    "b": 18,
+    "op": "÷"
+  },
+  "answer": "9"
+}

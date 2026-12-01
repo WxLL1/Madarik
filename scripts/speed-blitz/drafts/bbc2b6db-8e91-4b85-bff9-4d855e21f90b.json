@@ -1,0 +1,14 @@
+{
+  "id": "bbc2b6db-8e91-4b85-bff9-4d855e21f90b",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 12 + 6",
+    "options": ["8", "18", "19", "20"],
+    "a": 12,
+    "b": 6,
+    "op": "+"
+  },
+  "answer": "18"
+}

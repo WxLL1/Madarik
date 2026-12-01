@@ -1,0 +1,14 @@
+{
+  "id": "66aa0293-0672-45cb-af88-1c1745aa3e67",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 24 − 2",
+    "options": ["12", "22", "24", "32"],
+    "a": 24,
+    "b": 2,
+    "op": "−"
+  },
+  "answer": "22"
+}

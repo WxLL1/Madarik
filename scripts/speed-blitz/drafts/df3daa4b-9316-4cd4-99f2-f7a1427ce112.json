@@ -1,0 +1,14 @@
+{
+  "id": "df3daa4b-9316-4cd4-99f2-f7a1427ce112",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 57 + 53",
+    "options": ["110", "109", "4", "112"],
+    "a": 57,
+    "b": 53,
+    "op": "+"
+  },
+  "answer": "110"
+}

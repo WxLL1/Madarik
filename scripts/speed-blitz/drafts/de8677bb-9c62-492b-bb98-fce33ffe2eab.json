@@ -1,0 +1,18 @@
+{
+  "id": "de8677bb-9c62-492b-bb98-fce33ffe2eab",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 70، 85، 100، ؟، 130، 145",
+    "options": ["125", "130", "115", "117"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 70,
+      "step": 15
+    },
+    "missingIndex": 3,
+    "termsCount": 6
+  },
+  "answer": "115"
+}

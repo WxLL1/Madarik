@@ -1,0 +1,14 @@
+{
+  "id": "16012f08-6052-4111-b46a-9af35833cc93",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 100 ÷ 20",
+    "options": ["3", "6", "80", "5"],
+    "a": 100,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "5"
+}

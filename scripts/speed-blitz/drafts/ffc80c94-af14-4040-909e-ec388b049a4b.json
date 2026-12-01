@@ -1,0 +1,13 @@
+{
+  "id": "ffc80c94-af14-4040-909e-ec388b049a4b",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ حصن، سور، حصن، سور",
+    "options": ["فضة", "حصن", "قطن", "خشب"],
+    "cycle": ["حصن", "سور"],
+    "shownCount": 4
+  },
+  "answer": "حصن"
+}

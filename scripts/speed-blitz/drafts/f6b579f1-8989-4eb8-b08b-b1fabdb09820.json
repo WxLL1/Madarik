@@ -1,0 +1,14 @@
+{
+  "id": "f6b579f1-8989-4eb8-b08b-b1fabdb09820",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 29 − 29",
+    "options": ["2", "1", "10", "0"],
+    "a": 29,
+    "b": 29,
+    "op": "−"
+  },
+  "answer": "0"
+}

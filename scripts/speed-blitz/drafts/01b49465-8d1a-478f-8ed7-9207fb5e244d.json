@@ -1,0 +1,18 @@
+{
+  "id": "01b49465-8d1a-478f-8ed7-9207fb5e244d",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 8، 32، 128، ؟",
+    "options": ["512", "511", "514", "513"],
+    "rule": {
+      "kind": "geometric",
+      "start": 8,
+      "ratio": 4
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "512"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "b6f3fed6-c3aa-466e-a5b4-55d3c576a62a",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 15 − 6",
+    "options": ["8", "21", "19", "9"],
+    "a": 15,
+    "b": 6,
+    "op": "−"
+  },
+  "answer": "9"
+}

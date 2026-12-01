@@ -1,0 +1,14 @@
+{
+  "id": "aaf87973-0826-48ef-86c8-ca518bb07c66",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 − 26",
+    "options": ["10", "9", "12", "62"],
+    "a": 36,
+    "b": 26,
+    "op": "−"
+  },
+  "answer": "10"
+}

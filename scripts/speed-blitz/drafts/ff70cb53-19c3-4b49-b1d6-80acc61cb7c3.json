@@ -1,0 +1,14 @@
+{
+  "id": "ff70cb53-19c3-4b49-b1d6-80acc61cb7c3",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 54 − 11",
+    "options": ["41", "33", "43", "53"],
+    "a": 54,
+    "b": 11,
+    "op": "−"
+  },
+  "answer": "43"
+}

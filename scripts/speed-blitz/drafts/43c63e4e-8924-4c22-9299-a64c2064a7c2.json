@@ -1,0 +1,14 @@
+{
+  "id": "43c63e4e-8924-4c22-9299-a64c2064a7c2",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 × 4",
+    "options": ["40", "39", "44", "41"],
+    "a": 10,
+    "b": 4,
+    "op": "×"
+  },
+  "answer": "40"
+}

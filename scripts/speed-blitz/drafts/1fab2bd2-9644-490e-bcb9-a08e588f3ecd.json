@@ -1,0 +1,14 @@
+{
+  "id": "1fab2bd2-9644-490e-bcb9-a08e588f3ecd",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 + 23",
+    "options": ["34", "0", "44", "45"],
+    "a": 21,
+    "b": 23,
+    "op": "+"
+  },
+  "answer": "44"
+}

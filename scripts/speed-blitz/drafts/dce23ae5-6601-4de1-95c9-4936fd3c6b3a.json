@@ -1,0 +1,14 @@
+{
+  "id": "dce23ae5-6601-4de1-95c9-4936fd3c6b3a",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 + 60",
+    "options": ["0", "78", "74", "76"],
+    "a": 16,
+    "b": 60,
+    "op": "+"
+  },
+  "answer": "76"
+}

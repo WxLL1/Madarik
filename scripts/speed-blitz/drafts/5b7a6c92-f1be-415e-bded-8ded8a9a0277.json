@@ -1,0 +1,13 @@
+{
+  "id": "5b7a6c92-f1be-415e-bded-8ded8a9a0277",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ضباب، صقيع، ضباب، صقيع",
+    "options": ["قمر", "نحاس", "واحة", "ضباب"],
+    "cycle": ["ضباب", "صقيع"],
+    "shownCount": 4
+  },
+  "answer": "ضباب"
+}

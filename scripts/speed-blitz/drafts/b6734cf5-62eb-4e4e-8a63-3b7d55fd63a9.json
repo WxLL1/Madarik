@@ -1,0 +1,14 @@
+{
+  "id": "b6734cf5-62eb-4e4e-8a63-3b7d55fd63a9",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 6 − 3",
+    "options": ["1", "5", "2", "3"],
+    "a": 6,
+    "b": 3,
+    "op": "−"
+  },
+  "answer": "3"
+}

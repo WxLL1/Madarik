@@ -1,0 +1,12 @@
+{
+  "id": "33a2e2fd-4bee-4cda-8e18-9bd9bebc4d6d",
+  "type": "odd_one_out",
+  "tier": 2,
+  "payload": {
+    "kind": "odd_one_out",
+    "prompt": "أيّ كلمة لا تنتمي إلى المجموعة؟",
+    "options": ["معلم", "جزر", "مهندس", "حداد"],
+    "categories": ["المهن", "الخضروات", "المهن", "المهن"]
+  },
+  "answer": "جزر"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "84c882f7-6348-4af9-8c31-037c4f029414",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 247 ÷ 13",
+    "options": ["17", "19", "9", "234"],
+    "a": 247,
+    "b": 13,
+    "op": "÷"
+  },
+  "answer": "19"
+}

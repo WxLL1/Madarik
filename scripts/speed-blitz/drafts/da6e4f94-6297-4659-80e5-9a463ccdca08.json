@@ -1,0 +1,18 @@
+{
+  "id": "da6e4f94-6297-4659-80e5-9a463ccdca08",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ ؟، 30، 90، 270، 810",
+    "options": ["8", "12", "0", "10"],
+    "rule": {
+      "kind": "geometric",
+      "start": 10,
+      "ratio": 3
+    },
+    "missingIndex": 0,
+    "termsCount": 5
+  },
+  "answer": "10"
+}

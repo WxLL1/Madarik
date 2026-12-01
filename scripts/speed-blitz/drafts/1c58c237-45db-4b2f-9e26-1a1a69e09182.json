@@ -1,0 +1,14 @@
+{
+  "id": "1c58c237-45db-4b2f-9e26-1a1a69e09182",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 78 ÷ 13",
+    "options": ["6", "16", "65", "7"],
+    "a": 78,
+    "b": 13,
+    "op": "÷"
+  },
+  "answer": "6"
+}

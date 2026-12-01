@@ -1,0 +1,14 @@
+{
+  "id": "4f832bdc-9a73-475a-8a55-5847386cfe83",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 34 − 20",
+    "options": ["12", "13", "24", "14"],
+    "a": 34,
+    "b": 20,
+    "op": "−"
+  },
+  "answer": "14"
+}

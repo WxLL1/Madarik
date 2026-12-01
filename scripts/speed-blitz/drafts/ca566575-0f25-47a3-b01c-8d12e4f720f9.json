@@ -1,0 +1,14 @@
+{
+  "id": "ca566575-0f25-47a3-b01c-8d12e4f720f9",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 72 ÷ 9",
+    "options": ["63", "8", "10", "9"],
+    "a": 72,
+    "b": 9,
+    "op": "÷"
+  },
+  "answer": "8"
+}

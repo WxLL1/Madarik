@@ -1,0 +1,18 @@
+{
+  "id": "7aeeb26a-90ae-4a12-8157-3c68914ab906",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 20، ؟، 10، 5، 0",
+    "options": ["15", "25", "20", "5"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 20,
+      "step": -5
+    },
+    "missingIndex": 1,
+    "termsCount": 5
+  },
+  "answer": "15"
+}

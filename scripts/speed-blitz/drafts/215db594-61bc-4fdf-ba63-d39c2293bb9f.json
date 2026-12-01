@@ -1,0 +1,14 @@
+{
+  "id": "215db594-61bc-4fdf-ba63-d39c2293bb9f",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 38 − 37",
+    "options": ["11", "1", "75", "0"],
+    "a": 38,
+    "b": 37,
+    "op": "−"
+  },
+  "answer": "1"
+}

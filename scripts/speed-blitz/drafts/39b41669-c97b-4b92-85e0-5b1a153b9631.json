@@ -1,0 +1,14 @@
+{
+  "id": "39b41669-c97b-4b92-85e0-5b1a153b9631",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 5 × 22",
+    "options": ["108", "111", "132", "110"],
+    "a": 5,
+    "b": 22,
+    "op": "×"
+  },
+  "answer": "110"
+}

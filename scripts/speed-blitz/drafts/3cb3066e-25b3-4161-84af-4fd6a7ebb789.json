@@ -1,0 +1,14 @@
+{
+  "id": "3cb3066e-25b3-4161-84af-4fd6a7ebb789",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 26 + 50",
+    "options": ["0", "76", "66", "77"],
+    "a": 26,
+    "b": 50,
+    "op": "+"
+  },
+  "answer": "76"
+}

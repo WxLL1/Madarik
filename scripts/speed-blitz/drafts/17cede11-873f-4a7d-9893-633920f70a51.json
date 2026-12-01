@@ -1,0 +1,14 @@
+{
+  "id": "17cede11-873f-4a7d-9893-633920f70a51",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 224 ÷ 14",
+    "options": ["16", "26", "238", "14"],
+    "a": 224,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "16"
+}

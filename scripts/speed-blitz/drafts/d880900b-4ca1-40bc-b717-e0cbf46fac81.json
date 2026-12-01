@@ -1,0 +1,14 @@
+{
+  "id": "d880900b-4ca1-40bc-b717-e0cbf46fac81",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 23 − 17",
+    "options": ["16", "6", "7", "5"],
+    "a": 23,
+    "b": 17,
+    "op": "−"
+  },
+  "answer": "6"
+}

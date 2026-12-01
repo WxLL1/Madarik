@@ -1,0 +1,14 @@
+{
+  "id": "b69b7bec-171c-43fc-b7c4-db58848ec230",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 17 × 6",
+    "options": ["102", "85", "108", "112"],
+    "a": 17,
+    "b": 6,
+    "op": "×"
+  },
+  "answer": "102"
+}

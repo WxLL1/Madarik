@@ -1,0 +1,14 @@
+{
+  "id": "777f2c17-c59b-4852-9f53-66a0c4058739",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 60 ÷ 12",
+    "options": ["6", "5", "15", "7"],
+    "a": 60,
+    "b": 12,
+    "op": "÷"
+  },
+  "answer": "5"
+}

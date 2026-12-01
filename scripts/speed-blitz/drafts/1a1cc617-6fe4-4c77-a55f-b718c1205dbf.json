@@ -1,0 +1,14 @@
+{
+  "id": "1a1cc617-6fe4-4c77-a55f-b718c1205dbf",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 54 ÷ 3",
+    "options": ["16", "18", "19", "8"],
+    "a": 54,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "18"
+}

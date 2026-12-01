@@ -1,0 +1,18 @@
+{
+  "id": "4145bca3-8937-433a-b1bc-992fdc44da7c",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 14، 56، 224، ؟",
+    "options": ["897", "895", "896", "906"],
+    "rule": {
+      "kind": "geometric",
+      "start": 14,
+      "ratio": 4
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "896"
+}

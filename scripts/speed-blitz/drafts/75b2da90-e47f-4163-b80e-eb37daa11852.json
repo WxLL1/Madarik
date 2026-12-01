@@ -1,0 +1,14 @@
+{
+  "id": "75b2da90-e47f-4163-b80e-eb37daa11852",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 5 × 15",
+    "options": ["75", "77", "80", "65"],
+    "a": 5,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "75"
+}

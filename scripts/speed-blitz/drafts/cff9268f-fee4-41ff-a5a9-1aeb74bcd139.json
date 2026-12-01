@@ -1,0 +1,14 @@
+{
+  "id": "cff9268f-fee4-41ff-a5a9-1aeb74bcd139",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 8 × 17",
+    "options": ["138", "144", "128", "136"],
+    "a": 8,
+    "b": 17,
+    "op": "×"
+  },
+  "answer": "136"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "7f5920f7-bac2-45b8-9391-63bda03a2c26",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ ؟، 42، 126، 378",
+    "options": ["4", "12", "14", "15"],
+    "rule": {
+      "kind": "geometric",
+      "start": 14,
+      "ratio": 3
+    },
+    "missingIndex": 0,
+    "termsCount": 4
+  },
+  "answer": "14"
+}

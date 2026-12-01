@@ -1,0 +1,13 @@
+{
+  "id": "2f7b95fb-e2e3-4a92-adf0-39b56dbf4ecf",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ خبز، جبن، عسل، زيتون",
+    "options": ["موجة", "خريف", "خبز", "حديد"],
+    "cycle": ["خبز", "جبن", "عسل", "زيتون"],
+    "shownCount": 4
+  },
+  "answer": "خبز"
+}

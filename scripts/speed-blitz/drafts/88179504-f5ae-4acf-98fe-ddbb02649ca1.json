@@ -1,0 +1,14 @@
+{
+  "id": "88179504-f5ae-4acf-98fe-ddbb02649ca1",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 324 ÷ 18",
+    "options": ["18", "20", "19", "342"],
+    "a": 324,
+    "b": 18,
+    "op": "÷"
+  },
+  "answer": "18"
+}

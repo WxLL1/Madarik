@@ -111,6 +111,40 @@ describe("importBlitzDrafts", () => {
     expect(dependencies.insertDrafts).not.toHaveBeenCalled();
   });
 
+  it("skips approved collisions and inserts only new drafts when skipApproved is true", async () => {
+    const dependencies = {
+      findExistingByTypes: vi.fn().mockResolvedValue([
+        {
+          id: 7,
+          type: ARITHMETIC_ITEM.type,
+          tier: ARITHMETIC_ITEM.tier,
+          payload: ARITHMETIC_ITEM.payload,
+          answer: ARITHMETIC_ITEM.answer,
+          status: "approved",
+        },
+      ]),
+      insertDrafts: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const result = await importBlitzDrafts(
+      [ARITHMETIC_ITEM, SEQUENCE_ITEM],
+      dependencies,
+      { skipApproved: true },
+    );
+
+    expect(result).toEqual({ inserted: 1, skippedIds: [ARITHMETIC_ITEM.id] });
+    expect(dependencies.insertDrafts).toHaveBeenCalledOnce();
+    expect(dependencies.insertDrafts.mock.calls[0]?.[0]).toEqual([
+      {
+        type: "sequence",
+        tier: 1,
+        payload: SEQUENCE_ITEM.payload,
+        answer: "11",
+        status: "draft",
+      },
+    ]);
+  });
+
   it("refuses invalid drafts before querying the database", async () => {
     const broken: BlitzBankItem = {
       ...ARITHMETIC_ITEM,

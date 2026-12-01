@@ -1,0 +1,14 @@
+{
+  "id": "cea6da01-aa5f-4fe9-9c9a-74adb1cdae7c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 133 ÷ 7",
+    "options": ["9", "140", "19", "126"],
+    "a": 133,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "19"
+}

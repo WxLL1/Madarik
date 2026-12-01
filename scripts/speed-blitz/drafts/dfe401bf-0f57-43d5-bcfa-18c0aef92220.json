@@ -1,0 +1,14 @@
+{
+  "id": "dfe401bf-0f57-43d5-bcfa-18c0aef92220",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 49 − 48",
+    "options": ["11", "3", "1", "2"],
+    "a": 49,
+    "b": 48,
+    "op": "−"
+  },
+  "answer": "1"
+}

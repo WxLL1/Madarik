@@ -1,0 +1,14 @@
+{
+  "id": "a00cf6d0-de7e-46b7-bccf-14d7e340748f",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 36 − 11",
+    "options": ["47", "25", "15", "24"],
+    "a": 36,
+    "b": 11,
+    "op": "−"
+  },
+  "answer": "25"
+}

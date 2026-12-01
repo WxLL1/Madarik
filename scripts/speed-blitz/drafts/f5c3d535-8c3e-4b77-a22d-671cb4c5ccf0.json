@@ -1,0 +1,14 @@
+{
+  "id": "f5c3d535-8c3e-4b77-a22d-671cb4c5ccf0",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 + 15",
+    "options": ["29", "17", "19", "20"],
+    "a": 4,
+    "b": 15,
+    "op": "+"
+  },
+  "answer": "19"
+}

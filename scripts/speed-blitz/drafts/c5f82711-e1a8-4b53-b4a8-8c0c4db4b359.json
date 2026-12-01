@@ -1,0 +1,14 @@
+{
+  "id": "c5f82711-e1a8-4b53-b4a8-8c0c4db4b359",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 360 ÷ 20",
+    "options": ["16", "340", "18", "20"],
+    "a": 360,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "18"
+}

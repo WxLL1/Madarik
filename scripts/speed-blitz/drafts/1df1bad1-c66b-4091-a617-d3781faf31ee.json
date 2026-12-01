@@ -1,0 +1,14 @@
+{
+  "id": "1df1bad1-c66b-4091-a617-d3781faf31ee",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 × 12",
+    "options": ["38", "58", "52", "48"],
+    "a": 4,
+    "b": 12,
+    "op": "×"
+  },
+  "answer": "48"
+}

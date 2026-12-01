@@ -1,0 +1,14 @@
+{
+  "id": "39d847ac-0672-46b2-a320-274e055f7326",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 6 × 3",
+    "options": ["24", "18", "28", "20"],
+    "a": 6,
+    "b": 3,
+    "op": "×"
+  },
+  "answer": "18"
+}

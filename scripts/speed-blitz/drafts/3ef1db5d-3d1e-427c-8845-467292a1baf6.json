@@ -1,0 +1,14 @@
+{
+  "id": "3ef1db5d-3d1e-427c-8845-467292a1baf6",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 220 ÷ 20",
+    "options": ["1", "200", "11", "10"],
+    "a": 220,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "11"
+}

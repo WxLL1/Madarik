@@ -1,0 +1,14 @@
+{
+  "id": "607c94e3-157d-4d10-abc4-10f0e991e28b",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 − 8",
+    "options": ["3", "18", "2", "4"],
+    "a": 10,
+    "b": 8,
+    "op": "−"
+  },
+  "answer": "2"
+}

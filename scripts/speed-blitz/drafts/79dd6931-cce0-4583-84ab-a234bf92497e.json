@@ -1,0 +1,14 @@
+{
+  "id": "79dd6931-cce0-4583-84ab-a234bf92497e",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 90 ÷ 6",
+    "options": ["14", "16", "84", "15"],
+    "a": 90,
+    "b": 6,
+    "op": "÷"
+  },
+  "answer": "15"
+}

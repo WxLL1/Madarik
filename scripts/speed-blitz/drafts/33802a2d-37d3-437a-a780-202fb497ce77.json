@@ -1,0 +1,14 @@
+{
+  "id": "33802a2d-37d3-437a-a780-202fb497ce77",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 + 23",
+    "options": ["0", "31", "29", "30"],
+    "a": 7,
+    "b": 23,
+    "op": "+"
+  },
+  "answer": "30"
+}

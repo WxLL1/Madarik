@@ -1,0 +1,18 @@
+{
+  "id": "e95d75b7-851f-4ba5-8ba5-2840537f9b07",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 44، 54، 64، ؟",
+    "options": ["76", "84", "74", "64"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 44,
+      "step": 10
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "74"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "9cace023-b2c7-4038-95d5-bbf8dea5937d",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ قطار، سكة، قطار، سكة، قطار",
+    "options": ["ماء", "ميناء", "سكة", "مساء"],
+    "cycle": ["قطار", "سكة"],
+    "shownCount": 5
+  },
+  "answer": "سكة"
+}

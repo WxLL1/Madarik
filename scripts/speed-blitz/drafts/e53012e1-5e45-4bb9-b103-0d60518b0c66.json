@@ -1,0 +1,14 @@
+{
+  "id": "e53012e1-5e45-4bb9-b103-0d60518b0c66",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 44 + 53",
+    "options": ["107", "0", "97", "98"],
+    "a": 44,
+    "b": 53,
+    "op": "+"
+  },
+  "answer": "97"
+}

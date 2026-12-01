@@ -1,0 +1,14 @@
+{
+  "id": "04844768-3dde-4655-825d-70c33dc93963",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 + 24",
+    "options": ["54", "44", "0", "34"],
+    "a": 20,
+    "b": 24,
+    "op": "+"
+  },
+  "answer": "44"
+}

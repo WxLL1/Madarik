@@ -1,0 +1,13 @@
+{
+  "id": "4c5d68a6-7ea7-43a8-a4a9-b8c4afc1eb29",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ كثيب، سراب، كثيب، سراب",
+    "options": ["بذرة", "كثيب", "زهرة", "سماء"],
+    "cycle": ["كثيب", "سراب"],
+    "shownCount": 4
+  },
+  "answer": "كثيب"
+}

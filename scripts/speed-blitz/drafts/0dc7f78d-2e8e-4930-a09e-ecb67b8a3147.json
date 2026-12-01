@@ -1,0 +1,13 @@
+{
+  "id": "0dc7f78d-2e8e-4930-a09e-ecb67b8a3147",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ جسر، نفق، جسر، نفق",
+    "options": ["جسر", "ريح", "زهرة", "ضياء"],
+    "cycle": ["جسر", "نفق"],
+    "shownCount": 4
+  },
+  "answer": "جسر"
+}

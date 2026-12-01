@@ -1,0 +1,14 @@
+{
+  "id": "e9d318fe-ed94-4423-b760-44df63183fe9",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 84 ÷ 14",
+    "options": ["7", "4", "16", "6"],
+    "a": 84,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "6"
+}

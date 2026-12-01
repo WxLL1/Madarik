@@ -1,0 +1,14 @@
+{
+  "id": "8dddb652-1541-4c88-b656-99ae03319a3a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 228 ÷ 19",
+    "options": ["14", "209", "10", "12"],
+    "a": 228,
+    "b": 19,
+    "op": "÷"
+  },
+  "answer": "12"
+}

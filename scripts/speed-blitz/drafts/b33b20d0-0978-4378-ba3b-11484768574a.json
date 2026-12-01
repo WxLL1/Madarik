@@ -1,0 +1,14 @@
+{
+  "id": "b33b20d0-0978-4378-ba3b-11484768574a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 270 ÷ 15",
+    "options": ["19", "285", "18", "17"],
+    "a": 270,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "18"
+}

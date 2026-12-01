@@ -1,0 +1,14 @@
+{
+  "id": "40e8107f-1067-42c8-a837-e39dc8971851",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 − 6",
+    "options": ["5", "2", "14", "4"],
+    "a": 10,
+    "b": 6,
+    "op": "−"
+  },
+  "answer": "4"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "76bbdf89-9195-4ddf-a46d-0d523f4f30b6",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 42 − 22",
+    "options": ["30", "20", "22", "18"],
+    "a": 42,
+    "b": 22,
+    "op": "−"
+  },
+  "answer": "20"
+}

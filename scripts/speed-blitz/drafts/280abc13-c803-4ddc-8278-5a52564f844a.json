@@ -1,0 +1,14 @@
+{
+  "id": "280abc13-c803-4ddc-8278-5a52564f844a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 152 ÷ 8",
+    "options": ["19", "160", "17", "20"],
+    "a": 152,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "19"
+}

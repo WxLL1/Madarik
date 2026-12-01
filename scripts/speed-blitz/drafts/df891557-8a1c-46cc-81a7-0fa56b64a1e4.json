@@ -1,0 +1,14 @@
+{
+  "id": "df891557-8a1c-46cc-81a7-0fa56b64a1e4",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 × 10",
+    "options": ["208", "210", "231", "220"],
+    "a": 21,
+    "b": 10,
+    "op": "×"
+  },
+  "answer": "210"
+}

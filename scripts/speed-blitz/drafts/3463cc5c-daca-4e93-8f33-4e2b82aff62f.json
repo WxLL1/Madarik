@@ -1,0 +1,14 @@
+{
+  "id": "3463cc5c-daca-4e93-8f33-4e2b82aff62f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 × 20",
+    "options": ["360", "378", "359", "362"],
+    "a": 18,
+    "b": 20,
+    "op": "×"
+  },
+  "answer": "360"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "1a5fb76d-23f1-4e29-9b71-d82ea24930f2",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 12 − 4",
+    "options": ["18", "8", "16", "9"],
+    "a": 12,
+    "b": 4,
+    "op": "−"
+  },
+  "answer": "8"
+}

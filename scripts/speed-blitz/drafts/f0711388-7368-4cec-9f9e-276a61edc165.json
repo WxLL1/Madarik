@@ -1,0 +1,14 @@
+{
+  "id": "f0711388-7368-4cec-9f9e-276a61edc165",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 252 ÷ 14",
+    "options": ["18", "266", "20", "238"],
+    "a": 252,
+    "b": 14,
+    "op": "÷"
+  },
+  "answer": "18"
+}

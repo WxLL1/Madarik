@@ -1,0 +1,13 @@
+{
+  "id": "d8a6b461-0e64-4df8-a559-dba82a51fcb3",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ صوف، كتان، صوف، كتان",
+    "options": ["نور", "خريف", "طريق", "صوف"],
+    "cycle": ["صوف", "كتان"],
+    "shownCount": 4
+  },
+  "answer": "صوف"
+}

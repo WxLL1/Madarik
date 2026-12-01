@@ -1,0 +1,13 @@
+{
+  "id": "6b4dfab0-59c2-49cf-83f0-6b6d1bc7696b",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ داخل، خارج، داخل، خارج",
+    "options": ["داخل", "ندى", "قلم", "لؤلؤ"],
+    "cycle": ["داخل", "خارج"],
+    "shownCount": 4
+  },
+  "answer": "داخل"
+}

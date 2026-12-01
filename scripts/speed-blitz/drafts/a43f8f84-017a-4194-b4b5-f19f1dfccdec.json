@@ -1,0 +1,13 @@
+{
+  "id": "a43f8f84-017a-4194-b4b5-f19f1dfccdec",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ جسر، نفق، جسر، نفق، جسر",
+    "options": ["صوف", "شهاب", "دفتر", "نفق"],
+    "cycle": ["جسر", "نفق"],
+    "shownCount": 5
+  },
+  "answer": "نفق"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "0ee787e2-c6d7-4ce0-af8f-76de59b366f3",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 ÷ 4",
+    "options": ["20", "4", "5", "14"],
+    "a": 16,
+    "b": 4,
+    "op": "÷"
+  },
+  "answer": "4"
+}

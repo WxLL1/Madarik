@@ -1,0 +1,14 @@
+{
+  "id": "06399413-273c-438e-9cbd-e51501cbbe9c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 95 ÷ 5",
+    "options": ["100", "18", "21", "19"],
+    "a": 95,
+    "b": 5,
+    "op": "÷"
+  },
+  "answer": "19"
+}

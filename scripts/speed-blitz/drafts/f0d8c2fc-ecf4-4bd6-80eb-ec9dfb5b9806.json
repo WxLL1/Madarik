@@ -1,0 +1,13 @@
+{
+  "id": "f0d8c2fc-ecf4-4bd6-80eb-ec9dfb5b9806",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ طبيب، دواء، طبيب، دواء، طبيب، دواء",
+    "options": ["شهاب", "طبيب", "شلال", "حرير"],
+    "cycle": ["طبيب", "دواء"],
+    "shownCount": 6
+  },
+  "answer": "طبيب"
+}

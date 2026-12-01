@@ -1,0 +1,14 @@
+{
+  "id": "0631a8f1-9929-4b61-b75b-a13e2882e159",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 − 8",
+    "options": ["12", "14", "23", "13"],
+    "a": 21,
+    "b": 8,
+    "op": "−"
+  },
+  "answer": "13"
+}

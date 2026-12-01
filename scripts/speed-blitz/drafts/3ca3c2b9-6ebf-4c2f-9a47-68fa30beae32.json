@@ -1,0 +1,14 @@
+{
+  "id": "3ca3c2b9-6ebf-4c2f-9a47-68fa30beae32",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 + 16",
+    "options": ["20", "32", "30", "29"],
+    "a": 14,
+    "b": 16,
+    "op": "+"
+  },
+  "answer": "30"
+}

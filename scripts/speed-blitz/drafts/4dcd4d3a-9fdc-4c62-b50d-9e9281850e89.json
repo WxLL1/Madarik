@@ -1,0 +1,13 @@
+{
+  "id": "4dcd4d3a-9fdc-4c62-b50d-9e9281850e89",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ خشب، حجر، خشب، حجر، خشب",
+    "options": ["أرض", "لؤلؤ", "سماء", "حجر"],
+    "cycle": ["خشب", "حجر"],
+    "shownCount": 5
+  },
+  "answer": "حجر"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "6a76bd9e-49fe-4fd7-94d6-3dfb47c36cc9",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ مطر، ثلج، برق، رعد",
+    "options": ["سحاب", "قطن", "منارة", "مطر"],
+    "cycle": ["مطر", "ثلج", "برق", "رعد"],
+    "shownCount": 4
+  },
+  "answer": "مطر"
+}

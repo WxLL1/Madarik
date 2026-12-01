@@ -1,0 +1,14 @@
+{
+  "id": "751df70d-2bed-4fb6-b330-10775c4674aa",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 15 − 8",
+    "options": ["5", "7", "9", "17"],
+    "a": 15,
+    "b": 8,
+    "op": "−"
+  },
+  "answer": "7"
+}

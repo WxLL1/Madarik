@@ -1,0 +1,14 @@
+{
+  "id": "8c5d8a19-b62a-4295-a8cc-1bcbbbe74d06",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 57 − 18",
+    "options": ["38", "29", "39", "41"],
+    "a": 57,
+    "b": 18,
+    "op": "−"
+  },
+  "answer": "39"
+}

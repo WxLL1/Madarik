@@ -1,0 +1,14 @@
+{
+  "id": "28eae89c-9942-4900-b7f5-22c06cd56df8",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 380 ÷ 20",
+    "options": ["19", "21", "9", "29"],
+    "a": 380,
+    "b": 20,
+    "op": "÷"
+  },
+  "answer": "19"
+}

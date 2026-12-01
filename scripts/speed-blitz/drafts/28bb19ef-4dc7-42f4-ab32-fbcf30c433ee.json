@@ -1,0 +1,13 @@
+{
+  "id": "28bb19ef-4dc7-42f4-ab32-fbcf30c433ee",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ ربيع، خريف، ربيع، خريف",
+    "options": ["ربيع", "رعد", "غسق", "بذرة"],
+    "cycle": ["ربيع", "خريف"],
+    "shownCount": 4
+  },
+  "answer": "ربيع"
+}

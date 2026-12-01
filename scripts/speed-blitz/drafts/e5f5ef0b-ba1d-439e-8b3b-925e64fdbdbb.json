@@ -1,0 +1,13 @@
+{
+  "id": "e5f5ef0b-ba1d-439e-8b3b-925e64fdbdbb",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ كبير، صغير، كبير، صغير، كبير",
+    "options": ["بدر", "صغير", "برق", "فجر"],
+    "cycle": ["كبير", "صغير"],
+    "shownCount": 5
+  },
+  "answer": "صغير"
+}

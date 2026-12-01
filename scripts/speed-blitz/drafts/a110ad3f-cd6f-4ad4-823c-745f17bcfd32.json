@@ -1,0 +1,13 @@
+{
+  "id": "a110ad3f-cd6f-4ad4-823c-745f17bcfd32",
+  "type": "pattern",
+  "tier": 3,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شارع، جسر، نفق، شارع",
+    "options": ["جسر", "غابة", "نفق", "جنوب"],
+    "cycle": ["شارع", "جسر", "نفق"],
+    "shownCount": 4
+  },
+  "answer": "جسر"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "d9d0071d-a3d9-4fbf-9af9-39df3eeb82d9",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ تاج، سيف، تاج، سيف، تاج، سيف",
+    "options": ["تاج", "صحراء", "شمال", "قلم"],
+    "cycle": ["تاج", "سيف"],
+    "shownCount": 6
+  },
+  "answer": "تاج"
+}

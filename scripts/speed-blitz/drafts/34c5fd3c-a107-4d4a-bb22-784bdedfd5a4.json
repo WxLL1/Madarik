@@ -1,0 +1,14 @@
+{
+  "id": "34c5fd3c-a107-4d4a-bb22-784bdedfd5a4",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 × 11",
+    "options": ["44", "46", "48", "40"],
+    "a": 4,
+    "b": 11,
+    "op": "×"
+  },
+  "answer": "44"
+}

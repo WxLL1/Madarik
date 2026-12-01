@@ -1,0 +1,14 @@
+{
+  "id": "0e433a50-4870-41ca-be6b-ad4fc0bc1130",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 32 − 27",
+    "options": ["5", "15", "6", "59"],
+    "a": 32,
+    "b": 27,
+    "op": "−"
+  },
+  "answer": "5"
+}

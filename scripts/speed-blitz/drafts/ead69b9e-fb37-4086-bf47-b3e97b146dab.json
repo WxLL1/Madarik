@@ -1,0 +1,13 @@
+{
+  "id": "ead69b9e-fb37-4086-bf47-b3e97b146dab",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ واضح، غامض، واضح، غامض، واضح",
+    "options": ["كتاب", "موجة", "خشب", "غامض"],
+    "cycle": ["واضح", "غامض"],
+    "shownCount": 5
+  },
+  "answer": "غامض"
+}

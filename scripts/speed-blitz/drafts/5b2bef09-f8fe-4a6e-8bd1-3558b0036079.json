@@ -1,0 +1,14 @@
+{
+  "id": "5b2bef09-f8fe-4a6e-8bd1-3558b0036079",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 65 ÷ 5",
+    "options": ["23", "3", "13", "12"],
+    "a": 65,
+    "b": 5,
+    "op": "÷"
+  },
+  "answer": "13"
+}

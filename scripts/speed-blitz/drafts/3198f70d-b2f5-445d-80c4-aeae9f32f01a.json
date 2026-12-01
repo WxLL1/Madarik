@@ -1,0 +1,13 @@
+{
+  "id": "3198f70d-b2f5-445d-80c4-aeae9f32f01a",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ عنب، تين، عنب، تين، عنب",
+    "options": ["كتاب", "رعد", "مرجان", "تين"],
+    "cycle": ["عنب", "تين"],
+    "shownCount": 5
+  },
+  "answer": "تين"
+}

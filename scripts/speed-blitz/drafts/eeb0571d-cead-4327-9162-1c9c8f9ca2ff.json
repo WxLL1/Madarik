@@ -1,0 +1,14 @@
+{
+  "id": "eeb0571d-cead-4327-9162-1c9c8f9ca2ff",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 17 + 7",
+    "options": ["22", "34", "25", "24"],
+    "a": 17,
+    "b": 7,
+    "op": "+"
+  },
+  "answer": "24"
+}

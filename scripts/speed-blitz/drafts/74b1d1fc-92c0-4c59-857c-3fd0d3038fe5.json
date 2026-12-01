@@ -1,0 +1,14 @@
+{
+  "id": "74b1d1fc-92c0-4c59-857c-3fd0d3038fe5",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 17 − 14",
+    "options": ["4", "1", "5", "3"],
+    "a": 17,
+    "b": 14,
+    "op": "−"
+  },
+  "answer": "3"
+}

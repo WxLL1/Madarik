@@ -1,0 +1,14 @@
+{
+  "id": "dcadad36-2cca-4f03-8f5d-c438e554a388",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 52 + 10",
+    "options": ["60", "62", "52", "61"],
+    "a": 52,
+    "b": 10,
+    "op": "+"
+  },
+  "answer": "62"
+}

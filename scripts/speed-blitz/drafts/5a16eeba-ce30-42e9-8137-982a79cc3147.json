@@ -1,0 +1,14 @@
+{
+  "id": "5a16eeba-ce30-42e9-8137-982a79cc3147",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 − 11",
+    "options": ["13", "2", "1", "3"],
+    "a": 14,
+    "b": 11,
+    "op": "−"
+  },
+  "answer": "3"
+}

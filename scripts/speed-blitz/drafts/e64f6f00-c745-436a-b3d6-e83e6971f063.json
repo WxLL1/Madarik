@@ -1,0 +1,14 @@
+{
+  "id": "e64f6f00-c745-436a-b3d6-e83e6971f063",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 30 ÷ 3",
+    "options": ["9", "0", "10", "8"],
+    "a": 30,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "10"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "cc290060-4248-41e4-9f3e-51f3b76c7ed4",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 13، 28، 43، ؟، 73",
+    "options": ["48", "43", "58", "59"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 13,
+      "step": 15
+    },
+    "missingIndex": 3,
+    "termsCount": 5
+  },
+  "answer": "58"
+}

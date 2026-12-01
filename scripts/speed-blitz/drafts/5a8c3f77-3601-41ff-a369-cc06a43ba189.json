@@ -1,0 +1,14 @@
+{
+  "id": "5a8c3f77-3601-41ff-a369-cc06a43ba189",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 55 ÷ 11",
+    "options": ["3", "4", "5", "44"],
+    "a": 55,
+    "b": 11,
+    "op": "÷"
+  },
+  "answer": "5"
+}

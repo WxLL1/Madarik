@@ -1,0 +1,14 @@
+{
+  "id": "4abe8f8c-0bc6-43ec-b6e5-8e06c63d066a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 4 × 17",
+    "options": ["68", "69", "58", "72"],
+    "a": 4,
+    "b": 17,
+    "op": "×"
+  },
+  "answer": "68"
+}

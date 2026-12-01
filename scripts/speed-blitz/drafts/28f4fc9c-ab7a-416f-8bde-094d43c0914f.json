@@ -1,0 +1,14 @@
+{
+  "id": "28f4fc9c-ab7a-416f-8bde-094d43c0914f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 104 ÷ 8",
+    "options": ["96", "3", "13", "112"],
+    "a": 104,
+    "b": 8,
+    "op": "÷"
+  },
+  "answer": "13"
+}

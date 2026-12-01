@@ -1,0 +1,14 @@
+{
+  "id": "e5a92fd9-16bd-4aa8-ab1e-f1d9a11d8ad5",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 + 2",
+    "options": ["22", "24", "18", "32"],
+    "a": 20,
+    "b": 2,
+    "op": "+"
+  },
+  "answer": "22"
+}

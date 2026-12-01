@@ -1,0 +1,14 @@
+{
+  "id": "71d27f58-d09e-46a1-9570-104b6c9eb963",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 192 ÷ 16",
+    "options": ["10", "12", "2", "208"],
+    "a": 192,
+    "b": 16,
+    "op": "÷"
+  },
+  "answer": "12"
+}

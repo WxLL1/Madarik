@@ -1,0 +1,13 @@
+{
+  "id": "2406c347-db9a-478e-813d-7aa3cdca2ac6",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ نور، ظلام، نور، ظلام",
+    "options": ["زهرة", "خريف", "نور", "غابة"],
+    "cycle": ["نور", "ظلام"],
+    "shownCount": 4
+  },
+  "answer": "نور"
+}

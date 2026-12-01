@@ -1,0 +1,14 @@
+{
+  "id": "5b129254-8a5c-4849-8292-63faf0802c33",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 100 ÷ 10",
+    "options": ["90", "12", "8", "10"],
+    "a": 100,
+    "b": 10,
+    "op": "÷"
+  },
+  "answer": "10"
+}

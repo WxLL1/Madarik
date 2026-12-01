@@ -1,0 +1,14 @@
+{
+  "id": "86f66964-3c50-494d-acde-7cc3b0664037",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 40 − 12",
+    "options": ["26", "52", "27", "28"],
+    "a": 40,
+    "b": 12,
+    "op": "−"
+  },
+  "answer": "28"
+}

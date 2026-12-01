@@ -1,0 +1,14 @@
+{
+  "id": "cd3dd41c-7270-4c8a-9c2c-1d1a5a434bf8",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 198 ÷ 11",
+    "options": ["8", "18", "20", "19"],
+    "a": 198,
+    "b": 11,
+    "op": "÷"
+  },
+  "answer": "18"
+}

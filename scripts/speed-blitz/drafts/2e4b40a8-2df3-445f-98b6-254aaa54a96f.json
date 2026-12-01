@@ -1,0 +1,14 @@
+{
+  "id": "2e4b40a8-2df3-445f-98b6-254aaa54a96f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 11 × 11",
+    "options": ["123", "121", "120", "119"],
+    "a": 11,
+    "b": 11,
+    "op": "×"
+  },
+  "answer": "121"
+}

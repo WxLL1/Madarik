@@ -1,0 +1,14 @@
+{
+  "id": "d75c2d22-6d39-4a08-940d-174690e8a920",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 22 × 15",
+    "options": ["340", "320", "330", "332"],
+    "a": 22,
+    "b": 15,
+    "op": "×"
+  },
+  "answer": "330"
+}

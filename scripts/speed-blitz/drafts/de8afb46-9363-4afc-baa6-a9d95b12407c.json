@@ -1,0 +1,14 @@
+{
+  "id": "de8afb46-9363-4afc-baa6-a9d95b12407c",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 26 − 13",
+    "options": ["13", "11", "39", "23"],
+    "a": 26,
+    "b": 13,
+    "op": "−"
+  },
+  "answer": "13"
+}

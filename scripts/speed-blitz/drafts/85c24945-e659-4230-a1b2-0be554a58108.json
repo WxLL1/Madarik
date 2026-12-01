@@ -1,0 +1,14 @@
+{
+  "id": "85c24945-e659-4230-a1b2-0be554a58108",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 11 × 6",
+    "options": ["72", "66", "56", "67"],
+    "a": 11,
+    "b": 6,
+    "op": "×"
+  },
+  "answer": "66"
+}

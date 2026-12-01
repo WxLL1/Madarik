@@ -1,0 +1,14 @@
+{
+  "id": "2c674bdd-5ff2-4905-bf72-b0e0d5c47d8e",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 − 9",
+    "options": ["9", "11", "10", "19"],
+    "a": 18,
+    "b": 9,
+    "op": "−"
+  },
+  "answer": "9"
+}

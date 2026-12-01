@@ -1,0 +1,13 @@
+{
+  "id": "0ada9cb3-300b-4266-998d-f2d229b71ce4",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ قمة، سفح، قمة، سفح، قمة",
+    "options": ["حجر", "ظلام", "رعد", "سفح"],
+    "cycle": ["قمة", "سفح"],
+    "shownCount": 5
+  },
+  "answer": "سفح"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "995ec3ec-234c-4c90-a899-fda794370084",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 130 ÷ 13",
+    "options": ["8", "143", "0", "10"],
+    "a": 130,
+    "b": 13,
+    "op": "÷"
+  },
+  "answer": "10"
+}

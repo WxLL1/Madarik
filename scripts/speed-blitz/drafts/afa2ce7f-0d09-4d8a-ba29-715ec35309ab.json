@@ -1,0 +1,14 @@
+{
+  "id": "afa2ce7f-0d09-4d8a-ba29-715ec35309ab",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 153 ÷ 17",
+    "options": ["7", "9", "8", "19"],
+    "a": 153,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "9"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "4b860a12-ada2-4919-9020-a4c04a21fe39",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 ÷ 7",
+    "options": ["13", "14", "3", "2"],
+    "a": 21,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "3"
+}

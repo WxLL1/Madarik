@@ -1,0 +1,14 @@
+{
+  "id": "42dc1f35-e9fb-4731-8d05-854b2789e7b3",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 16 − 7",
+    "options": ["9", "23", "10", "8"],
+    "a": 16,
+    "b": 7,
+    "op": "−"
+  },
+  "answer": "9"
+}

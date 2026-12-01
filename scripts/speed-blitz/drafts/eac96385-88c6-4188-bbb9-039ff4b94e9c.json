@@ -1,0 +1,14 @@
+{
+  "id": "eac96385-88c6-4188-bbb9-039ff4b94e9c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 10 × 16",
+    "options": ["159", "170", "161", "160"],
+    "a": 10,
+    "b": 16,
+    "op": "×"
+  },
+  "answer": "160"
+}

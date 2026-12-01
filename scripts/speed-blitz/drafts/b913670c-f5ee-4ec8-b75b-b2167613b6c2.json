@@ -1,0 +1,14 @@
+{
+  "id": "b913670c-f5ee-4ec8-b75b-b2167613b6c2",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 135 ÷ 9",
+    "options": ["126", "13", "15", "144"],
+    "a": 135,
+    "b": 9,
+    "op": "÷"
+  },
+  "answer": "15"
+}

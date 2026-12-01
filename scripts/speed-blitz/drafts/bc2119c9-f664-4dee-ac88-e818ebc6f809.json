@@ -1,0 +1,14 @@
+{
+  "id": "bc2119c9-f664-4dee-ac88-e818ebc6f809",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 − 16",
+    "options": ["12", "3", "2", "34"],
+    "a": 18,
+    "b": 16,
+    "op": "−"
+  },
+  "answer": "2"
+}

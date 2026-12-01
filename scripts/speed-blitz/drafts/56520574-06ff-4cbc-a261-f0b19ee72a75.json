@@ -1,0 +1,18 @@
+{
+  "id": "56520574-06ff-4cbc-a261-f0b19ee72a75",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 21، ؟، 37، 45، 53",
+    "options": ["39", "29", "31", "37"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 21,
+      "step": 8
+    },
+    "missingIndex": 1,
+    "termsCount": 5
+  },
+  "answer": "29"
+}

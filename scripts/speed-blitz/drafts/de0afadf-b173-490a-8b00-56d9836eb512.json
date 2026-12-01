@@ -1,0 +1,18 @@
+{
+  "id": "de0afadf-b173-490a-8b00-56d9836eb512",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 7، 21، 63، ؟",
+    "options": ["187", "189", "192", "199"],
+    "rule": {
+      "kind": "geometric",
+      "start": 7,
+      "ratio": 3
+    },
+    "missingIndex": 3,
+    "termsCount": 4
+  },
+  "answer": "189"
+}

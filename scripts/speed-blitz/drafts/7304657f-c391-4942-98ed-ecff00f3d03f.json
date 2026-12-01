@@ -1,0 +1,14 @@
+{
+  "id": "7304657f-c391-4942-98ed-ecff00f3d03f",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 72 ÷ 18",
+    "options": ["90", "6", "2", "4"],
+    "a": 72,
+    "b": 18,
+    "op": "÷"
+  },
+  "answer": "4"
+}

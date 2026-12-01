@@ -1,0 +1,18 @@
+{
+  "id": "4bf487f3-4fc0-48ed-bd95-17cc7ef254d7",
+  "type": "sequence",
+  "tier": 3,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 13، ؟، 208، 832",
+    "options": ["52", "51", "62", "42"],
+    "rule": {
+      "kind": "geometric",
+      "start": 13,
+      "ratio": 4
+    },
+    "missingIndex": 1,
+    "termsCount": 4
+  },
+  "answer": "52"
+}

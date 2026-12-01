@@ -1,0 +1,14 @@
+{
+  "id": "c5fa0684-402b-4f7b-9f18-fdd8241d6a6b",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 45 + 40",
+    "options": ["83", "95", "85", "84"],
+    "a": 45,
+    "b": 40,
+    "op": "+"
+  },
+  "answer": "85"
+}

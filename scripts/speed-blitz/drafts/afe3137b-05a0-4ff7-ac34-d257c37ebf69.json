@@ -1,0 +1,14 @@
+{
+  "id": "afe3137b-05a0-4ff7-ac34-d257c37ebf69",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 + 39",
+    "options": ["43", "52", "53", "51"],
+    "a": 14,
+    "b": 39,
+    "op": "+"
+  },
+  "answer": "53"
+}

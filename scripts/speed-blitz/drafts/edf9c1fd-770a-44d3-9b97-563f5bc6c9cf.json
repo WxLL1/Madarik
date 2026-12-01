@@ -1,0 +1,12 @@
+{
+  "id": "edf9c1fd-770a-44d3-9b97-563f5bc6c9cf",
+  "type": "odd_one_out",
+  "tier": 2,
+  "payload": {
+    "kind": "odd_one_out",
+    "prompt": "أيّ كلمة لا تنتمي إلى المجموعة؟",
+    "options": ["صحفي", "خس", "صيدلي", "نجار"],
+    "categories": ["المهن", "الخضروات", "المهن", "المهن"]
+  },
+  "answer": "خس"
+}

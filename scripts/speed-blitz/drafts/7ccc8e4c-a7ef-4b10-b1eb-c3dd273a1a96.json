@@ -1,0 +1,14 @@
+{
+  "id": "7ccc8e4c-a7ef-4b10-b1eb-c3dd273a1a96",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 3 + 22",
+    "options": ["25", "24", "0", "15"],
+    "a": 3,
+    "b": 22,
+    "op": "+"
+  },
+  "answer": "25"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "b8da7b0d-dea1-401d-9d3f-435911bbd928",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ فكر، إبداع، فكر، إبداع",
+    "options": ["موجة", "ياقوت", "برق", "فكر"],
+    "cycle": ["فكر", "إبداع"],
+    "shownCount": 4
+  },
+  "answer": "فكر"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "a691db22-5dc6-45af-bcef-a8dbf00f612d",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ شروق، غروب، شروق، غروب، شروق، غروب",
+    "options": ["شلال", "برق", "شروق", "فضة"],
+    "cycle": ["شروق", "غروب"],
+    "shownCount": 6
+  },
+  "answer": "شروق"
+}

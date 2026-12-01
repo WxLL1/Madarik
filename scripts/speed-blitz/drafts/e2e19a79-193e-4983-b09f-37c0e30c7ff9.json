@@ -1,0 +1,14 @@
+{
+  "id": "e2e19a79-193e-4983-b09f-37c0e30c7ff9",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 + 53",
+    "options": ["0", "71", "61", "73"],
+    "a": 18,
+    "b": 53,
+    "op": "+"
+  },
+  "answer": "71"
+}

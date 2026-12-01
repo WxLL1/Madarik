@@ -1,0 +1,13 @@
+{
+  "id": "3ea1456a-adc0-439d-918c-8edc6f1ddaa6",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ سبب، نتيجة، سبب، نتيجة، سبب",
+    "options": ["مجرة", "نتيجة", "صيف", "نور"],
+    "cycle": ["سبب", "نتيجة"],
+    "shownCount": 5
+  },
+  "answer": "نتيجة"
+}

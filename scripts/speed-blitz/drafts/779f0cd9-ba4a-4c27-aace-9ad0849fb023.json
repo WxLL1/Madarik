@@ -1,0 +1,14 @@
+{
+  "id": "779f0cd9-ba4a-4c27-aace-9ad0849fb023",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 63 ÷ 7",
+    "options": ["9", "70", "19", "11"],
+    "a": 63,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "9"
+}

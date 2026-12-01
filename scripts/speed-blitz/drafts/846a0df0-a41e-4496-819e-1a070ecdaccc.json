@@ -1,0 +1,14 @@
+{
+  "id": "846a0df0-a41e-4496-819e-1a070ecdaccc",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 7 × 19",
+    "options": ["133", "143", "126", "135"],
+    "a": 7,
+    "b": 19,
+    "op": "×"
+  },
+  "answer": "133"
+}

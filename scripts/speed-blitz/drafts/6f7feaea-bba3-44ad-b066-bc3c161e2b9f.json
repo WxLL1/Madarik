@@ -1,0 +1,13 @@
+{
+  "id": "6f7feaea-bba3-44ad-b066-bc3c161e2b9f",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ عود، ناي، عود، ناي، عود",
+    "options": ["دفتر", "ناي", "فجر", "ظلام"],
+    "cycle": ["عود", "ناي"],
+    "shownCount": 5
+  },
+  "answer": "ناي"
+}

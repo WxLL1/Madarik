@@ -1,0 +1,14 @@
+{
+  "id": "ce360465-71f0-4348-bc96-f837ceecf97a",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 289 ÷ 17",
+    "options": ["272", "15", "17", "306"],
+    "a": 289,
+    "b": 17,
+    "op": "÷"
+  },
+  "answer": "17"
+}

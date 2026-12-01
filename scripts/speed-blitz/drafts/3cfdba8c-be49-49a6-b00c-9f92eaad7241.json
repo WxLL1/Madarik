@@ -1,0 +1,13 @@
+{
+  "id": "3cfdba8c-be49-49a6-b00c-9f92eaad7241",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ تفاح، موز، عنب، تفاح",
+    "options": ["جزيرة", "غسق", "موجة", "موز"],
+    "cycle": ["تفاح", "موز", "عنب"],
+    "shownCount": 4
+  },
+  "answer": "موز"
+}

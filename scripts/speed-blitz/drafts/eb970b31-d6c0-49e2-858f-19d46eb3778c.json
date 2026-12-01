@@ -1,0 +1,14 @@
+{
+  "id": "eb970b31-d6c0-49e2-858f-19d46eb3778c",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 35 ÷ 7",
+    "options": ["5", "28", "42", "7"],
+    "a": 35,
+    "b": 7,
+    "op": "÷"
+  },
+  "answer": "5"
+}

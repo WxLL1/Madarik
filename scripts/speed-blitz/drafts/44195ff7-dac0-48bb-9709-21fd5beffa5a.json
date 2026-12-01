@@ -1,0 +1,13 @@
+{
+  "id": "44195ff7-dac0-48bb-9709-21fd5beffa5a",
+  "type": "pattern",
+  "tier": 1,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ سهم، قوس، سهم، قوس، سهم، قوس",
+    "options": ["خشب", "موجة", "سهم", "سماء"],
+    "cycle": ["سهم", "قوس"],
+    "shownCount": 6
+  },
+  "answer": "سهم"
+}

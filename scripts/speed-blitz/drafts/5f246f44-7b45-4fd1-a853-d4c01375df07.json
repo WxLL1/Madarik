@@ -1,0 +1,14 @@
+{
+  "id": "5f246f44-7b45-4fd1-a853-d4c01375df07",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 18 ÷ 3",
+    "options": ["15", "21", "4", "6"],
+    "a": 18,
+    "b": 3,
+    "op": "÷"
+  },
+  "answer": "6"
+}

@@ -1237,6 +1237,8 @@ export interface BlitzGenerationPlan {
   readonly perTier: number;
   readonly tiers: readonly BlitzQuestionTier[];
   readonly types: readonly (typeof BLITZ_QUESTION_TYPES)[number][];
+  /** Optional canonical keys to avoid drawing (e.g. already-banked stems). */
+  readonly excludeKeys?: ReadonlySet<string>;
 }
 
 /**
@@ -1314,7 +1316,7 @@ export function generateBlitzQuestions(
   plan: BlitzGenerationPlan,
   random: RandomSource,
 ): BlitzBankItem[] {
-  const seenKeys = new Set<string>();
+  const seenKeys = new Set<string>(plan.excludeKeys);
   const items: BlitzBankItem[] = [];
 
   for (const { tier, type } of planGeneration(plan.perTier, plan.tiers, plan.types)) {
@@ -1411,15 +1413,15 @@ export async function generateBlitzDrafts(options: {
     options.outputDirectory ?? DEFAULT_SPEED_BLITZ_DRAFT_DIRECTORY;
   const existing = await readExistingDrafts(outputDirectory);
 
+  const existingKeys = new Set(existing.map(canonicalQuestionKey));
   const tiers: readonly BlitzQuestionTier[] =
     options.tier === "all" ? [1, 2, 3] : [options.tier];
   const types = options.type === "all" ? [...BLITZ_QUESTION_TYPES] : [options.type];
   const items = generateBlitzQuestions(
-    { perTier: options.perTier, tiers, types },
+    { perTier: options.perTier, tiers, types, excludeKeys: existingKeys },
     options.random ?? Math.random,
   );
 
-  const existingKeys = new Set(existing.map(canonicalQuestionKey));
   const written: string[] = [];
   await mkdir(outputDirectory, { recursive: true });
   for (const item of items) {

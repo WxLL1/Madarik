@@ -1,0 +1,13 @@
+{
+  "id": "1613eaa1-0a11-4bdd-b637-6afe8f9cafcc",
+  "type": "pattern",
+  "tier": 2,
+  "payload": {
+    "kind": "pattern",
+    "prompt": "ما العنصر التالي في النمط؟ وادي، سهل، هضبة، وادي",
+    "options": ["مصباح", "سهل", "نهر", "جسر"],
+    "cycle": ["وادي", "سهل", "هضبة"],
+    "shownCount": 4
+  },
+  "answer": "سهل"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "248447f5-b2be-4257-89ae-68e5330374a8",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 57 + 36",
+    "options": ["95", "92", "93", "91"],
+    "a": 57,
+    "b": 36,
+    "op": "+"
+  },
+  "answer": "93"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "53a8b8c7-8b81-4192-bfc8-db920dc1832e",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 34 − 28",
+    "options": ["6", "62", "16", "5"],
+    "a": 34,
+    "b": 28,
+    "op": "−"
+  },
+  "answer": "6"
+}

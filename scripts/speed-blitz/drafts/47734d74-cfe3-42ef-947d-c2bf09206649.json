@@ -1,0 +1,14 @@
+{
+  "id": "47734d74-cfe3-42ef-947d-c2bf09206649",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 21 − 4",
+    "options": ["16", "17", "7", "18"],
+    "a": 21,
+    "b": 4,
+    "op": "−"
+  },
+  "answer": "17"
+}

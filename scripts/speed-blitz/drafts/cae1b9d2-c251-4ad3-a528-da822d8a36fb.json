@@ -1,0 +1,14 @@
+{
+  "id": "cae1b9d2-c251-4ad3-a528-da822d8a36fb",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 20 + 8",
+    "options": ["28", "29", "26", "12"],
+    "a": 20,
+    "b": 8,
+    "op": "+"
+  },
+  "answer": "28"
+}

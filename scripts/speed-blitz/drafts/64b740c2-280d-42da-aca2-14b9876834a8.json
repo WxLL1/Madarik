@@ -1,0 +1,14 @@
+{
+  "id": "64b740c2-280d-42da-aca2-14b9876834a8",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 47 − 23",
+    "options": ["23", "70", "24", "25"],
+    "a": 47,
+    "b": 23,
+    "op": "−"
+  },
+  "answer": "24"
+}

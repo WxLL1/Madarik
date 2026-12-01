@@ -1,0 +1,18 @@
+{
+  "id": "76081609-f77a-443b-915e-3a3316dbe021",
+  "type": "sequence",
+  "tier": 1,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 16، 23، ؟، 37",
+    "options": ["29", "30", "37", "23"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 16,
+      "step": 7
+    },
+    "missingIndex": 2,
+    "termsCount": 4
+  },
+  "answer": "30"
+}

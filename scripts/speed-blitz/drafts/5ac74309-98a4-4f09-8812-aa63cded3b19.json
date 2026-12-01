@@ -1,0 +1,18 @@
+{
+  "id": "5ac74309-98a4-4f09-8812-aa63cded3b19",
+  "type": "sequence",
+  "tier": 2,
+  "payload": {
+    "kind": "sequence",
+    "prompt": "ما العدد الناقص في المتتالية؟ 5، ؟، 25، 35، 45، 55",
+    "options": ["5", "15", "17", "13"],
+    "rule": {
+      "kind": "arithmetic",
+      "start": 5,
+      "step": 10
+    },
+    "missingIndex": 1,
+    "termsCount": 6
+  },
+  "answer": "15"
+}

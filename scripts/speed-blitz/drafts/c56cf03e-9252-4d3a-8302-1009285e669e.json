@@ -1,0 +1,14 @@
+{
+  "id": "c56cf03e-9252-4d3a-8302-1009285e669e",
+  "type": "arithmetic",
+  "tier": 1,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 14 + 8",
+    "options": ["32", "22", "23", "6"],
+    "a": 14,
+    "b": 8,
+    "op": "+"
+  },
+  "answer": "22"
+}

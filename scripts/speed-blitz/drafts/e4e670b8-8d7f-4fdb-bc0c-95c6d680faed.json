@@ -1,0 +1,12 @@
+{
+  "id": "e4e670b8-8d7f-4fdb-bc0c-95c6d680faed",
+  "type": "odd_one_out",
+  "tier": 2,
+  "payload": {
+    "kind": "odd_one_out",
+    "prompt": "أيّ كلمة لا تنتمي إلى المجموعة؟",
+    "options": ["نعامة", "طبيب", "محاسب", "رسام"],
+    "categories": ["الطيور", "المهن", "المهن", "المهن"]
+  },
+  "answer": "نعامة"
+}

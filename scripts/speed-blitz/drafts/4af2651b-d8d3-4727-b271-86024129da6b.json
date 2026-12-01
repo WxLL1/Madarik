@@ -1,0 +1,14 @@
+{
+  "id": "4af2651b-d8d3-4727-b271-86024129da6b",
+  "type": "arithmetic",
+  "tier": 3,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 210 ÷ 15",
+    "options": ["24", "16", "14", "195"],
+    "a": 210,
+    "b": 15,
+    "op": "÷"
+  },
+  "answer": "14"
+}

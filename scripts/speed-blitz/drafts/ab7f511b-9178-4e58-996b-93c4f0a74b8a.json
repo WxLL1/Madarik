@@ -1,0 +1,14 @@
+{
+  "id": "ab7f511b-9178-4e58-996b-93c4f0a74b8a",
+  "type": "arithmetic",
+  "tier": 2,
+  "payload": {
+    "kind": "arithmetic",
+    "prompt": "احسب: 56 − 40",
+    "options": ["17", "18", "96", "16"],
+    "a": 56,
+    "b": 40,
+    "op": "−"
+  },
+  "answer": "16"
+}

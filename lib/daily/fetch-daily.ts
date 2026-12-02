@@ -1,10 +1,7 @@
-import { dailyErrorResponseSchema } from "@/lib/api/daily";
-import {
-  dailyBundlePayloadSchema,
-  type DailyBundlePayload,
-} from "@/lib/game/daily-bundle";
+import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
+import { DAILY_PUZZLE_QUERY_KEY } from "@/lib/query-keys";
 
-export const DAILY_PUZZLE_QUERY_KEY = "daily-puzzle" as const;
+export { DAILY_PUZZLE_QUERY_KEY };
 
 export const DAILY_FETCH_ERROR_CODES = [
   "NETWORK_ERROR",
@@ -75,6 +72,7 @@ async function requestDailyBundle(
   }
 
   if (!response.ok) {
+    const { dailyErrorResponseSchema } = await import("@/lib/api/daily");
     const parsedError = dailyErrorResponseSchema.safeParse(body);
     throw new DailyFetchError(
       parsedError.success ? parsedError.data.error.code : "INTERNAL_ERROR",
@@ -82,6 +80,7 @@ async function requestDailyBundle(
     );
   }
 
+  const { dailyBundlePayloadSchema } = await import("@/lib/game/daily-bundle");
   const parsedPayload = dailyBundlePayloadSchema.safeParse(body);
   return parsedPayload.success ? parsedPayload.data : null;
 }

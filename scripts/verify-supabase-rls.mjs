@@ -62,6 +62,8 @@ const progressionFunctions = [
   "get_daily_state",
   "get_blitz_state",
   "get_daily_logic_candidates",
+  "get_nback_state",
+  "start_blitz_run",
 ];
 
 for (const fn of progressionFunctions) {

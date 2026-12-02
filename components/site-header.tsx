@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
@@ -14,7 +15,11 @@ const DESKTOP_NAV_LINKS = [
   { href: "/about", label: "عن مدارك" },
 ] as const;
 
-export function SiteHeader() {
+export function SiteHeader({
+  accountMenu,
+}: {
+  readonly accountMenu?: ReactNode;
+} = {}) {
   const pathname = usePathname();
 
   return (
@@ -40,7 +45,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={item.href === "/about" ? false : undefined}
+                prefetch={item.href === "/" ? undefined : false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-md px-3 text-sm leading-relaxed outline-offset-2 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -64,7 +69,7 @@ export function SiteHeader() {
         </Link>
 
         <div className="ms-1 flex items-center sm:ms-2 md:ms-auto">
-          <AccountMenu />
+          {accountMenu ?? <AccountMenu />}
         </div>
       </div>
     </header>

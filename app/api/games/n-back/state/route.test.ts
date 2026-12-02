@@ -60,13 +60,18 @@ describe("GET /api/games/n-back/state", () => {
 
   it("returns fresh-account defaults when no progress or results exist", async () => {
     const client = useClient();
-    client.enqueue("game_progress", { data: null, error: null });
-    client.enqueue("game_results", { data: [], error: null });
+    client.rpc.mockResolvedValue({
+      data: { progress_row: null, qualifying_two_back_sessions: 0 },
+      error: null,
+    });
 
     const response = await nBackState();
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(client.rpc).toHaveBeenCalledWith("get_nback_state", {
+      p_user_id: "user-1",
+    });
     expect(nBackStateResponseSchema.parse(await response.json())).toEqual({
       unlockedLevel: 2,
       qualifyingTwoBackSessions: 0,
@@ -78,17 +83,11 @@ describe("GET /api/games/n-back/state", () => {
 
   it("counts qualifying >= 80% 2-Back sessions and remaining count toward 3-Back", async () => {
     const client = useClient();
-    client.enqueue("game_progress", {
-      data: { plays: 4, best_score: 86, unlocked: { level: 2 } },
-      error: null,
-    });
-    client.enqueue("game_results", {
-      data: [
-        { payload: { level: 2, correct: 18, decisions: 22, accuracy: 81.82 } },
-        { payload: { level: 2, correct: 15, decisions: 22, accuracy: 68.18 } },
-        { payload: { level: 2, correct: 16, decisions: 20 } }, // 80% fallback compute
-        { payload: { bad: true } },
-      ],
+    client.rpc.mockResolvedValue({
+      data: {
+        progress_row: { plays: 4, best_score: 86, unlocked: { level: 2 } },
+        qualifying_two_back_sessions: 2,
+      },
       error: null,
     });
 
@@ -106,16 +105,11 @@ describe("GET /api/games/n-back/state", () => {
 
   it("reports 3-Back unlocked with 0 remaining sessions once promoted", async () => {
     const client = useClient();
-    client.enqueue("game_progress", {
-      data: { plays: 6, best_score: 95, unlocked: { level: 3 } },
-      error: null,
-    });
-    client.enqueue("game_results", {
-      data: [
-        { payload: { accuracy: 80 } },
-        { payload: { accuracy: 85 } },
-        { payload: { accuracy: 90 } },
-      ],
+    client.rpc.mockResolvedValue({
+      data: {
+        progress_row: { plays: 6, best_score: 95, unlocked: { level: 3 } },
+        qualifying_two_back_sessions: 3,
+      },
       error: null,
     });
 
@@ -133,11 +127,10 @@ describe("GET /api/games/n-back/state", () => {
 
   it("maps database errors to the typed 500", async () => {
     const client = useClient();
-    client.enqueue("game_progress", {
+    client.rpc.mockResolvedValue({
       data: null,
       error: { message: "connection failed" },
     });
-    client.enqueue("game_results", { data: [], error: null });
 
     const response = await nBackState();
 

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { SudokuSize } from "@/lib/game/sudoku";
+import { SUDOKU_NEXT_QUERY_KEY } from "@/lib/query-keys";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
   fetchSudokuNext,
@@ -10,7 +11,7 @@ import {
   SudokuFetchError,
 } from "./fetch-sudoku-next";
 
-export const SUDOKU_NEXT_QUERY_KEY = "sudoku-next" as const;
+export { SUDOKU_NEXT_QUERY_KEY };
 const SUDOKU_NEXT_STALE_TIME_MS = 12 * 60 * 60 * 1000;
 
 /**

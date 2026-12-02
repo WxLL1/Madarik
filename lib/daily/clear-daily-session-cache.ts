@@ -2,8 +2,8 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
+import { DAILY_STATE_QUERY_KEY } from "@/lib/query-keys";
 import { useDailyAttemptStore } from "./daily-attempt-store";
-import { DAILY_STATE_QUERY_KEY } from "./use-daily-state";
 
 /**
  * Clears every daily-session artifact when the signed-in identity changes:

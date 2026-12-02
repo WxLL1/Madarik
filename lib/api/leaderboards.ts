@@ -1,13 +1,20 @@
 import { z } from "zod";
 
+import {
+  LEADERBOARD_GAMES,
+  leaderboardCategories,
+  type LeaderboardGame,
+} from "@/lib/api/leaderboard-constants";
+
 /**
  * The GET /api/leaderboards response (PRD §5.11, §8): DB-backed top-20 rows
  * under the fixed conditions computed by the get_leaderboard SQL function.
  * Public: guests see the board with a sign-in prompt; they never appear on it.
  */
 
-export const leaderboardGameSchema = z.enum(["speed_blitz", "xp"]);
-export type LeaderboardGame = z.infer<typeof leaderboardGameSchema>;
+export const leaderboardGameSchema = z.enum(LEADERBOARD_GAMES);
+export type { LeaderboardGame };
+export { leaderboardCategories };
 
 export const leaderboardRowSchema = z.strictObject({
   displayName: z.string().min(1),
@@ -22,14 +29,6 @@ export const leaderboardResponseSchema = z.strictObject({
   rows: z.array(leaderboardRowSchema),
 });
 export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
-
-/** The fixed-condition categories per game (PRD §5.11). */
-export const leaderboardCategories: Readonly<
-  Record<LeaderboardGame, readonly string[] | null>
-> = {
-  speed_blitz: null,
-  xp: null,
-};
 
 export const leaderboardQuerySchema = z.strictObject({
   game: leaderboardGameSchema,

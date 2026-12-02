@@ -4,7 +4,9 @@ import {
   type BlitzStateResponse,
 } from "@/lib/api/speed-blitz";
 
-export const BLITZ_STATE_QUERY_KEY = "blitz-state" as const;
+import { BLITZ_STATE_QUERY_KEY } from "@/lib/query-keys";
+
+export { BLITZ_STATE_QUERY_KEY };
 
 /**
  * Client-side reasons loading Speed Blitz state can fail. Mirrors

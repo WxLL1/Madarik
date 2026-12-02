@@ -1,28 +1,9 @@
-import { z } from "zod";
-
 const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CIVIL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** An ISO calendar date in YYYY-MM-DD form, without a time or timezone. */
 export type CivilDate = string;
-
-/**
- * The zod contract for any persisted or transmitted civil date (store schema,
- * API contracts): the string shape plus a real calendar date, validated through
- * the same parser the date helpers use.
- */
-export const civilDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Must use YYYY-MM-DD format")
-  .refine((value) => {
-    try {
-      addCivilDays(value, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Must be a valid calendar date");
 
 function parseCivilDate(value: CivilDate): Date {
   if (typeof value !== "string") {

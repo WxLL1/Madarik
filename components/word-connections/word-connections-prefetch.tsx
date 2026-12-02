@@ -6,9 +6,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchCachedWordConnectionsNextForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
+import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { createQueryClient } from "@/lib/query-client";
+import { WORD_CONNECTIONS_NEXT_QUERY_KEY } from "@/lib/query-keys";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
-import { WORD_CONNECTIONS_NEXT_QUERY_KEY } from "@/lib/word-connections/fetch-word-connections-next";
 
 export function WordConnectionsPrefetchFallback() {
   return (
@@ -46,13 +47,13 @@ export async function WordConnectionsPrefetch({
   const today = getRiyadhToday(new Date());
   const queryClient = createQueryClient();
 
-  let userId: string | null = null;
+  let session = null;
   try {
-    const session = await getSession();
-    userId = session?.user.id ?? null;
+    session = await getSession();
   } catch {
-    userId = null;
+    session = null;
   }
+  const userId = session?.user.id ?? null;
 
   try {
     const data = await fetchCachedWordConnectionsNextForUser({
@@ -68,6 +69,8 @@ export async function WordConnectionsPrefetch({
   }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+    </ServerSessionProvider>
   );
 }

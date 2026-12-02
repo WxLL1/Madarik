@@ -5,14 +5,21 @@ import type { ReactNode } from "react";
 import { BlitzSurface } from "@/components/speed-blitz/blitz-surface";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedLeaderboard } from "@/lib/api/public-cache";
-import { fetchBlitzStateForUser } from "@/lib/api/user-state-server";
+import {
+  fetchBlitzStateForUser,
+  getCachedRequestMeSummary,
+} from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/fetch-leaderboard";
+import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import { createQueryClient } from "@/lib/query-client";
-import { BLITZ_STATE_QUERY_KEY } from "@/lib/speed-blitz/fetch-blitz-state";
+import {
+  BLITZ_STATE_QUERY_KEY,
+  LEADERBOARDS_QUERY_KEY,
+  ME_QUERY_KEY,
+} from "@/lib/query-keys";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export function SpeedBlitzPrefetchFallback() {
@@ -65,26 +72,30 @@ export async function SpeedBlitzPrefetch({
     );
   }
 
-  const userId =
-    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const userId = session?.user.id ?? null;
   if (userId !== null) {
-    try {
-      const blitzState = await fetchBlitzStateForUser(
-        createSupabaseServiceRoleClient(),
-        userId,
-        today,
+    const [blitzStateResult, meResult] = await Promise.allSettled([
+      fetchBlitzStateForUser(createSupabaseServiceRoleClient(), userId, today),
+      getCachedRequestMeSummary(userId, today),
+    ]);
+    if (blitzStateResult.status === "fulfilled" && blitzStateResult.value !== null) {
+      queryClient.setQueryData(
+        [BLITZ_STATE_QUERY_KEY, userId, today],
+        blitzStateResult.value,
       );
-      if (blitzState !== null) {
-        queryClient.setQueryData([BLITZ_STATE_QUERY_KEY, userId, today], blitzState);
-      }
-    } catch {
-      // Client query handles retryable errors cleanly.
+    }
+    if (meResult.status === "fulfilled" && meResult.value !== null) {
+      queryClient.setQueryData([ME_QUERY_KEY, userId], meResult.value);
     }
   }
 
   return (
-    <RiyadhTodayProvider value={today}>
-      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
-    </RiyadhTodayProvider>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <RiyadhTodayProvider value={today}>
+        <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+      </RiyadhTodayProvider>
+    </ServerSessionProvider>
   );
 }

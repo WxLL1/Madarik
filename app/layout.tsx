@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Suspense } from "react";
 
+import { ServerAccountMenu } from "@/components/auth/server-account-menu";
 import { ServerSessionBridge } from "@/components/auth/server-session-bridge";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
 import { QueryProvider } from "@/components/query-provider";
 import { DirectionProvider } from "@/components/ui/direction";
@@ -58,7 +60,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={null}>
               <ServerSessionBridge />
             </Suspense>
-            <SiteHeader />
+            <SiteHeader
+              accountMenu={
+                <Suspense
+                  fallback={
+                    <Skeleton className="size-11 rounded-full" aria-hidden="true" />
+                  }
+                >
+                  <ServerAccountMenu />
+                </Suspense>
+              }
+            />
             <main className="flex flex-1 flex-col">{children}</main>
             <SiteFooter />
             <FirstVisitTracker />

@@ -1,5 +1,6 @@
 import {
   verifyDailyLogicSolution,
+  verifyDailyLogicSolutionById,
   verifyDailySudokuSolution,
 } from "@/lib/api/daily-server";
 import { dailyFinishSchema } from "@/lib/api/game-payloads";
@@ -11,11 +12,13 @@ import {
   recordGameResult,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { getCachedDailyBundle } from "@/lib/api/public-cache";
+import { getServerEnv } from "@/lib/env.server";
 import {
   isValidDailyBundleFinish,
   stripDailyStageProofs,
 } from "@/lib/game/daily-bundle";
-import { getRiyadhToday } from "@/lib/game/riyadh-date";
+import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 /**
@@ -78,13 +81,33 @@ async function handlePOST(request: Request): Promise<Response> {
       if (stage.logicSolution === undefined) {
         return createGameErrorResponse("SOLUTION_MISMATCH");
       }
-      const logicCheck = await verifyDailyLogicSolution(
-        client,
-        today,
-        stage.stageIndex,
-        stage.difficulty,
-        stage.logicSolution,
-      );
+
+      let cachedPuzzleId: number | null = null;
+      try {
+        const { MADARIK_LAUNCH_DATE } = getServerEnv();
+        const number = getPuzzleNumber(MADARIK_LAUNCH_DATE, today);
+        const bundle = await getCachedDailyBundle(today, number);
+        const bundleStage = bundle.stages[stage.stageIndex];
+        if (
+          bundleStage?.game === "logic_grid" &&
+          bundleStage.difficulty === stage.difficulty
+        ) {
+          cachedPuzzleId = bundleStage.puzzleId;
+        }
+      } catch {
+        // Fallback to direct DB resolution when cache store is unavailable (e.g. unit tests).
+      }
+
+      const logicCheck =
+        cachedPuzzleId !== null
+          ? await verifyDailyLogicSolutionById(client, cachedPuzzleId, stage.logicSolution)
+          : await verifyDailyLogicSolution(
+              client,
+              today,
+              stage.stageIndex,
+              stage.difficulty,
+              stage.logicSolution,
+            );
       if (!logicCheck.ok) {
         return createGameErrorResponse("PUZZLE_UNAVAILABLE");
       }

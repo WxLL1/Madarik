@@ -2,9 +2,11 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
-import { SUDOKU_NEXT_QUERY_KEY } from "./use-sudoku-next";
+import {
+  LEADERBOARDS_QUERY_KEY,
+  ME_QUERY_KEY,
+  SUDOKU_NEXT_QUERY_KEY,
+} from "@/lib/query-keys";
 
 /**
  * Drops cached Sudoku puzzle/unlock responses whenever the signed-in identity

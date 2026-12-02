@@ -1,6 +1,13 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 export interface SessionHintUser {
   readonly id: string;
@@ -12,9 +19,34 @@ export interface SessionHintUser {
   readonly updatedAt: Date;
 }
 
-interface ServerSessionHint {
+export interface ServerSessionHint {
   readonly resolved: boolean;
   readonly user: SessionHintUser | null;
+}
+
+const ServerSessionContext = createContext<ServerSessionHint | null>(null);
+
+/**
+ * Provides the server-resolved session directly to client descendants during SSR
+ * streaming inside `<Suspense>` boundaries so initial streamed HTML renders real
+ * authenticated or guest UI instead of skeletons.
+ */
+export function ServerSessionProvider({
+  user,
+  children,
+}: {
+  readonly user: SessionHintUser | null;
+  readonly children: ReactNode;
+}) {
+  const value = useMemo<ServerSessionHint>(
+    () => ({ resolved: true, user }),
+    [user],
+  );
+  return createElement(ServerSessionContext.Provider, { value }, children);
+}
+
+export function useServerSessionContext(): ServerSessionHint | null {
+  return useContext(ServerSessionContext);
 }
 
 const INITIAL_HINT: ServerSessionHint = {

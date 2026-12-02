@@ -1,28 +1,30 @@
 "use client";
 
-import { authClient } from "@/lib/auth-client";
-import { useServerSessionHint } from "./server-session-hint";
+import {
+  useServerSessionContext,
+  useServerSessionHint,
+} from "./server-session-hint";
 
 /**
- * One stable session contract for client components. Uses the streamed server
- * session hint as soon as available so components do not wait on a post-mount
- * GET /api/auth/get-session round-trip, while always deferring to Better Auth
- * once its live client atom resolves.
+ * One stable session contract for client components. Reads the server-streamed
+ * `ServerSessionContext` immediately during SSR inside resolved `<Suspense>`
+ * boundaries, and defers to `serverHint` once client hydration/sign-out updates
+ * it — avoiding automatic `GET /api/auth/get-session` requests on every page load.
  */
 export function useMadarikSession() {
-  const { data, isPending } = authClient.useSession();
+  const serverContext = useServerSessionContext();
   const serverHint = useServerSessionHint();
-
-  if (!isPending) {
-    return {
-      user: data?.user ?? null,
-      isPending: false,
-    };
-  }
 
   if (serverHint.resolved) {
     return {
       user: serverHint.user,
+      isPending: false,
+    };
+  }
+
+  if (serverContext !== null && serverContext.resolved) {
+    return {
+      user: serverContext.user,
       isPending: false,
     };
   }

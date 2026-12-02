@@ -16,7 +16,7 @@ import {
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
 import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
-import { DAILY_STAGE_COUNT } from "@/lib/game/daily-bundle";
+import { DAILY_STAGE_COUNT } from "@/lib/game/daily-constants";
 import {
   dailyServerStateToRecord,
   resolveHomePuzzleCardState,

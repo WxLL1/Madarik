@@ -6,8 +6,9 @@ import { LogicSurface } from "@/components/logic-grid/logic-surface";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchCachedLogicNextForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
-import { LOGIC_NEXT_QUERY_KEY } from "@/lib/logic/fetch-logic-next";
+import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { createQueryClient } from "@/lib/query-client";
+import { LOGIC_NEXT_QUERY_KEY } from "@/lib/query-keys";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export function LogicPrefetchFallback() {
@@ -57,13 +58,13 @@ export async function LogicPrefetch({
   await connection();
   const queryClient = createQueryClient();
 
-  let userId: string | null = null;
+  let session = null;
   try {
-    const session = await getSession();
-    userId = session?.user.id ?? null;
+    session = await getSession();
   } catch {
-    userId = null;
+    session = null;
   }
+  const userId = session?.user.id ?? null;
 
   try {
     const result = await fetchCachedLogicNextForUser({
@@ -83,6 +84,8 @@ export async function LogicPrefetch({
   }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+    </ServerSessionProvider>
   );
 }

@@ -7,16 +7,23 @@ import {
   getCachedDailyBundle,
   getCachedLeaderboard,
 } from "@/lib/api/public-cache";
-import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
+import {
+  fetchDailyStateForUser,
+  getCachedRequestMeSummary,
+} from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
-import { DAILY_PUZZLE_QUERY_KEY } from "@/lib/daily/fetch-daily";
-import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/fetch-daily-state";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/fetch-leaderboard";
+import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import { createQueryClient } from "@/lib/query-client";
+import {
+  DAILY_PUZZLE_QUERY_KEY,
+  DAILY_STATE_QUERY_KEY,
+  LEADERBOARDS_QUERY_KEY,
+  ME_QUERY_KEY,
+} from "@/lib/query-keys";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 function tryGetPuzzleNumber(launchDate: string, today: string): number | null {
@@ -38,6 +45,20 @@ export function TodayPuzzleCardFallback() {
       <Skeleton className="mt-auto h-11 w-40" />
       <p className="sr-only">جارٍ تحميل لغز اليوم…</p>
     </div>
+  );
+}
+
+export function ProfileStreakStripFallback() {
+  return (
+    <section
+      aria-label="ملخص الحساب والسلسلة"
+      aria-busy="true"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+    >
+      <Skeleton className="h-5 w-64 max-w-full" />
+      <Skeleton className="h-11 w-32" />
+      <p className="sr-only">جارٍ تحميل ملخص الحساب…</p>
+    </section>
   );
 }
 
@@ -95,8 +116,9 @@ export async function HomeDailyPrefetch({
     queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
   }
 
-  const userId =
-    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const userId = session?.user.id ?? null;
   if (userId !== null) {
     try {
       const dailyState = await fetchDailyStateForUser(
@@ -113,9 +135,41 @@ export async function HomeDailyPrefetch({
   }
 
   return (
-    <RiyadhTodayProvider value={today}>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <RiyadhTodayProvider value={today}>
+        <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+      </RiyadhTodayProvider>
+    </ServerSessionProvider>
+  );
+}
+
+export async function HomeMePrefetch({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  await connection();
+  const today = getRiyadhToday(new Date());
+  const queryClient = createQueryClient();
+
+  let session = null;
+  try {
+    session = await getSession();
+  } catch {
+    session = null;
+  }
+
+  if (session !== null) {
+    const me = await getCachedRequestMeSummary(session.user.id, today);
+    if (me !== null) {
+      queryClient.setQueryData([ME_QUERY_KEY, session.user.id], me);
+    }
+  }
+
+  return (
+    <ServerSessionProvider user={session?.user ?? null}>
       <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
-    </RiyadhTodayProvider>
+    </ServerSessionProvider>
   );
 }
 
@@ -129,9 +183,10 @@ export async function HomeLeaderboardPrefetch({
   const weekStart = resolveBlitzWeekStart(today);
   const queryClient = createQueryClient();
 
-  const [blitzResult, xpResult] = await Promise.allSettled([
+  const [blitzResult, xpResult, sessionResult] = await Promise.allSettled([
     getCachedLeaderboard("speed_blitz", weekStart),
     getCachedLeaderboard("xp", null),
+    getSession(),
   ]);
 
   if (blitzResult.status === "fulfilled") {
@@ -147,9 +202,20 @@ export async function HomeLeaderboardPrefetch({
     );
   }
 
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  if (session !== null) {
+    const me = await getCachedRequestMeSummary(session.user.id, today);
+    if (me !== null) {
+      queryClient.setQueryData([ME_QUERY_KEY, session.user.id], me);
+    }
+  }
+
   return (
-    <RiyadhTodayProvider value={today}>
-      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
-    </RiyadhTodayProvider>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <RiyadhTodayProvider value={today}>
+        <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+      </RiyadhTodayProvider>
+    </ServerSessionProvider>
   );
 }

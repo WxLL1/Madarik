@@ -1,9 +1,8 @@
 import { connection } from "next/server";
 
-import { fetchMeSummaryForUser } from "@/lib/api/user-state-server";
+import { getCachedRequestMeSummary } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 import { ClientSessionHydrator } from "./client-session-hydrator";
 
 /**
@@ -25,17 +24,8 @@ export async function ServerSessionBridge() {
     return <ClientSessionHydrator session={null} me={null} />;
   }
 
-  let me = null;
-  try {
-    const today = getRiyadhToday(new Date());
-    me = await fetchMeSummaryForUser(
-      createSupabaseServiceRoleClient(),
-      session.user.id,
-      today,
-    );
-  } catch {
-    me = null;
-  }
+  const today = getRiyadhToday(new Date());
+  const me = await getCachedRequestMeSummary(session.user.id, today);
 
   return <ClientSessionHydrator session={session} me={me} />;
 }

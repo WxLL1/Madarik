@@ -1,4 +1,5 @@
-import { getGameProgress, type MeResponse } from "@/lib/api/me";
+import type { MeResponse } from "@/lib/api/me";
+import { getGameProgress } from "@/lib/api/me-progress";
 import type { GameKey } from "@/lib/progression/daily-challenges";
 
 export interface HomeGameCardTagPart {

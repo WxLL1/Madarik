@@ -1,7 +1,7 @@
-import { gameErrorResponseSchema } from "@/lib/api/game-errors";
-import { meResponseSchema, type MeResponse } from "@/lib/api/me";
+import type { MeResponse } from "@/lib/api/me";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 
-export const ME_QUERY_KEY = "me" as const;
+export { ME_QUERY_KEY };
 
 /**
  * Client-side reason the profile could not be loaded. Mirrors the /api/me
@@ -73,6 +73,7 @@ export async function fetchMe({
   }
 
   if (!response.ok) {
+    const { gameErrorResponseSchema } = await import("@/lib/api/game-errors");
     const parsedError = gameErrorResponseSchema.safeParse(body);
     const code =
       parsedError.success && parsedError.data.error.code === "UNAUTHORIZED"
@@ -85,6 +86,7 @@ export async function fetchMe({
     );
   }
 
+  const { meResponseSchema } = await import("@/lib/api/me");
   const parsedPayload = meResponseSchema.safeParse(body);
   if (!parsedPayload.success) {
     throw new MeFetchError("INTERNAL_ERROR", "بيانات الملف الشخصي غير صالحة.");

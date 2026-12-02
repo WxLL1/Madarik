@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { z } from "zod";
 
 import {
@@ -37,8 +38,28 @@ import { getRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import type { Database } from "@/lib/supabase/database.types";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
+
+/**
+ * Per-request memoized `/api/me` summary loader shared across SSR `<Suspense>`
+ * boundaries (`ServerSessionBridge`, `ServerAccountMenu`, `HomeMePrefetch`, etc.)
+ * so `get_me_summary` runs at most once per request.
+ */
+export const getCachedRequestMeSummary = cache(
+  async (userId: string, today: CivilDate): Promise<MeResponse | null> => {
+    try {
+      return await fetchMeSummaryForUser(
+        createSupabaseServiceRoleClient(),
+        userId,
+        today,
+      );
+    } catch {
+      return null;
+    }
+  },
+);
 
 const meSummaryRpcSchema = z.strictObject({
   profile: meProfileRowSchema.nullable(),
@@ -334,27 +355,41 @@ export async function fetchCachedLogicNextForUser(options: {
 }
 
 /**
- * Cache-backed Word Connections loader for `/word-connections` SSR prefetching.
- * Never exposes today's or future scheduled daily puzzles.
+ * Cache-backed Word Connections loader for `/word-connections` SSR prefetching
+ * and `GET /api/games/word-connections/next`. Never exposes today's or future
+ * scheduled daily puzzles.
  */
 export async function fetchCachedWordConnectionsNextForUser(options: {
   readonly client: SupabaseClient<Database>;
   readonly userId: string | null;
   readonly today: CivilDate;
+  readonly excludeId?: string | null;
 }): Promise<WordConnectionsNextResponse | null> {
-  const { client, userId, today } = options;
+  const { client, userId, today, excludeId = null } = options;
 
-  const [pool, solvedResult] = await Promise.all([
+  const [poolSettled, solvedSettled] = await Promise.allSettled([
     getCachedWordConnectionsPool(today),
     userId !== null
-      ? client
-          .from("game_results")
-          .select("payload")
-          .eq("user_id", userId)
-          .eq("game", "word_connections")
-          .eq("score", 1)
+      ? Promise.resolve().then(() =>
+          client
+            .from("game_results")
+            .select("payload")
+            .eq("user_id", userId)
+            .eq("game", "word_connections")
+            .eq("score", 1),
+        )
       : Promise.resolve(null),
   ]);
+
+  if (poolSettled.status === "rejected") {
+    throw poolSettled.reason;
+  }
+  if (solvedSettled.status === "rejected") {
+    throw solvedSettled.reason;
+  }
+
+  const pool = poolSettled.value;
+  const solvedResult = solvedSettled.value;
 
   if (pool.length === 0) {
     return null;
@@ -375,7 +410,13 @@ export async function fetchCachedWordConnectionsNextForUser(options: {
 
   const unsolved = pool.filter((item) => !solvedIds.has(item.id));
   const repeat = userId !== null && unsolved.length === 0;
-  const chosen = shuffle(repeat ? pool : unsolved)[0]!;
+  const activeGroup = repeat ? pool : unsolved;
+  const withoutExcluded =
+    excludeId !== null
+      ? activeGroup.filter((item) => item.id !== excludeId)
+      : activeGroup;
+  const candidates = withoutExcluded.length > 0 ? withoutExcluded : activeGroup;
+  const chosen = shuffle(candidates)[0]!;
 
   return {
     puzzle: chosen,

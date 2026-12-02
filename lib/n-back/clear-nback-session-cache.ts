@@ -2,7 +2,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
-import { NBACK_STATE_QUERY_KEY } from "./use-nback-state";
+import { NBACK_STATE_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Drops cached N-Back unlock/session state whenever the signed-in identity

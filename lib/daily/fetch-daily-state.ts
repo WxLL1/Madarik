@@ -1,10 +1,7 @@
-import { gameErrorResponseSchema } from "@/lib/api/game-errors";
-import {
-  dailyStateResponseSchema,
-  type DailyStateResponse,
-} from "@/lib/api/daily-state";
+import type { DailyStateResponse } from "@/lib/api/daily-state";
+import { DAILY_STATE_QUERY_KEY } from "@/lib/query-keys";
 
-export const DAILY_STATE_QUERY_KEY = "daily-state" as const;
+export { DAILY_STATE_QUERY_KEY };
 
 /**
  * Client-side reason the server's daily state could not be loaded. Mirrors the
@@ -90,6 +87,7 @@ export async function fetchDailyState({
   }
 
   if (!response.ok) {
+    const { gameErrorResponseSchema } = await import("@/lib/api/game-errors");
     const parsedError = gameErrorResponseSchema.safeParse(body);
     const rawCode = parsedError.success ? parsedError.data.error.code : null;
     const code = resolveStateErrorCode(rawCode);
@@ -100,6 +98,7 @@ export async function fetchDailyState({
     );
   }
 
+  const { dailyStateResponseSchema } = await import("@/lib/api/daily-state");
   const parsedPayload = dailyStateResponseSchema.safeParse(body);
   if (!parsedPayload.success) {
     throw new DailyStateFetchError("INTERNAL_ERROR", "بيانات لغز اليوم غير صالحة.");

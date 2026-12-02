@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
-import { civilDateSchema } from "@/lib/game/riyadh-date";
+import { civilDateSchema } from "@/lib/game/civil-date-schema";
 import { difficultySchema } from "@/lib/game/schemas";
 import { anonIdSchema } from "./anon-id";
 

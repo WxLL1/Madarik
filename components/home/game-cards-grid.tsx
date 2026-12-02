@@ -43,6 +43,7 @@ export function GameCardsGrid() {
           <li key={card.key}>
             <Link
               href={card.href}
+              prefetch={false}
               className="flex h-full min-h-11 flex-col gap-2 rounded-lg border bg-card px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50"
             >
               <div className="flex items-center gap-2">

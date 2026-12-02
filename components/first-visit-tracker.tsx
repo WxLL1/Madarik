@@ -2,42 +2,56 @@
 
 import { useEffect } from "react";
 
-import {
-  markFirstVisitSent,
-  readFirstVisitSentAnonId,
-  shouldSendFirstVisit,
-} from "@/lib/analytics/first-visit";
-import { trackFirstVisit } from "@/lib/analytics/track-analytics-event";
-import { useMadarikStore } from "@/lib/store/madarik-store";
-
 /**
- * Fires first_visit once per anonymous id. Runs once per full page load,
- * after hydration: the anonId is final from the moment the store module is
- * created, because it is built synchronously from the persisted snapshot.
- * The sent marker doubles as the development StrictMode guard — the second
- * effect invocation reads the marker the first one wrote and stops there.
+ * Fires first_visit once per anonymous id. Runs once per full page load in an
+ * idle callback after hydration and loads analytics/Zustand store modules only
+ * then so static/initial bundles stay free of Zod.
  */
 export function FirstVisitTracker() {
   useEffect(() => {
+    let cancelled = false;
+
     const send = () => {
-      const anonId = useMadarikStore.getState().anonId;
-      const sentAnonId = readFirstVisitSentAnonId();
+      void (async () => {
+        const [
+          { markFirstVisitSent, readFirstVisitSentAnonId, shouldSendFirstVisit },
+          { trackFirstVisit },
+          { useMadarikStore },
+        ] = await Promise.all([
+          import("@/lib/analytics/first-visit"),
+          import("@/lib/analytics/track-analytics-event"),
+          import("@/lib/store/madarik-store"),
+        ]);
 
-      if (!shouldSendFirstVisit(sentAnonId, anonId)) {
-        return;
-      }
+        if (cancelled) {
+          return;
+        }
 
-      trackFirstVisit();
-      markFirstVisitSent(anonId);
+        const anonId = useMadarikStore.getState().anonId;
+        const sentAnonId = readFirstVisitSentAnonId();
+
+        if (!shouldSendFirstVisit(sentAnonId, anonId)) {
+          return;
+        }
+
+        trackFirstVisit();
+        markFirstVisitSent(anonId);
+      })();
     };
 
     if (typeof window.requestIdleCallback === "function") {
       const idleId = window.requestIdleCallback(send, { timeout: 3000 });
-      return () => window.cancelIdleCallback(idleId);
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
     }
 
     const timer = window.setTimeout(send, 1500);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   return null;

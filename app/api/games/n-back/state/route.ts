@@ -6,13 +6,14 @@ import {
   gameSession,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { buildNBackStateResponse } from "@/lib/api/n-back";
+import { buildNBackStateFromRpc } from "@/lib/api/n-back";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 /**
  * GET /api/games/n-back/state (PRD §5.14): returns the signed-in user's
  * unlocked N-Back level (2 or 3), qualifying 2-Back session count toward 3-Back
- * promotion, total plays, and best accuracy score. Guests receive 401.
+ * promotion, total plays, and best accuracy score via the single `get_nback_state`
+ * RPC. Guests receive 401.
  */
 export async function GET(): Promise<Response> {
   return withGameRoute(() => handleGET());
@@ -27,30 +28,18 @@ async function handleGET(): Promise<Response> {
   }
 
   const client = createSupabaseServiceRoleClient();
+  const { data, error } = await client.rpc("get_nback_state", {
+    p_user_id: session.userId,
+  });
 
-  const [progressResult, twoBackResults] = await Promise.all([
-    client
-      .from("game_progress")
-      .select("plays, best_score, unlocked")
-      .eq("user_id", session.userId)
-      .eq("game", "n_back")
-      .maybeSingle(),
-    client
-      .from("game_results")
-      .select("payload")
-      .eq("user_id", session.userId)
-      .eq("game", "n_back")
-      .eq("mode", "2"),
-  ]);
-
-  if (progressResult.error || twoBackResults.error) {
+  if (error || data === null) {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 
-  const response = buildNBackStateResponse({
-    progressRow: progressResult.data,
-    twoBackRows: twoBackResults.data ?? [],
-  });
+  const response = buildNBackStateFromRpc(data);
+  if (response === null) {
+    return createGameErrorResponse("INTERNAL_ERROR");
+  }
 
   return createGameSuccessResponse(response);
 }

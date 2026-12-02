@@ -2,7 +2,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
-import { LOGIC_NEXT_QUERY_KEY } from "./use-logic-next";
+import { LOGIC_NEXT_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Drops cached Logic Grid puzzle/catalog responses whenever the signed-in

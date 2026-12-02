@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   RotateCcwIcon,
   SkipForwardIcon,
@@ -54,13 +54,25 @@ export function DailyLogicStageView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
-  const hints = evaluateLogicBoardHints(board);
-  const mapping = extractLogicPrimaryMapping(board);
-  const progress = countLogicPrimaryProgress(board);
-  const remainingMatches = progress.total - progress.completed;
-  const conflictingCellSet = new Set(hints.allConflictingCells);
-  const solvedPairSet = new Set(hints.solvedPairKeys);
-  const pairs = listLogicCategoryPairs(board.size);
+  const {
+    hints,
+    mapping,
+    remainingMatches,
+    conflictingCellSet,
+    solvedPairSet,
+  } = useMemo(() => {
+    const computedHints = evaluateLogicBoardHints(board);
+    const computedMapping = extractLogicPrimaryMapping(board);
+    const progress = countLogicPrimaryProgress(board);
+    return {
+      hints: computedHints,
+      mapping: computedMapping,
+      remainingMatches: progress.total - progress.completed,
+      conflictingCellSet: new Set(computedHints.allConflictingCells),
+      solvedPairSet: new Set(computedHints.solvedPairKeys),
+    };
+  }, [board]);
+  const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
   const handleSubmit = async () => {
     if (mapping === null || verifying || finishPending) {

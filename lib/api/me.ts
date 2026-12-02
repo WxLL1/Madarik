@@ -4,9 +4,9 @@ import { getRankProgress } from "@/lib/progression/ranks";
 import {
   getDailyChallengeForDate,
   type DailyChallengeTarget,
-  type GameKey,
 } from "@/lib/progression/daily-challenges";
 import { addCivilDays, type CivilDate } from "@/lib/game/riyadh-date";
+import { getGameProgress } from "@/lib/api/me-progress";
 
 /**
  * The GET /api/me response (PRD §8): profile, XP, rank, streak, per-game
@@ -222,12 +222,7 @@ export function buildMeResponse(input: {
  * Returns the game_progress row for any canonical game key, or undefined before
  * /api/me loads or before the account has recorded a result for that game.
  */
-export function getGameProgress(
-  me: MeResponse | undefined,
-  game: GameKey,
-): MeResponse["progress"][number] | undefined {
-  return me?.progress.find((entry) => entry.game === game);
-}
+export { getGameProgress };
 
 /** The practice-game row of the me response, or undefined before it loads or
  *  before the account has ever played (PRD §5.2: the best level is stored

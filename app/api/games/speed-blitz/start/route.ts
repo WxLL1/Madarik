@@ -1,39 +1,58 @@
+import { connection } from "next/server";
 import { z } from "zod";
 
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
   gameSession,
+  mapRpcErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { drawApprovedBlitzQuestions } from "@/lib/api/speed-blitz-bank";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { sanitizeBlitzQuestionPayload } from "@/lib/api/speed-blitz";
+import {
+  BLITZ_BUCKET_SIZES,
+  type DrawnBlitzQuestion,
+} from "@/lib/api/speed-blitz-bank";
+import { getRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
 import {
   BLITZ_MAX_RUNS_PER_DAY,
   resolveBlitzWeekStart,
 } from "@/lib/progression/speed-blitz";
-import { getRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
+const START_RATE_LIMIT_MAX = 6;
+const START_RATE_LIMIT_WINDOW_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
-// Process-local fixed-window limiters (the /api/events pattern): they bound
-// the high-frequency blitz surface per client; the run cap itself is enforced
-// against the database below.
-const startRateLimiter = new FixedWindowRateLimiter(6, 60_000);
+const startRateLimiter = new FixedWindowRateLimiter(
+  START_RATE_LIMIT_MAX,
+  START_RATE_LIMIT_WINDOW_MS,
+);
+
+const blitzQuestionRowSchema = z.strictObject({
+  id: z.number().int().positive(),
+  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  payload: z.unknown(),
+});
+
+const startBlitzRunRpcSchema = z.strictObject({
+  run_id: z.string().uuid(),
+  questions: z.array(blitzQuestionRowSchema),
+});
 
 /**
- * POST /api/games/speed-blitz/start — creates the server-side run row and
- * issues the questions per tier bucket WITHOUT answers or machine metadata
- * (PRD §5.16): the client presents the next question from the bucket matching
- * its live combo; the server enforces the tier ladder at answer time. Maximum
- * 12 runs per user per Riyadh day, server-enforced.
+ * POST /api/games/speed-blitz/start (PRD §5.16, §8): verifies session,
+ * enforces the 12-runs-per-day cap, draws up to 160 approved tier-bucketed
+ * questions without answers, and opens the `blitz_runs` row in a single RPC.
  */
 export async function POST(request: Request): Promise<Response> {
   return withGameRoute(() => handlePOST(request));
 }
 
 async function handlePOST(request: Request): Promise<Response> {
+  await connection();
+
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
@@ -46,53 +65,50 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const client = createSupabaseServiceRoleClient();
   const today = getRiyadhToday(new Date());
-
-  // The 12-runs-per-day cap counts the runs started on the current platform
-  // day: started_at within [Riyadh midnight, next Riyadh midnight) in UTC.
   const dayStartUtc = getRiyadhMidnight(today);
   const dayEndUtc = new Date(dayStartUtc.getTime() + DAY_MS);
 
-  const { count, error: countError } = await client
-    .from("blitz_runs")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", session.userId)
-    .gte("started_at", dayStartUtc.toISOString())
-    .lt("started_at", dayEndUtc.toISOString());
+  const { data, error } = await client.rpc("start_blitz_run", {
+    p_user_id: session.userId,
+    p_week_start: resolveBlitzWeekStart(today),
+    p_day_start_utc: dayStartUtc.toISOString(),
+    p_day_end_utc: dayEndUtc.toISOString(),
+    p_max_runs: BLITZ_MAX_RUNS_PER_DAY,
+    p_t1: BLITZ_BUCKET_SIZES[1],
+    p_t2: BLITZ_BUCKET_SIZES[2],
+    p_t3: BLITZ_BUCKET_SIZES[3],
+  });
 
-  if (countError) {
-    return createGameErrorResponse("INTERNAL_ERROR");
+  if (error) {
+    return mapRpcErrorResponse(error);
   }
 
-  if ((count ?? 0) >= BLITZ_MAX_RUNS_PER_DAY) {
-    return createGameErrorResponse("DAILY_RUN_LIMIT");
-  }
-
-  const drawn = await drawApprovedBlitzQuestions(client);
-  if (!drawn.ok) {
+  const parsed = startBlitzRunRpcSchema.safeParse(data);
+  if (!parsed.success) {
     return createGameErrorResponse("PUZZLE_UNAVAILABLE");
   }
 
-  const { data: run, error: insertError } = await client
-    .from("blitz_runs")
-    .insert({
-      user_id: session.userId,
-      week_start: resolveBlitzWeekStart(today),
-      question_ids: drawn.questions.map((question) => question.id),
-    })
-    .select("id")
-    .single();
-
-  if (insertError || run === null) {
-    return createGameErrorResponse("INTERNAL_ERROR");
+  const byTier: Record<1 | 2 | 3, DrawnBlitzQuestion[]> = {
+    1: [],
+    2: [],
+    3: [],
+  };
+  for (const row of parsed.data.questions) {
+    if (byTier[row.tier].length < BLITZ_BUCKET_SIZES[row.tier]) {
+      byTier[row.tier].push({
+        id: row.id,
+        tier: row.tier,
+        payload: sanitizeBlitzQuestionPayload(row.payload),
+      });
+    }
   }
 
-  const runId = z.string().uuid().safeParse(run.id);
-  if (!runId.success) {
-    return createGameErrorResponse("INTERNAL_ERROR");
+  if (byTier[1].length === 0 || byTier[2].length === 0 || byTier[3].length === 0) {
+    return createGameErrorResponse("PUZZLE_UNAVAILABLE");
   }
 
   return createGameSuccessResponse({
-    run_id: runId.data,
-    questions: drawn.questions,
+    run_id: parsed.data.run_id,
+    questions: [...byTier[1], ...byTier[2], ...byTier[3]],
   });
 }

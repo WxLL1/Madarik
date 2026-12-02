@@ -576,6 +576,25 @@ export type Database = {
           direct_clues: number;
         }>;
       };
+      get_nback_state: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: unknown;
+      };
+      start_blitz_run: {
+        Args: {
+          p_user_id: string;
+          p_week_start: string;
+          p_day_start_utc: string;
+          p_day_end_utc: string;
+          p_max_runs?: number;
+          p_t1?: number;
+          p_t2?: number;
+          p_t3?: number;
+        };
+        Returns: unknown;
+      };
     };
   };
 };

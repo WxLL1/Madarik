@@ -7,6 +7,7 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { fetchCachedWordConnectionsNextForUser } from "@/lib/api/user-state-server";
 import { wordConnectionsNextResponseSchema } from "@/lib/api/word-connections";
 import { getSession } from "@/lib/auth-session";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
@@ -65,6 +66,28 @@ async function handleGET(request: Request): Promise<Response> {
 
   const today = getRiyadhToday(new Date());
   const serviceClient = createSupabaseServiceRoleClient();
+
+  let cached = null;
+  let cacheServed = false;
+  try {
+    cached = await fetchCachedWordConnectionsNextForUser({
+      client: serviceClient,
+      userId: session?.user.id ?? null,
+      today,
+      excludeId,
+    });
+    cacheServed = true;
+  } catch {
+    // Fall back to direct RPC when Next cache store is unavailable (e.g. unit tests).
+  }
+
+  if (cacheServed) {
+    if (cached === null) {
+      return createGameErrorResponse("PUZZLE_UNAVAILABLE");
+    }
+    return createGameSuccessResponse(wordConnectionsNextResponseSchema.parse(cached));
+  }
+
   const { data, error } = await serviceClient.rpc("get_word_connections_next", {
     p_user_id: session?.user.id ?? null,
     p_today: today,

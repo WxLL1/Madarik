@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   PuzzleIcon,
   RefreshCwIcon,
@@ -207,17 +207,30 @@ function LogicPlayableBoard({
     updateBoard(resetLogicBoard(board));
   };
 
-  const hints = evaluateLogicBoardHints(board);
-  const mapping = extractLogicPrimaryMapping(board);
-  const primaryProgress = countLogicPrimaryProgress(board);
-  const remainingMatches = primaryProgress.total - primaryProgress.completed;
-  const hasAnyConflict =
-    hints.violatedClueIndices.length > 0 ||
-    hints.structuralConflictingCells.length > 0 ||
-    hints.crossInconsistentCells.length > 0;
-  const conflictingCellSet = new Set(hints.allConflictingCells);
-  const solvedPairSet = new Set(hints.solvedPairKeys);
-  const pairs = listLogicCategoryPairs(board.size);
+  const {
+    hints,
+    mapping,
+    remainingMatches,
+    hasAnyConflict,
+    conflictingCellSet,
+    solvedPairSet,
+  } = useMemo(() => {
+    const computedHints = evaluateLogicBoardHints(board);
+    const computedMapping = extractLogicPrimaryMapping(board);
+    const primaryProgress = countLogicPrimaryProgress(board);
+    return {
+      hints: computedHints,
+      mapping: computedMapping,
+      remainingMatches: primaryProgress.total - primaryProgress.completed,
+      hasAnyConflict:
+        computedHints.violatedClueIndices.length > 0 ||
+        computedHints.structuralConflictingCells.length > 0 ||
+        computedHints.crossInconsistentCells.length > 0,
+      conflictingCellSet: new Set(computedHints.allConflictingCells),
+      solvedPairSet: new Set(computedHints.solvedPairKeys),
+    };
+  }, [board]);
+  const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
   const handleSubmit = () => {
     if (mapping === null) {

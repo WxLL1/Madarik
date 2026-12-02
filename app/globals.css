@@ -18,7 +18,11 @@
 /* Hallmark · dismissed 44c,59,77,78 · /about is an in-app reading page carrying the PRD §2/§5.4/§5.5 disclosures in the reading measure docs/design.md reserves for it, not a landing page: prose rhythm (gap-8, 20px section heads under the 36px h1) follows the locked type roles, and padding the route to six sections or 52px heads would be invented filler (Hallmark flow, App screens). */
 /* Hallmark · dismissed 26a,26b · nback-level-selector.tsx uses only the shared shadcn Button, whose :focus-visible ring, :active translate, and :disabled opacity ship from components/ui/button.tsx (confirmed in compiled CSS and live /n-back render). */
 
-@import "tailwindcss";
+@import "tailwindcss" source("../app");
+@source "../components";
+@source "../lib";
+@source not "../**/*.test.ts";
+@source not "../**/*.test.tsx";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

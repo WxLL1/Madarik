@@ -4,7 +4,8 @@ import {
   DAILY_STAGE_COUNT,
   dailyStageSummarySchema,
 } from "@/lib/game/daily-bundle";
-import { civilDateSchema, type CivilDate } from "@/lib/game/riyadh-date";
+import { civilDateSchema } from "@/lib/game/civil-date-schema";
+import type { CivilDate } from "@/lib/game/riyadh-date";
 
 import { dailyDraftSchema } from "./game-payloads";
 

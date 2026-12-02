@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
 import { MATRIX_MAX_LEVEL } from "@/lib/game/matrix";
-import { civilDateSchema } from "@/lib/game/riyadh-date";
+import { civilDateSchema } from "@/lib/game/civil-date-schema";
 
 /**
  * The POST /api/import contract (PRD §5.6): the one-time offer to import

@@ -2,10 +2,8 @@
 
 import { create } from "zustand";
 
-import {
-  DAILY_STAGE_COUNT,
-  type DailyStageOutcome,
-} from "@/lib/game/daily-bundle";
+import { DAILY_STAGE_COUNT } from "@/lib/game/daily-constants";
+import type { DailyStageOutcome } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { DailyRecord } from "./daily-record";
 

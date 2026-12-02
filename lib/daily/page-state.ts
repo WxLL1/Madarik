@@ -9,7 +9,8 @@ import {
   isRetryableDailyStateFetchErrorCode,
   type DailyStateFetchErrorCode,
 } from "@/lib/daily/fetch-daily-state";
-import { DAILY_STAGE_COUNT, type DailyBundlePayload } from "@/lib/game/daily-bundle";
+import { DAILY_STAGE_COUNT } from "@/lib/game/daily-constants";
+import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { DailyRecord } from "./daily-record";
 

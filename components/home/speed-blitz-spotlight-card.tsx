@@ -25,6 +25,7 @@ export function SpeedBlitzSpotlightCard() {
   return (
     <Link
       href={SPEED_BLITZ_HOME_CARD.href}
+      prefetch={false}
       className="flex h-full min-h-11 flex-col gap-3 rounded-lg border border-primary/45 bg-primary/5 px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/10"
     >
       <div className="flex items-center gap-2">

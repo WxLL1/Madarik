@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { NBACK_STATE_QUERY_KEY } from "@/lib/query-keys";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
   fetchNBackState,
@@ -9,7 +10,7 @@ import {
   NBackStateFetchError,
 } from "./fetch-nback-state";
 
-export const NBACK_STATE_QUERY_KEY = "nback-state" as const;
+export { NBACK_STATE_QUERY_KEY };
 
 /**
  * Signed-in player's N-Back unlock ceiling and qualifying 2-Back session

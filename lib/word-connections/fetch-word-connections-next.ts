@@ -4,7 +4,9 @@ import {
   type WordConnectionsNextResponse,
 } from "@/lib/api/word-connections";
 
-export const WORD_CONNECTIONS_NEXT_QUERY_KEY = "word-connections-next" as const;
+import { WORD_CONNECTIONS_NEXT_QUERY_KEY } from "@/lib/query-keys";
+
+export { WORD_CONNECTIONS_NEXT_QUERY_KEY };
 
 export const WORD_CONNECTIONS_FETCH_ERROR_CODES = [
   "NETWORK_ERROR",

@@ -116,3 +116,32 @@ export function buildNBackStateResponse(input: {
     bestScore: Math.min(100, progress?.best_score ?? 0),
   });
 }
+
+const nBackStateRpcSchema = z.strictObject({
+  progress_row: nBackProgressRowSchema.nullable(),
+  qualifying_two_back_sessions: z.number().int().min(0),
+});
+
+/** Builds the /api/games/n-back/state response from the `get_nback_state` RPC payload. */
+export function buildNBackStateFromRpc(raw: unknown): NBackStateResponse | null {
+  const parsed = nBackStateRpcSchema.safeParse(raw);
+  if (!parsed.success) {
+    return null;
+  }
+
+  const progress = parsed.data.progress_row;
+  const currentUnlockedLevel = resolveUnlockedNBackLevel(progress?.unlocked);
+  const qualifyingTwoBackSessions = parsed.data.qualifying_two_back_sessions;
+  const promotion = evaluateNBackPromotion({
+    currentUnlockedLevel,
+    qualifyingTwoBackSessions,
+  });
+
+  return nBackStateResponseSchema.parse({
+    unlockedLevel: currentUnlockedLevel,
+    qualifyingTwoBackSessions,
+    sessionsRemainingToPromote: promotion.sessionsRemainingToPromote,
+    plays: progress?.plays ?? 0,
+    bestScore: Math.min(100, progress?.best_score ?? 0),
+  });
+}

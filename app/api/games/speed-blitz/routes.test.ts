@@ -110,19 +110,17 @@ describe("guest and payload guards", () => {
 });
 
 describe("POST /api/games/speed-blitz/start", () => {
-  it("issues the per-tier buckets via draw_blitz_questions without any answers", async () => {
+  it("opens a run and draws per-tier buckets via start_blitz_run RPC without answers", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
     client.rpc.mockResolvedValue({
-      data: [
-        { id: 11, tier: 1, payload: { prompt: "2+2" } },
-        { id: 22, tier: 2, payload: { prompt: "12×3" } },
-        { id: 33, tier: 3, payload: { prompt: "7×8" } },
-      ],
-      error: null,
-    });
-    const runsQuery = client.enqueue("blitz_runs", {
-      data: { id: RUN_ID },
+      data: {
+        run_id: RUN_ID,
+        questions: [
+          { id: 11, tier: 1, payload: { prompt: "2+2" } },
+          { id: 22, tier: 2, payload: { prompt: "12×3" } },
+          { id: 33, tier: 3, payload: { prompt: "7×8" } },
+        ],
+      },
       error: null,
     });
 
@@ -137,64 +135,64 @@ describe("POST /api/games/speed-blitz/start", () => {
       { id: 33, tier: 3, payload: { prompt: "7×8" } },
     ]);
     expect(JSON.stringify(body).toLowerCase()).not.toContain("answer");
-    expect(client.rpc).toHaveBeenCalledWith("draw_blitz_questions", {
+    expect(client.rpc).toHaveBeenCalledWith("start_blitz_run", {
+      p_user_id: "user-1",
+      // Friday 2026-11-27 resolves to the Riyadh week starting Sunday 11-22.
+      p_week_start: "2026-11-22",
+      p_day_start_utc: "2026-11-26T21:00:00.000Z",
+      p_day_end_utc: "2026-11-27T21:00:00.000Z",
+      p_max_runs: 12,
       p_t1: 60,
       p_t2: 40,
       p_t3: 60,
     });
     expect(client.from).not.toHaveBeenCalledWith("blitz_questions");
-
-    expect(runsQuery.insert).toHaveBeenCalledWith({
-      user_id: "user-1",
-      // Friday 2026-11-27 resolves to the Riyadh week starting Sunday 11-22.
-      week_start: "2026-11-22",
-      question_ids: [11, 22, 33],
-    });
   });
 
   it("strips internal validation metadata from real question payloads", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
     client.rpc.mockResolvedValue({
-      data: [
-        {
-          id: 11,
-          tier: 1,
-          payload: {
-            kind: "arithmetic",
-            prompt: "احسب: 2 + 2",
-            options: ["3", "4", "5", "6"],
-            a: 2,
-            b: 2,
-            op: "+",
+      data: {
+        run_id: RUN_ID,
+        questions: [
+          {
+            id: 11,
+            tier: 1,
+            payload: {
+              kind: "arithmetic",
+              prompt: "احسب: 2 + 2",
+              options: ["3", "4", "5", "6"],
+              a: 2,
+              b: 2,
+              op: "+",
+            },
           },
-        },
-        {
-          id: 22,
-          tier: 2,
-          payload: {
-            kind: "odd_one_out",
-            prompt: "أيّ كلمة لا تنتمي إلى المجموعة؟",
-            options: ["أسد", "قط", "تفاح", "نمر"],
-            categories: ["الحيوانات", "الحيوانات", "الفواكه", "الحيوانات"],
+          {
+            id: 22,
+            tier: 2,
+            payload: {
+              kind: "odd_one_out",
+              prompt: "أيّ كلمة لا تنتمي إلى المجموعة؟",
+              options: ["أسد", "قط", "تفاح", "نمر"],
+              categories: ["الحيوانات", "الحيوانات", "الفواكه", "الحيوانات"],
+            },
           },
-        },
-        {
-          id: 33,
-          tier: 3,
-          payload: {
-            kind: "sequence",
-            prompt: "ما العدد الناقص في المتتالية؟ 2، 4، ؟، 8",
-            options: ["6", "5", "7", "9"],
-            rule: { kind: "arithmetic", start: 2, step: 2 },
-            missingIndex: 2,
-            termsCount: 4,
+          {
+            id: 33,
+            tier: 3,
+            payload: {
+              kind: "sequence",
+              prompt: "ما العدد الناقص في المتتالية؟ 2، 4، ؟، 8",
+              options: ["6", "5", "7", "9"],
+              rule: { kind: "arithmetic", start: 2, step: 2 },
+              missingIndex: 2,
+              termsCount: 4,
+            },
           },
-        },
-      ],
+        ],
+      },
       error: null,
     });
-    client.enqueue("blitz_runs", { data: { id: RUN_ID }, error: null });
 
     const response = await blitzStart(
       post("/api/games/speed-blitz/start", undefined, "203.0.113.15"),
@@ -239,7 +237,10 @@ describe("POST /api/games/speed-blitz/start", () => {
 
   it("enforces the 12-runs-per-day cap server-side", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 12 });
+    client.rpc.mockResolvedValue({
+      data: null,
+      error: { message: "DAILY_RUN_LIMIT: daily speed blitz run limit reached" },
+    });
 
     const response = await blitzStart(
       post("/api/games/speed-blitz/start", undefined, "203.0.113.20"),
@@ -253,12 +254,14 @@ describe("POST /api/games/speed-blitz/start", () => {
 
   it("refuses to start a run when a tier bucket is missing", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
     client.rpc.mockResolvedValue({
-      data: [
-        { id: 11, tier: 1, payload: {} },
-        { id: 33, tier: 3, payload: {} },
-      ],
+      data: {
+        run_id: RUN_ID,
+        questions: [
+          { id: 11, tier: 1, payload: {} },
+          { id: 33, tier: 3, payload: {} },
+        ],
+      },
       error: null,
     });
 
@@ -277,9 +280,10 @@ describe("POST /api/games/speed-blitz/start", () => {
     mocks.createSupabaseServiceRoleClient.mockReturnValue(client.client);
 
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      // The limiter runs before any database access; the run-cap path answers
-      // 403 and still consumes its attempt from the same client window.
-      client.enqueue("blitz_runs", { data: null, error: null, count: 12 });
+      client.rpc.mockResolvedValueOnce({
+        data: null,
+        error: { message: "DAILY_RUN_LIMIT: daily speed blitz run limit reached" },
+      });
       await blitzStart(post("/api/games/speed-blitz/start", undefined, "203.0.113.99"));
     }
 

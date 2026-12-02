@@ -8,8 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
 import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
-import { DAILY_PUZZLE_QUERY_KEY } from "@/lib/daily/fetch-daily";
-import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/fetch-daily-state";
+import { DAILY_PUZZLE_QUERY_KEY, DAILY_STATE_QUERY_KEY } from "@/lib/query-keys";
+import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
@@ -68,8 +68,9 @@ export async function DailyPrefetch({
     queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
   }
 
-  const userId =
-    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const userId = session?.user.id ?? null;
   if (userId !== null) {
     try {
       const dailyState = await fetchDailyStateForUser(
@@ -86,8 +87,10 @@ export async function DailyPrefetch({
   }
 
   return (
-    <RiyadhTodayProvider value={today}>
-      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
-    </RiyadhTodayProvider>
+    <ServerSessionProvider user={session?.user ?? null}>
+      <RiyadhTodayProvider value={today}>
+        <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+      </RiyadhTodayProvider>
+    </ServerSessionProvider>
   );
 }

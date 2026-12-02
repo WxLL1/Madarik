@@ -11,6 +11,7 @@ import {
   mapRpcErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { getCachedLeaderboard } from "@/lib/api/public-cache";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
@@ -53,6 +54,19 @@ async function handleGET(request: Request): Promise<Response> {
     query.data.game === "speed_blitz"
       ? resolveBlitzWeekStart(getRiyadhToday(new Date()))
       : null;
+
+  if (category.category === null) {
+    try {
+      const cached = await getCachedLeaderboard(query.data.game, weekStart);
+      return Response.json(cached, {
+        headers: {
+          "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+        },
+      });
+    } catch {
+      // Fall back to direct RPC when Next cache store is unavailable (e.g. unit tests).
+    }
+  }
 
   const { data, error } = await createSupabaseServiceRoleClient().rpc(
     "get_leaderboard",

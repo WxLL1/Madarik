@@ -2,7 +2,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
-import { BLITZ_STATE_QUERY_KEY } from "./use-blitz-state";
+import { BLITZ_STATE_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Drops cached Speed Blitz daily-run / weekly-best state whenever the signed-in

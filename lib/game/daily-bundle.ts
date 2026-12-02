@@ -1,38 +1,28 @@
 import { z } from "zod";
 
+import {
+  DAILY_DIFFICULTY_SEQUENCE,
+  DAILY_STAGE_COUNT,
+  DAILY_STAGE_DIFFICULTIES,
+  DAILY_STAGE_GAMES,
+  type DailyStageDifficulty,
+  type DailyStageGame,
+} from "./daily-constants";
 import { logicPayloadSchema, logicSizeSchema } from "./logic-grid";
 import { NBACK_SYMBOLS } from "./n-back";
-import { addCivilDays, civilDateSchema, type CivilDate } from "./riyadh-date";
+import { civilDateSchema } from "./civil-date-schema";
+import { addCivilDays, type CivilDate } from "./riyadh-date";
 import { puzzleSchema } from "./schemas";
 import type { RandomSource } from "./shuffle";
 
-/** Ordered list of the six games combined inside the daily puzzle bundle. */
-export const DAILY_STAGE_GAMES = [
-  "word_connections",
-  "matrix",
-  "sudoku",
-  "logic_grid",
-  "n_back",
-  "reverse_recall",
-] as const;
-
-export type DailyStageGame = (typeof DAILY_STAGE_GAMES)[number];
-
-export const DAILY_STAGE_DIFFICULTIES = ["easy", "medium", "hard"] as const;
-
-export type DailyStageDifficulty = (typeof DAILY_STAGE_DIFFICULTIES)[number];
-
-/** Balanced alternating sequence: 2 easy, 2 medium, 2 hard with no repeats adjacent. */
-export const DAILY_DIFFICULTY_SEQUENCE: readonly DailyStageDifficulty[] = [
-  "easy",
-  "hard",
-  "medium",
-  "easy",
-  "hard",
-  "medium",
-] as const;
-
-export const DAILY_STAGE_COUNT = 6;
+export {
+  DAILY_DIFFICULTY_SEQUENCE,
+  DAILY_STAGE_COUNT,
+  DAILY_STAGE_DIFFICULTIES,
+  DAILY_STAGE_GAMES,
+  type DailyStageDifficulty,
+  type DailyStageGame,
+};
 
 export const DAILY_STAGE_GAME_LABELS: Readonly<Record<DailyStageGame, string>> = {
   word_connections: "الربط اللغوي",

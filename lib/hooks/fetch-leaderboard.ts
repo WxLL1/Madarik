@@ -1,11 +1,7 @@
-import { gameErrorResponseSchema } from "@/lib/api/game-errors";
-import {
-  leaderboardResponseSchema,
-  type LeaderboardGame,
-  type LeaderboardResponse,
-} from "@/lib/api/leaderboards";
+import type { LeaderboardGame, LeaderboardResponse } from "@/lib/api/leaderboards";
+import { LEADERBOARDS_QUERY_KEY } from "@/lib/query-keys";
 
-export const LEADERBOARDS_QUERY_KEY = "leaderboards" as const;
+export { LEADERBOARDS_QUERY_KEY };
 
 /**
  * Client-side reason a leaderboard could not be loaded. Mirrors the
@@ -87,6 +83,7 @@ export async function fetchLeaderboard(
   }
 
   if (!response.ok) {
+    const { gameErrorResponseSchema } = await import("@/lib/api/game-errors");
     const parsedError = gameErrorResponseSchema.safeParse(body);
     const code =
       parsedError.success && parsedError.data.error.code === "INVALID_PAYLOAD"
@@ -99,6 +96,7 @@ export async function fetchLeaderboard(
     );
   }
 
+  const { leaderboardResponseSchema } = await import("@/lib/api/leaderboards");
   const parsedPayload = leaderboardResponseSchema.safeParse(body);
   if (!parsedPayload.success) {
     throw new LeaderboardFetchError("INTERNAL_ERROR", "بيانات اللوحة غير صالحة.");

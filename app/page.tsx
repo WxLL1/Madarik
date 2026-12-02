@@ -7,6 +7,8 @@ import {
   HomeDailyPrefetch,
   HomeLeaderboardPrefetch,
   HomeLeaderboardsFallback,
+  HomeMePrefetch,
+  ProfileStreakStripFallback,
   TodayPuzzleCardFallback,
 } from "@/components/home/home-prefetch";
 import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
@@ -44,7 +46,11 @@ export default function Home() {
         </div>
       </section>
 
-      <ProfileStreakStrip />
+      <Suspense fallback={<ProfileStreakStripFallback />}>
+        <HomeMePrefetch>
+          <ProfileStreakStrip />
+        </HomeMePrefetch>
+      </Suspense>
 
       <section
         id="brain-challenges"

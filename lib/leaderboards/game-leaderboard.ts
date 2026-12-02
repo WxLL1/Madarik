@@ -1,8 +1,7 @@
 import {
   leaderboardCategories,
-  leaderboardGameSchema,
   type LeaderboardGame,
-} from "@/lib/api/leaderboards";
+} from "@/lib/api/leaderboard-constants";
 
 export interface LeaderboardCategoryOption {
   readonly value: string;
@@ -72,8 +71,9 @@ export const HOME_LEADERBOARD_TABS: readonly HomeLeaderboardTab[] = [
 ];
 
 export function resolveHomeLeaderboardGame(game?: string | null): LeaderboardGame {
-  const parsed = leaderboardGameSchema.safeParse(game);
-  return parsed.success ? parsed.data : DEFAULT_HOME_LEADERBOARD_GAME;
+  return game === "speed_blitz" || game === "xp"
+    ? game
+    : DEFAULT_HOME_LEADERBOARD_GAME;
 }
 
 export function resolveInitialLeaderboardCategory(

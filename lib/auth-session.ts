@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { cache } from "react";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth";
@@ -38,12 +39,7 @@ const sessionSchema = z.object({
 
 export type MadarikSession = z.infer<typeof sessionSchema>;
 
-/**
- * The authenticated session for the current request, or `null` for guests.
- * The Better Auth response is Zod-validated: an unexpected shape fails
- * loudly instead of flowing into route logic.
- */
-export async function getSession(): Promise<MadarikSession | null> {
+const readCachedSession = cache(async (): Promise<MadarikSession | null> => {
   const result = await auth.api.getSession({ headers: await headers() });
 
   if (result === null) {
@@ -59,6 +55,15 @@ export async function getSession(): Promise<MadarikSession | null> {
   }
 
   return parsed.data;
+});
+
+/**
+ * The authenticated session for the current request, or `null` for guests.
+ * Wrapped in React.cache so multiple server components in the same render pass
+ * share one Better Auth cookie/session resolution.
+ */
+export async function getSession(): Promise<MadarikSession | null> {
+  return readCachedSession();
 }
 
 /** The error thrown when a user-data route is called without a session. */

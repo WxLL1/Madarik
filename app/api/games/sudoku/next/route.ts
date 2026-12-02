@@ -25,8 +25,10 @@ const guestNextRateLimiter = new FixedWindowRateLimiter(
   GUEST_RATE_LIMIT_WINDOW_MS,
 );
 
-const solveCountRowSchema = z.strictObject({
-  mode: z.string().nullable(),
+const sudokuSolvesRpcSchema = z.strictObject({
+  "4": z.number().int().min(0),
+  "6": z.number().int().min(0),
+  "9": z.number().int().min(0),
 });
 
 function toUnlocksSummary(solves: SudokuSolves): {
@@ -75,7 +77,7 @@ async function handleGET(request: Request): Promise<Response> {
   const session = await getSession();
 
   let userId: string | null = null;
-  const solves: { 4: number; 6: number; 9: number } = { 4: 0, 6: 0, 9: 0 };
+  let solves: { 4: number; 6: number; 9: number } = { 4: 0, 6: 0, 9: 0 };
 
   if (session === null) {
     const rateLimit = guestNextRateLimiter.consume(getRateLimitKey(request.headers));
@@ -85,23 +87,24 @@ async function handleGET(request: Request): Promise<Response> {
   } else {
     userId = session.user.id;
     const client = createSupabaseServiceRoleClient();
-    const solveCountRows = await client
-      .from("game_results")
-      .select("mode")
-      .eq("user_id", userId)
-      .eq("game", "sudoku");
+    const { data, error } = await client.rpc("get_sudoku_solves", {
+      p_user_id: userId,
+    });
 
-    if (solveCountRows.error) {
+    if (error) {
       return createGameErrorResponse("PUZZLE_UNAVAILABLE");
     }
 
-    for (const row of solveCountRows.data ?? []) {
-      const parsed = solveCountRowSchema.safeParse(row);
-      const mode = parsed.success ? parsed.data.mode : null;
-      if (mode === "4" || mode === "6" || mode === "9") {
-        solves[mode] += 1;
-      }
+    const parsedSolves = sudokuSolvesRpcSchema.safeParse(data);
+    if (!parsedSolves.success) {
+      return createGameErrorResponse("PUZZLE_UNAVAILABLE");
     }
+
+    solves = {
+      4: parsedSolves.data["4"],
+      6: parsedSolves.data["6"],
+      9: parsedSolves.data["9"],
+    };
   }
 
   const { unlocked, summary } = toUnlocksSummary(solves);

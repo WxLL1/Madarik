@@ -529,6 +529,27 @@ export type Database = {
           solved: boolean;
         }>;
       };
+      get_me_summary: {
+        Args: {
+          p_user: string;
+          p_today: string;
+        };
+        Returns: unknown;
+      };
+      get_word_connections_next: {
+        Args: {
+          p_user_id: string | null;
+          p_today: string;
+          p_exclude_id: string | null;
+        };
+        Returns: unknown;
+      };
+      get_sudoku_solves: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: unknown;
+      };
     };
   };
 };

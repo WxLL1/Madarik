@@ -1,0 +1,200 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  PlayIcon,
+  XCircleIcon,
+} from "lucide-react";
+
+import { MatrixGrid } from "@/components/matrix/matrix-grid";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type {
+  DailyMatrixStage as DailyMatrixStageData,
+  DailyStageOutcome,
+} from "@/lib/game/daily-bundle";
+import { isMatrixPatternMatch, MATRIX_REVEAL_DURATION_MS } from "@/lib/game/matrix";
+import { measureElapsedMs, noteInteraction } from "./stage-timing";
+
+export function DailyMatrixStage({
+  stage,
+  continueLabel,
+  onStageComplete,
+}: {
+  readonly stage: DailyMatrixStageData;
+  readonly continueLabel: string;
+  readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+}) {
+  const [attemptIndex, setAttemptIndex] = useState(0);
+  const [phase, setPhase] = useState<"ready" | "reveal" | "input" | "resolved">(
+    "ready",
+  );
+  const [selection, setSelection] = useState<readonly number[]>([]);
+  const [mistakes, setMistakes] = useState(0);
+  const [passed, setPassed] = useState(false);
+  const [retryNotice, setRetryNotice] = useState(false);
+  const startedAtRef = useRef<number | null>(null);
+  const [finishedMs, setFinishedMs] = useState(0);
+
+  const activePattern = stage.patterns[attemptIndex] ?? stage.patterns[0]!;
+
+  useEffect(() => {
+    if (phase !== "reveal") {
+      return;
+    }
+    const timer = window.setTimeout(() => setPhase("input"), MATRIX_REVEAL_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, attemptIndex]);
+
+  const handleTileToggle = (index: number) => {
+    if (phase !== "input") {
+      return;
+    }
+
+    const nextSelection = selection.includes(index)
+      ? selection.filter((tile) => tile !== index)
+      : [...selection, index];
+
+    if (nextSelection.length < activePattern.length) {
+      setSelection(nextSelection);
+      return;
+    }
+
+    const matched = isMatrixPatternMatch(activePattern, nextSelection);
+    if (matched) {
+      setFinishedMs(measureElapsedMs(startedAtRef));
+      setPassed(true);
+      setPhase("resolved");
+      return;
+    }
+
+    const nextMistakes = mistakes + 1;
+    setMistakes(nextMistakes);
+    if (attemptIndex + 1 < stage.maxAttempts) {
+      setAttemptIndex(attemptIndex + 1);
+      setSelection([]);
+      setRetryNotice(true);
+      setPhase("reveal");
+    } else {
+      setFinishedMs(measureElapsedMs(startedAtRef));
+      setPassed(false);
+      setPhase("resolved");
+    }
+  };
+
+  if (phase === "ready") {
+    return (
+      <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          راقب <bdi className="tabular-nums">{stage.litCount}</bdi> بلاطات مضيئة على
+          شبكة{" "}
+          <bdi className="tabular-nums">
+            {stage.gridSize}×{stage.gridSize}
+          </bdi>{" "}
+          لمدّة ثانيتين، ثم أعد تحديدها (متاح{" "}
+          <bdi className="tabular-nums">{stage.maxAttempts}</bdi> محاولات).
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          className="h-11 self-start"
+          onClick={() => {
+            noteInteraction(startedAtRef);
+            setPhase("reveal");
+          }}
+        >
+          <PlayIcon data-icon="inline-start" aria-hidden="true" />
+          ابدأ العرض
+        </Button>
+      </div>
+    );
+  }
+
+  if (phase === "resolved") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Badge
+          variant={passed ? "secondary" : "destructive"}
+          className="h-7 self-start px-3 text-sm"
+        >
+          {passed ? (
+            <CheckCircle2Icon aria-hidden="true" />
+          ) : (
+            <XCircleIcon aria-hidden="true" />
+          )}
+          {passed ? "أحسنت! تذكّرت النمط بدقّة" : "انتهت محاولات هذه المرحلة"}
+        </Badge>
+        <MatrixGrid
+          mode="reveal"
+          gridSize={stage.gridSize}
+          litIndices={activePattern}
+          className="mx-auto w-full max-w-64 sm:max-w-80"
+          aria-label="النمط الصحيح"
+        />
+        <Button
+          type="button"
+          size="lg"
+          className="h-11 w-full sm:mx-auto sm:max-w-sm"
+          onClick={() =>
+            onStageComplete({
+              stageIndex: stage.stageIndex,
+              game: "matrix",
+              difficulty: stage.difficulty,
+              passed,
+              mistakes,
+              timeMs: finishedMs,
+            })
+          }
+        >
+          {continueLabel}
+          <ArrowRightIcon
+            data-icon="inline-end"
+            className="rtl:-scale-x-100"
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          المحاولة <bdi className="tabular-nums">{attemptIndex + 1}</bdi> من{" "}
+          <bdi className="tabular-nums">{stage.maxAttempts}</bdi>
+        </span>
+        <span aria-live="polite">
+          {phase === "reveal"
+            ? "احفظ مواضع البلاطات المضيئة…"
+            : `اختر ${stage.litCount} بلاطات (${selection.length}/${stage.litCount})`}
+        </span>
+      </div>
+
+      {retryNotice && phase === "reveal" && (
+        <p role="status" className="text-center text-xs text-destructive">
+          اختيار غير مطابق — راقب النمط الجديد.
+        </p>
+      )}
+
+      {phase === "reveal" ? (
+        <MatrixGrid
+          mode="reveal"
+          gridSize={stage.gridSize}
+          litIndices={activePattern}
+          className="mx-auto w-full max-w-64 sm:max-w-80"
+        />
+      ) : (
+        <MatrixGrid
+          mode="input"
+          gridSize={stage.gridSize}
+          selection={selection}
+          onTileToggle={handleTileToggle}
+          className="mx-auto w-full max-w-64 sm:max-w-80"
+        />
+      )}
+    </div>
+  );
+}

@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import {
+  DAILY_PUZZLE_QUERY_KEY,
   DailyFetchError,
   fetchDailyPuzzle,
   isRetryableDailyFetchErrorCode,
 } from "./fetch-daily";
 
-export const DAILY_PUZZLE_QUERY_KEY = "daily-puzzle" as const;
+export { DAILY_PUZZLE_QUERY_KEY };
 
 /**
  * Requests today's puzzle keyed by its Riyadh calendar date, so a new day

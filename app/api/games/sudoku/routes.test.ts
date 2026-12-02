@@ -178,7 +178,7 @@ describe("GET /api/games/sudoku/next", () => {
 
   it("locks 6×6 and 9×9 until adaptive thresholds are met", async () => {
     const client = useClient();
-    client.enqueue("game_results", { data: [{ mode: "4" }], error: null });
+    client.rpc.mockResolvedValueOnce({ data: { "4": 1, "6": 0, "9": 0 }, error: null });
 
     const locked6 = await sudokuNext(get("/api/games/sudoku/next?size=6"));
     expect(locked6.status).toBe(403);
@@ -186,13 +186,11 @@ describe("GET /api/games/sudoku/next", () => {
       code: "ADAPTIVE_LOCKED",
       details: { remainingToNext: 2 },
     });
-    expect(client.from).toHaveBeenCalledTimes(1);
-    expect(client.from).toHaveBeenCalledWith("game_results");
-
-    client.enqueue("game_results", {
-      data: [{ mode: "4" }, { mode: "4" }, { mode: "4" }, { mode: "6" }, { mode: "6" }],
-      error: null,
+    expect(client.rpc).toHaveBeenCalledWith("get_sudoku_solves", {
+      p_user_id: "user-1",
     });
+
+    client.rpc.mockResolvedValueOnce({ data: { "4": 3, "6": 2, "9": 0 }, error: null });
 
     const locked9 = await sudokuNext(get("/api/games/sudoku/next?size=9"));
     expect(locked9.status).toBe(403);
@@ -206,7 +204,7 @@ describe("GET /api/games/sudoku/next", () => {
     const client = useClient();
     const cases: ReadonlyArray<{
       readonly size: SudokuSize;
-      readonly rows: ReadonlyArray<{ readonly mode: string }>;
+      readonly solves: { "4": number; "6": number; "9": number };
       readonly expectedUnlocks: {
         readonly unlocked: { "4": boolean; "6": boolean; "9": boolean };
         readonly solves: { "4": number; "6": number; "9": number };
@@ -215,7 +213,7 @@ describe("GET /api/games/sudoku/next", () => {
     }> = [
       {
         size: 4,
-        rows: [{ mode: "4" }],
+        solves: { "4": 1, "6": 0, "9": 0 },
         expectedUnlocks: {
           unlocked: { "4": true, "6": false, "9": false },
           solves: { "4": 1, "6": 0, "9": 0 },
@@ -224,7 +222,7 @@ describe("GET /api/games/sudoku/next", () => {
       },
       {
         size: 6,
-        rows: [{ mode: "4" }, { mode: "4" }, { mode: "4" }],
+        solves: { "4": 3, "6": 0, "9": 0 },
         expectedUnlocks: {
           unlocked: { "4": true, "6": true, "9": false },
           solves: { "4": 3, "6": 0, "9": 0 },
@@ -233,14 +231,7 @@ describe("GET /api/games/sudoku/next", () => {
       },
       {
         size: 9,
-        rows: [
-          { mode: "4" },
-          { mode: "4" },
-          { mode: "4" },
-          { mode: "6" },
-          { mode: "6" },
-          { mode: "6" },
-        ],
+        solves: { "4": 3, "6": 3, "9": 0 },
         expectedUnlocks: {
           unlocked: { "4": true, "6": true, "9": true },
           solves: { "4": 3, "6": 3, "9": 0 },
@@ -250,7 +241,7 @@ describe("GET /api/games/sudoku/next", () => {
     ];
 
     for (const testCase of cases) {
-      client.enqueue("game_results", { data: [...testCase.rows], error: null });
+      client.rpc.mockResolvedValueOnce({ data: testCase.solves, error: null });
 
       const response = await sudokuNext(
         get(`/api/games/sudoku/next?size=${testCase.size}`),
@@ -278,7 +269,7 @@ describe("GET /api/games/sudoku/next", () => {
 
   it("maps game_results read failures to PUZZLE_UNAVAILABLE", async () => {
     const client = useClient();
-    client.enqueue("game_results", {
+    client.rpc.mockResolvedValueOnce({
       data: null,
       error: { message: "database unavailable" },
     });

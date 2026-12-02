@@ -7,11 +7,12 @@ import type { LeaderboardGame } from "@/lib/api/leaderboards";
 
 import {
   fetchLeaderboard,
+  LEADERBOARDS_QUERY_KEY,
   LeaderboardFetchError,
   isRetryableLeaderboardFetchErrorCode,
 } from "./fetch-leaderboard";
 
-export const LEADERBOARDS_QUERY_KEY = "leaderboards" as const;
+export { LEADERBOARDS_QUERY_KEY };
 
 /**
  * One public board (GET /api/leaderboards) under its fixed conditions
@@ -21,13 +22,18 @@ export const LEADERBOARDS_QUERY_KEY = "leaderboards" as const;
  * Disabled until the Riyadh date is known after hydration (never baked into
  * the prerendered HTML). Guests fetch freely — boards are public.
  */
-export function useLeaderboard(game: LeaderboardGame, category: string | null) {
+export function useLeaderboard(
+  game: LeaderboardGame,
+  category: string | null,
+  options: { readonly enabled?: boolean } = {},
+) {
   const riyadhToday = useRiyadhToday();
+  const enabled = (options.enabled ?? true) && riyadhToday !== null;
 
   return useQuery({
     queryKey: [LEADERBOARDS_QUERY_KEY, game, category, riyadhToday],
     queryFn: () => fetchLeaderboard(game, category),
-    enabled: riyadhToday !== null,
+    enabled,
     staleTime: 60_000,
     retry: (failureCount, error) =>
       error instanceof LeaderboardFetchError &&

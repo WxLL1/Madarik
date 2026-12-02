@@ -8,7 +8,6 @@ import {
 } from "@/lib/api/leaderboards";
 import {
   createGameErrorResponse,
-  createGameSuccessResponse,
   mapRpcErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
@@ -99,5 +98,9 @@ async function handleGET(request: Request): Promise<Response> {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 
-  return createGameSuccessResponse(response.data);
+  return Response.json(response.data, {
+    headers: {
+      "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+    },
+  });
 }

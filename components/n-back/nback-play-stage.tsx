@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { CheckCircle2Icon, CheckIcon, XCircleIcon, XIcon } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
@@ -139,55 +139,57 @@ export function NBackPlayStage({
       </div>
 
       {/* Stimulus card with GPU-only step transition and 2-second countdown bar. */}
-      <div className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-xl border bg-card px-6 py-8">
-        <span className="absolute top-3 start-3 text-xs leading-relaxed text-muted-foreground">
-          <bdi className="tabular-nums">#{session.currentStep + 1}</bdi>
-        </span>
-
-        <motion.div
-          key={`${sessionId}-${session.currentStep}`}
-          initial={
-            reducedMotion ? { opacity: 0.6 } : { opacity: 0, transform: "scale(0.96)" }
-          }
-          animate={
-            reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
-          }
-          transition={
-            reducedMotion ? { duration: 0.1 } : { duration: 0.15, ease: STIMULUS_EASE }
-          }
-          className="flex flex-col items-center justify-center"
-        >
-          <span
-            aria-hidden="true"
-            className="text-7xl font-bold leading-snug text-foreground select-none sm:text-8xl"
-          >
-            {currentSymbol}
+      <LazyMotion features={domAnimation}>
+        <div className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-xl border bg-card px-6 py-8">
+          <span className="absolute top-3 start-3 text-xs leading-relaxed text-muted-foreground">
+            <bdi className="tabular-nums">#{session.currentStep + 1}</bdi>
           </span>
-        </motion.div>
 
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
-        >
-          {reducedMotion ? (
-            <div className="h-full w-full bg-primary/40" />
-          ) : (
-            <>
-              <motion.div
-                key={`timer-${sessionId}-${session.currentStep}`}
-                initial={{ transform: "scaleX(1)" }}
-                animate={{ transform: "scaleX(0)" }}
-                transition={{
-                  duration: NBACK_STEP_DURATION_MS / 1000,
-                  ease: "linear",
-                }}
-                className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-              />
-              <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-            </>
-          )}
+          <m.div
+            key={`${sessionId}-${session.currentStep}`}
+            initial={
+              reducedMotion ? { opacity: 0.6 } : { opacity: 0, transform: "scale(0.96)" }
+            }
+            animate={
+              reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
+            }
+            transition={
+              reducedMotion ? { duration: 0.1 } : { duration: 0.15, ease: STIMULUS_EASE }
+            }
+            className="flex flex-col items-center justify-center"
+          >
+            <span
+              aria-hidden="true"
+              className="text-7xl font-bold leading-snug text-foreground select-none sm:text-8xl"
+            >
+              {currentSymbol}
+            </span>
+          </m.div>
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
+          >
+            {reducedMotion ? (
+              <div className="h-full w-full bg-primary/40" />
+            ) : (
+              <>
+                <m.div
+                  key={`timer-${sessionId}-${session.currentStep}`}
+                  initial={{ transform: "scaleX(1)" }}
+                  animate={{ transform: "scaleX(0)" }}
+                  transition={{
+                    duration: NBACK_STEP_DURATION_MS / 1000,
+                    ease: "linear",
+                  }}
+                  className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+                />
+                <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </LazyMotion>
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         الخطوة {session.currentStep + 1} من {totalSteps}: حرف {spokenName}

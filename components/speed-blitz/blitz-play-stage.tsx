@@ -8,7 +8,7 @@ import {
   TriangleAlertIcon,
   XCircleIcon,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
@@ -200,27 +200,29 @@ export function BlitzPlayStage({
       </div>
 
       {/* 90-second run progress strip: GPU-only linear scaleX with static reduced-motion fallback. */}
-      <div
-        aria-hidden="true"
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-      >
-        {reducedMotion ? (
-          <div className="h-full w-full bg-primary/45" />
-        ) : (
-          <>
-            <motion.div
-              initial={{ transform: "scaleX(1)" }}
-              animate={{ transform: "scaleX(0)" }}
-              transition={{
-                duration: BLITZ_RUN_DURATION_MS / 1000,
-                ease: "linear",
-              }}
-              className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-            />
-            <div className="hidden h-full w-full bg-primary/45 motion-reduce:block" />
-          </>
-        )}
-      </div>
+      <LazyMotion features={domAnimation}>
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        >
+          {reducedMotion ? (
+            <div className="h-full w-full bg-primary/45" />
+          ) : (
+            <>
+              <m.div
+                initial={{ transform: "scaleX(1)" }}
+                animate={{ transform: "scaleX(0)" }}
+                transition={{
+                  duration: BLITZ_RUN_DURATION_MS / 1000,
+                  ease: "linear",
+                }}
+                className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+              />
+              <div className="hidden h-full w-full bg-primary/45 motion-reduce:block" />
+            </>
+          )}
+        </div>
+      </LazyMotion>
 
       <div className="flex items-center justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
         <span>

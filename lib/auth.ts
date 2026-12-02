@@ -47,6 +47,12 @@ export const auth = betterAuth({
   onAPIError: {
     errorURL: "/signin",
   },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60,
+    },
+  },
   trustedOrigins: [publicEnv.NEXT_PUBLIC_SITE_URL],
   // Database-backed so the counters survive serverless instance recycling
   // (the `rateLimit` table is deny-by-default like every other table).

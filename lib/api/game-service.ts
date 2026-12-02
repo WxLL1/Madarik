@@ -9,6 +9,7 @@ import {
   mapRpcErrorResponse,
 } from "@/lib/api/game-errors";
 import { gameResultSummarySchema, type GameResultSummary } from "@/lib/api/game-result";
+import { safeRevalidateLeaderboard } from "@/lib/api/public-cache";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 /**
@@ -130,6 +131,9 @@ export async function recordGameResult(options: {
     return { ok: false, response: createGameErrorResponse("INTERNAL_ERROR") };
   }
 
+  safeRevalidateLeaderboard(
+    options.game === "speed_blitz" ? "speed_blitz" : "xp",
+  );
   return { ok: true, data: parsed.data };
 }
 

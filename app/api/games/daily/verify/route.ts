@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   verifyDailyLogicSolution,
+  verifyDailyLogicSolutionById,
   verifyDailySudokuSolution,
 } from "@/lib/api/daily-server";
 import { dailyVerifySchema } from "@/lib/api/game-payloads";
@@ -12,7 +13,9 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
-import { getRiyadhToday } from "@/lib/game/riyadh-date";
+import { getCachedDailyBundle } from "@/lib/api/public-cache";
+import { getServerEnv } from "@/lib/env.server";
+import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const DAILY_VERIFY_RATE_LIMIT_MAX_REQUESTS = 30;
@@ -58,13 +61,32 @@ async function handlePOST(request: Request): Promise<Response> {
   }
 
   const client = createSupabaseServiceRoleClient();
-  const checked = await verifyDailyLogicSolution(
-    client,
-    today,
-    body.data.stageIndex,
-    body.data.difficulty,
-    body.data.mapping,
-  );
+  let cachedPuzzleId: number | null = null;
+  try {
+    const { MADARIK_LAUNCH_DATE } = getServerEnv();
+    const number = getPuzzleNumber(MADARIK_LAUNCH_DATE, today);
+    const bundle = await getCachedDailyBundle(today, number);
+    const stage = bundle.stages[body.data.stageIndex];
+    if (
+      stage?.game === "logic_grid" &&
+      stage.difficulty === body.data.difficulty
+    ) {
+      cachedPuzzleId = stage.puzzleId;
+    }
+  } catch {
+    // Fallback to direct DB resolution when cache store is unavailable (e.g. unit tests).
+  }
+
+  const checked =
+    cachedPuzzleId !== null
+      ? await verifyDailyLogicSolutionById(client, cachedPuzzleId, body.data.mapping)
+      : await verifyDailyLogicSolution(
+          client,
+          today,
+          body.data.stageIndex,
+          body.data.difficulty,
+          body.data.mapping,
+        );
   if (!checked.ok) {
     return createGameErrorResponse("PUZZLE_UNAVAILABLE");
   }

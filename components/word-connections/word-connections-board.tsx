@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { domMax, LazyMotion, m, useReducedMotion } from "motion/react";
 import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ShuffleIcon } from "lucide-react";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
@@ -167,17 +167,19 @@ export function WordConnectionsBoard({
           ))}
         </div>
       )}
-      <ul className="grid grid-cols-4 gap-2" aria-label="كلمات اللغز">
-        {gameState.remainingWords.map((word) => (
-          <motion.li key={word} layout={reducedMotion !== true}>
-            <DailyTile
-              word={word}
-              selected={gameState.selectedWords.includes(word)}
-              onToggle={() => handleToggle(word)}
-            />
-          </motion.li>
-        ))}
-      </ul>
+      <LazyMotion features={domMax}>
+        <ul className="grid grid-cols-4 gap-2" aria-label="كلمات اللغز">
+          {gameState.remainingWords.map((word) => (
+            <m.li key={word} layout={reducedMotion !== true}>
+              <DailyTile
+                word={word}
+                selected={gameState.selectedWords.includes(word)}
+                onToggle={() => handleToggle(word)}
+              />
+            </m.li>
+          ))}
+        </ul>
+      </LazyMotion>
       {gameState.oneAway && (
         <p
           role="status"

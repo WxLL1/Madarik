@@ -4,10 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ServerEnv } from "@/lib/env.server";
-import {
-  createSupabaseReadClient,
-  createSupabaseServiceRoleClient,
-} from "@/lib/supabase.server";
 import { VALID_SERVER_ENV } from "@/lib/testing/server-env";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -29,14 +25,16 @@ const environment: ServerEnv = { ...VALID_SERVER_ENV };
 const client = {} as SupabaseClient<Database>;
 
 beforeEach(() => {
+  vi.resetModules();
   vi.resetAllMocks();
   mocks.getServerEnv.mockReturnValue(environment);
   mocks.createClient.mockReturnValue(client);
 });
 
 describe("Supabase server clients", () => {
-  it("uses the service role for privileged daily reads", () => {
-    expect(createSupabaseReadClient()).toBe(client);
+  it("uses the service role for privileged daily reads", async () => {
+    const { createSupabaseReadClient: readClient } = await import("./supabase.server");
+    expect(readClient()).toBe(client);
 
     expect(mocks.createClient).toHaveBeenCalledWith(
       environment.SUPABASE_URL,
@@ -56,8 +54,11 @@ describe("Supabase server clients", () => {
     );
   });
 
-  it("uses the service role without browser session persistence for event writes", () => {
-    expect(createSupabaseServiceRoleClient()).toBe(client);
+  it("uses the service role without browser session persistence for event writes", async () => {
+    const { createSupabaseServiceRoleClient: serviceClient } = await import(
+      "./supabase.server"
+    );
+    expect(serviceClient()).toBe(client);
 
     expect(mocks.createClient).toHaveBeenCalledWith(
       environment.SUPABASE_URL,
@@ -70,6 +71,17 @@ describe("Supabase server clients", () => {
         },
       },
     );
+  });
+
+  it("reuses the service-role client instance across calls with identical credentials", async () => {
+    const {
+      createSupabaseReadClient: readClient,
+      createSupabaseServiceRoleClient: serviceClient,
+    } = await import("./supabase.server");
+
+    expect(readClient()).toBe(client);
+    expect(serviceClient()).toBe(client);
+    expect(mocks.createClient).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the client factory behind the server-only build guard", () => {

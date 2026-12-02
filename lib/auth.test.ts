@@ -19,6 +19,10 @@ describe("auth instance", () => {
       requireLocalEmailVerified: false,
     });
     expect(auth.options.onAPIError?.errorURL).toBe("/signin");
+    expect(auth.options.session?.cookieCache).toEqual({
+      enabled: true,
+      maxAge: 300,
+    });
     expect(auth.options.baseURL).toBe("http://localhost:3000");
     expect(auth.options.trustedOrigins).toContain("http://localhost:3000");
   });

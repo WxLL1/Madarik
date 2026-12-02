@@ -13,12 +13,34 @@ const serverClientOptions = {
   },
 } as const;
 
+let cachedServiceRoleClient:
+  | {
+      readonly url: string;
+      readonly key: string;
+      readonly client: SupabaseClient<Database>;
+    }
+  | undefined;
+
 function createServiceRoleClient(env: ServerEnv): SupabaseClient<Database> {
-  return createClient<Database>(
+  if (
+    cachedServiceRoleClient !== undefined &&
+    cachedServiceRoleClient.url === env.SUPABASE_URL &&
+    cachedServiceRoleClient.key === env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    return cachedServiceRoleClient.client;
+  }
+
+  const client = createClient<Database>(
     env.SUPABASE_URL,
     env.SUPABASE_SERVICE_ROLE_KEY,
     serverClientOptions,
   );
+  cachedServiceRoleClient = {
+    url: env.SUPABASE_URL,
+    key: env.SUPABASE_SERVICE_ROLE_KEY,
+    client,
+  };
+  return client;
 }
 
 /**

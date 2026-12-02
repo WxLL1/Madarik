@@ -56,6 +56,9 @@ const progressionFunctions = [
   "import_local_progress",
   "draw_blitz_questions",
   "get_logic_catalog",
+  "get_me_summary",
+  "get_word_connections_next",
+  "get_sudoku_solves",
 ];
 
 for (const fn of progressionFunctions) {

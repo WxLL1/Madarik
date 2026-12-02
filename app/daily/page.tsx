@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import {
+  DailyPrefetch,
+  DailyPrefetchFallback,
+} from "@/components/daily/daily-prefetch";
 import { DailyScreen } from "@/components/daily/daily-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
@@ -17,5 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default function DailyPage() {
-  return <DailyScreen />;
+  return (
+    <Suspense fallback={<DailyPrefetchFallback />}>
+      <DailyPrefetch>
+        <DailyScreen />
+      </DailyPrefetch>
+    </Suspense>
+  );
 }

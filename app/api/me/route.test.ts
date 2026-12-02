@@ -30,7 +30,6 @@ import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { meResponseSchema } from "@/lib/api/me";
 import {
   createSupabaseClientMock,
-  type QueryResult,
   type SupabaseClientMock,
 } from "@/lib/testing/supabase-mock";
 
@@ -40,68 +39,47 @@ function useClient(): SupabaseClientMock {
   return mock;
 }
 
-/** Enqueues the six reads of GET /api/me in the route's Promise.all order. */
-function enqueueMeQueries(
+function mockMeSummaryRpc(
   client: SupabaseClientMock,
-  overrides: Partial<Record<string, QueryResult>> = {},
+  overrides: Record<string, unknown> = {},
 ): void {
-  const resolve = (table: string, data: unknown): QueryResult => ({
-    data,
+  client.rpc.mockResolvedValue({
+    data: {
+      profile: { display_name: "عبدالله", timezone: "Asia/Riyadh" },
+      stats: {
+        total_xp: 1650,
+        xp_today: 120,
+        xp_day: "2026-11-27",
+        current_streak: 4,
+        best_streak: 9,
+        streak_last_day: "2026-11-27",
+      },
+      progress: [
+        {
+          game: "sudoku",
+          best_level: 0,
+          best_score: 0,
+          best_length: 0,
+          solves: 4,
+          plays: 5,
+          unlocked: { "6": true, "9": false },
+        },
+      ],
+      achievements: [
+        { key: "first_result", title: "أول نتيجة", description: "أول لعبة" },
+        { key: "streak_3", title: "ثلاثة أيام", description: "سلسلة 3" },
+      ],
+      unlocked: [
+        {
+          achievement_key: "first_result",
+          unlocked_at: "2026-11-25T10:00:00Z",
+        },
+      ],
+      challenge_completed: true,
+      ...overrides,
+    },
     error: null,
-    ...overrides[table],
   });
-
-  client.enqueue(
-    "profiles",
-    resolve("profiles", { display_name: "عبدالله", timezone: "Asia/Riyadh" }),
-  );
-  client.enqueue(
-    "user_stats",
-    resolve("user_stats", {
-      total_xp: 1650,
-      xp_today: 120,
-      xp_day: "2026-11-27",
-      current_streak: 4,
-      best_streak: 9,
-      streak_last_day: "2026-11-27",
-    }),
-  );
-  client.enqueue(
-    "game_progress",
-    resolve("game_progress", [
-      {
-        game: "sudoku",
-        best_level: 0,
-        best_score: 0,
-        best_length: 0,
-        solves: 4,
-        plays: 5,
-        unlocked: { "6": true, "9": false },
-      },
-    ]),
-  );
-  client.enqueue(
-    "achievements",
-    resolve("achievements", [
-      { key: "first_result", title: "أول نتيجة", description: "أول لعبة" },
-      { key: "streak_3", title: "ثلاثة أيام", description: "سلسلة 3" },
-    ]),
-  );
-  client.enqueue(
-    "user_achievements",
-    resolve("user_achievements", [
-      {
-        achievement_key: "first_result",
-        unlocked_at: "2026-11-25T10:00:00Z",
-      },
-    ]),
-  );
-  client.enqueue(
-    "daily_challenge_completions",
-    resolve("daily_challenge_completions", {
-      challenge_date: "2026-11-27",
-    }),
-  );
 }
 
 beforeEach(() => {
@@ -131,11 +109,15 @@ describe("GET /api/me", () => {
 
   it("returns the profile, rank, streak, progress, and challenge state", async () => {
     const client = useClient();
-    enqueueMeQueries(client);
+    mockMeSummaryRpc(client);
 
     const response = await me();
 
     expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith("get_me_summary", {
+      p_user: "user-1",
+      p_today: "2026-11-27",
+    });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(meResponseSchema.parse(await response.json())).toEqual({
       profile: { displayName: "عبدالله", timezone: "Asia/Riyadh" },
@@ -186,13 +168,13 @@ describe("GET /api/me", () => {
 
   it("describes a fresh account with honest zeroed values", async () => {
     const client = useClient();
-    enqueueMeQueries(client, {
-      profiles: { data: null },
-      user_stats: { data: null },
-      game_progress: { data: [] },
-      achievements: { data: [] },
-      user_achievements: { data: [] },
-      daily_challenge_completions: { data: null },
+    mockMeSummaryRpc(client, {
+      profile: null,
+      stats: null,
+      progress: [],
+      achievements: [],
+      unlocked: [],
+      challenge_completed: false,
     });
 
     const response = await me();
@@ -210,7 +192,7 @@ describe("GET /api/me", () => {
 
   it("maps database failures to the typed 500", async () => {
     const client = useClient();
-    client.enqueue("profiles", {
+    client.rpc.mockResolvedValue({
       data: null,
       error: { message: "database unavailable" },
     });

@@ -318,6 +318,33 @@ export function verifyDailySudokuSolution(
   return sameJsonPayload(candidateGrid, solution);
 }
 
+export async function verifyDailyLogicSolutionById(
+  client: SupabaseClient<Database>,
+  puzzleId: number,
+  candidateMapping: unknown,
+): Promise<{ readonly ok: true; readonly valid: boolean } | { readonly ok: false }> {
+  const { data, error } = await client
+    .from("logic_puzzles")
+    .select("solution")
+    .eq("id", puzzleId)
+    .eq("status", "approved")
+    .maybeSingle();
+
+  if (error || data === null) {
+    return { ok: false };
+  }
+
+  const parsed = logicSolutionRowSchema.safeParse(data);
+  if (!parsed.success) {
+    return { ok: false };
+  }
+
+  return {
+    ok: true,
+    valid: sameJsonPayload(candidateMapping, parsed.data.solution),
+  };
+}
+
 export async function verifyDailyLogicSolution(
   client: SupabaseClient<Database>,
   puzzleDate: CivilDate,
@@ -336,24 +363,5 @@ export async function verifyDailyLogicSolution(
     return { ok: false };
   }
 
-  const { data, error } = await client
-    .from("logic_puzzles")
-    .select("solution")
-    .eq("id", selected.stage.puzzleId)
-    .eq("status", "approved")
-    .maybeSingle();
-
-  if (error || data === null) {
-    return { ok: false };
-  }
-
-  const parsed = logicSolutionRowSchema.safeParse(data);
-  if (!parsed.success) {
-    return { ok: false };
-  }
-
-  return {
-    ok: true,
-    valid: sameJsonPayload(candidateMapping, parsed.data.solution),
-  };
+  return verifyDailyLogicSolutionById(client, selected.stage.puzzleId, candidateMapping);
 }

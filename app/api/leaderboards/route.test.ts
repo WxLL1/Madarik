@@ -55,6 +55,9 @@ describe("GET /api/leaderboards", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+    );
     expect(rpc).toHaveBeenCalledWith("get_leaderboard", {
       p_game: "speed_blitz",
       p_category: null,
@@ -88,6 +91,9 @@ describe("GET /api/leaderboards", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+    );
     expect(rpc).toHaveBeenCalledWith("get_leaderboard", {
       p_game: "xp",
       p_category: null,

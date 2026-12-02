@@ -35,31 +35,6 @@ vi.mock("@/lib/auth-session", () => ({
 }));
 
 const BANK_ID = "11111111-1111-4111-8111-111111111111";
-const PAST_DAILY_ID = "22222222-2222-4222-8222-222222222222";
-const TODAY_DAILY_ID = "33333333-3333-4333-8333-333333333333";
-const FUTURE_DAILY_ID = "44444444-4444-4444-8444-444444444444";
-
-const PUZZLE_ROWS = [
-  { id: BANK_ID, payload: createTestPuzzle(), usage: "bank", publish_date: null },
-  {
-    id: PAST_DAILY_ID,
-    payload: createTestPuzzle(),
-    usage: "daily",
-    publish_date: "2026-11-30",
-  },
-  {
-    id: TODAY_DAILY_ID,
-    payload: createTestPuzzle(),
-    usage: "daily",
-    publish_date: "2026-12-01",
-  },
-  {
-    id: FUTURE_DAILY_ID,
-    payload: createTestPuzzle(),
-    usage: "daily",
-    publish_date: "2026-12-02",
-  },
-];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -73,44 +48,32 @@ afterEach(() => {
 });
 
 describe("/api/games/word-connections routes", () => {
-  it("never leaks today's or future scheduled daily puzzles and tracks signed-in solved preference", async () => {
+  it("delegates puzzle selection to get_word_connections_next RPC with today's Riyadh date", async () => {
     mocks.getSession.mockResolvedValue({ user: { id: "user-1" } });
 
-    const readClient = {
-      from: vi.fn().mockReturnValue({
-        select: () => ({
-          eq: () => ({
-            eq: vi.fn().mockResolvedValue({ data: PUZZLE_ROWS, error: null }),
-          }),
-        }),
-      }),
-    };
-    const serviceClient = {
-      from: vi.fn().mockReturnValue({
-        select: () => ({
-          eq: () => ({
-            eq: () => ({
-              eq: vi.fn().mockResolvedValue({
-                data: [{ payload: { puzzle_id: PAST_DAILY_ID } }],
-                error: null,
-              }),
-            }),
-          }),
-        }),
-      }),
-    };
-    mocks.createSupabaseReadClient.mockReturnValue(
-      readClient as unknown as SupabaseClient<Database>,
-    );
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(
-      serviceClient as unknown as SupabaseClient<Database>,
-    );
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        puzzle: { id: BANK_ID, payload: createTestPuzzle() },
+        repeat: false,
+        solved_count: 1,
+        total_count: 2,
+      },
+      error: null,
+    });
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc,
+    } as unknown as SupabaseClient<Database>);
 
     const response = await getNext(
       new Request("https://madarik.example/api/games/word-connections/next"),
     );
 
     expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("get_word_connections_next", {
+      p_user_id: "user-1",
+      p_today: "2026-12-01",
+      p_exclude_id: null,
+    });
     const parsed = wordConnectionsNextResponseSchema.parse(await response.json());
     expect(parsed.puzzle.id).toBe(BANK_ID);
     expect(parsed.repeat).toBe(false);

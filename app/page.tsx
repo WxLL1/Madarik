@@ -1,6 +1,14 @@
+import { Suspense } from "react";
+
 import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameCardsGrid } from "@/components/home/game-cards-grid";
 import { HomeLeaderboardSection } from "@/components/home/home-leaderboard-section";
+import {
+  HomeDailyPrefetch,
+  HomeLeaderboardPrefetch,
+  HomeLeaderboardsFallback,
+  TodayPuzzleCardFallback,
+} from "@/components/home/home-prefetch";
 import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
 import { SpeedBlitzSpotlightCard } from "@/components/home/speed-blitz-spotlight-card";
 import { MadarikMark } from "@/components/madarik-mark";
@@ -27,7 +35,11 @@ export default function Home() {
       <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
         <ImportOffer />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
-          <TodayPuzzleCard />
+          <Suspense fallback={<TodayPuzzleCardFallback />}>
+            <HomeDailyPrefetch>
+              <TodayPuzzleCard />
+            </HomeDailyPrefetch>
+          </Suspense>
           <SpeedBlitzSpotlightCard />
         </div>
       </section>
@@ -53,7 +65,11 @@ export default function Home() {
         <GameCardsGrid />
       </section>
 
-      <HomeLeaderboardSection />
+      <Suspense fallback={<HomeLeaderboardsFallback />}>
+        <HomeLeaderboardPrefetch>
+          <HomeLeaderboardSection />
+        </HomeLeaderboardPrefetch>
+      </Suspense>
     </div>
   );
 }

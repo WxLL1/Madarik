@@ -75,7 +75,7 @@ function LeaderboardBody({
   variant,
   emptyMessage,
 }: LeaderboardBodyProps) {
-  const board = useLeaderboard(game, category);
+  const board = useLeaderboard(game, category, { enabled: !deferred });
   const errorCode = board.isError
     ? board.error instanceof LeaderboardFetchError
       ? board.error.code

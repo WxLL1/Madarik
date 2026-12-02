@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AwardIcon, ZapIcon } from "lucide-react";
 
@@ -17,6 +17,26 @@ import {
   resolveHomeLeaderboardGame,
 } from "@/lib/leaderboards/game-leaderboard";
 
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktopViewport(callback: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+  const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getDesktopViewportSnapshot(): boolean | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+const getDesktopViewportServerSnapshot = (): boolean | null => null;
+
 /**
  * Home leaderboard section restricted strictly to Weekend Speed Blitz (weekly)
  * and cumulative XP rankings, backed by live database queries.
@@ -28,6 +48,11 @@ export function HomeLeaderboardSection() {
   const currentDisplayName = signedIn
     ? (me.data?.profile.displayName ?? user?.name ?? null)
     : null;
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopViewport,
+    getDesktopViewportSnapshot,
+    getDesktopViewportServerSnapshot,
+  );
 
   const [selectedGame, setSelectedGame] = useState<LeaderboardGame>(
     DEFAULT_HOME_LEADERBOARD_GAME,
@@ -81,7 +106,7 @@ export function HomeLeaderboardSection() {
                   currentDisplayName={currentDisplayName}
                   signedIn={signedIn}
                   sessionPending={sessionPending}
-                  deferred={!isActive}
+                  deferred={isDesktop !== false || !isActive}
                   headingAs="h3"
                   signInNext="/"
                 />
@@ -100,6 +125,7 @@ export function HomeLeaderboardSection() {
               currentDisplayName={currentDisplayName}
               signedIn={signedIn}
               sessionPending={sessionPending}
+              deferred={isDesktop !== true}
               showGuestPrompt={false}
               headingAs="h3"
               signInNext="/"

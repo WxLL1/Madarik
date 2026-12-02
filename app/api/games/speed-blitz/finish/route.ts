@@ -10,6 +10,7 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { blitzFinishSchema } from "@/lib/api/game-payloads";
+import { safeRevalidateLeaderboard } from "@/lib/api/public-cache";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 const blitzRunSummarySchema = z.strictObject({
@@ -58,6 +59,7 @@ async function handlePOST(request: Request): Promise<Response> {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 
+  safeRevalidateLeaderboard();
   return createGameSuccessResponse({
     run: {
       runId: summary.data.run_id,

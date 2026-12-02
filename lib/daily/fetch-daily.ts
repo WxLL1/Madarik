@@ -4,6 +4,8 @@ import {
   type DailyBundlePayload,
 } from "@/lib/game/daily-bundle";
 
+export const DAILY_PUZZLE_QUERY_KEY = "daily-puzzle" as const;
+
 export const DAILY_FETCH_ERROR_CODES = [
   "NETWORK_ERROR",
   "DAILY_PUZZLE_NOT_FOUND",

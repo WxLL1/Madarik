@@ -5,6 +5,8 @@ import {
   type LeaderboardResponse,
 } from "@/lib/api/leaderboards";
 
+export const LEADERBOARDS_QUERY_KEY = "leaderboards" as const;
+
 /**
  * Client-side reason a leaderboard could not be loaded. Mirrors the
  * /api/leaderboards error codes (lib/api/game-errors) plus the network

@@ -19,15 +19,25 @@ import { useMadarikStore } from "@/lib/store/madarik-store";
  */
 export function FirstVisitTracker() {
   useEffect(() => {
-    const anonId = useMadarikStore.getState().anonId;
-    const sentAnonId = readFirstVisitSentAnonId();
+    const send = () => {
+      const anonId = useMadarikStore.getState().anonId;
+      const sentAnonId = readFirstVisitSentAnonId();
 
-    if (!shouldSendFirstVisit(sentAnonId, anonId)) {
-      return;
+      if (!shouldSendFirstVisit(sentAnonId, anonId)) {
+        return;
+      }
+
+      trackFirstVisit();
+      markFirstVisitSent(anonId);
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(send, { timeout: 3000 });
+      return () => window.cancelIdleCallback(idleId);
     }
 
-    trackFirstVisit();
-    markFirstVisitSent(anonId);
+    const timer = window.setTimeout(send, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return null;

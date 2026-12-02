@@ -96,13 +96,25 @@ describe("GET /api/games/speed-blitz/state", () => {
 
   it("returns zeroed defaults for a fresh signed-in account", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 0 });
-    client.enqueue("blitz_runs", { data: null, error: null });
-    client.enqueue("game_progress", { data: null, error: null });
+    client.rpc.mockResolvedValue({
+      data: {
+        runs_today: 0,
+        weekly_best: null,
+        plays: 0,
+        best_score: 0,
+      },
+      error: null,
+    });
 
     const response = await blitzState();
 
     expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledWith(
+      "get_blitz_state",
+      expect.objectContaining({
+        p_user: "user-1",
+      }),
+    );
     expect(blitzStateResponseSchema.parse(await response.json())).toEqual({
       runsToday: 0,
       maxRunsPerDay: 12,
@@ -115,10 +127,13 @@ describe("GET /api/games/speed-blitz/state", () => {
 
   it("returns today's usage, weekly best, and personal best when present", async () => {
     const client = useClient();
-    client.enqueue("blitz_runs", { data: null, error: null, count: 5 });
-    client.enqueue("blitz_runs", { data: { score: 48 }, error: null });
-    client.enqueue("game_progress", {
-      data: { plays: 14, best_score: 72 },
+    client.rpc.mockResolvedValue({
+      data: {
+        runs_today: 5,
+        weekly_best: 48,
+        plays: 14,
+        best_score: 72,
+      },
       error: null,
     });
 

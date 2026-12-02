@@ -550,6 +550,32 @@ export type Database = {
         };
         Returns: unknown;
       };
+      get_daily_state: {
+        Args: {
+          p_user: string;
+          p_today: string;
+        };
+        Returns: unknown;
+      };
+      get_blitz_state: {
+        Args: {
+          p_user: string;
+          p_week_start: string;
+          p_day_start: string;
+          p_day_end: string;
+        };
+        Returns: unknown;
+      };
+      get_daily_logic_candidates: {
+        Args: {
+          p_size: number;
+        };
+        Returns: Array<{
+          id: number;
+          size: number;
+          direct_clues: number;
+        }>;
+      };
     };
   };
 };

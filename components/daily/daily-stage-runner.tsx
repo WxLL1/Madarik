@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
 import { FlameIcon, LayersIcon, SproutIcon } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,10 +19,20 @@ import { DailyDifficultyBadge } from "./daily-difficulty-badge";
 interface StageRunnerProps {
   readonly puzzleDate: CivilDate;
   readonly stage: DailyStage;
+  readonly nextGame?: DailyStage["game"] | null;
   readonly isLastStage: boolean;
   readonly finishPending?: boolean;
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
 }
+
+const STAGE_PRELOADERS: Readonly<Record<DailyStage["game"], () => Promise<unknown>>> = {
+  word_connections: () => import("./stages/word-connections-stage"),
+  matrix: () => import("./stages/matrix-stage"),
+  sudoku: () => import("./stages/sudoku-stage"),
+  logic_grid: () => import("./stages/logic-stage"),
+  n_back: () => import("./stages/nback-stage"),
+  reverse_recall: () => import("./stages/reverse-recall-stage"),
+};
 
 function StageLoadingSkeleton() {
   return (
@@ -95,12 +106,28 @@ function DifficultyHeaderIcon({
 export function DailyStageRunner({
   puzzleDate,
   stage,
+  nextGame = null,
   isLastStage,
   finishPending = false,
   onStageComplete,
 }: StageRunnerProps) {
   const continueLabel = getContinueLabel(isLastStage);
   const gameTitle = DAILY_STAGE_GAME_LABELS[stage.game];
+
+  useEffect(() => {
+    if (nextGame === null) {
+      return;
+    }
+    const preload = () => {
+      void STAGE_PRELOADERS[nextGame]?.().catch(() => undefined);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(preload, { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = window.setTimeout(preload, 500);
+    return () => window.clearTimeout(timer);
+  }, [nextGame]);
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">

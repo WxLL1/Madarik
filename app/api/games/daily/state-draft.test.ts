@@ -47,72 +47,50 @@ afterEach(() => {
 
 describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
   it("returns today's daily_puzzle result and stage-by-stage draft while discarding stale drafts", async () => {
-    const client = {
-      from: vi.fn().mockImplementation((table: string) => {
-        if (table === "game_results") {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  eq: () => ({
-                    maybeSingle: vi.fn().mockResolvedValue({
-                      data: {
-                        payload: {
-                          outcome: "win",
-                          stages_passed: 6,
-                          total_mistakes: 1,
-                          elapsed_ms: 145_000,
-                          stages: PLAN.map((slot, index) => ({
-                            stageIndex: slot.stageIndex,
-                            game: slot.game,
-                            difficulty: slot.difficulty,
-                            passed: true,
-                            mistakes: index === 0 ? 1 : 0,
-                            timeMs: 24_000,
-                          })),
-                        },
-                      },
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          };
-        }
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: {
-                  platform_day: "2026-11-30",
-                  draft: {
-                    currentStageIndex: 1,
-                    completedStages: [
-                      {
-                        stageIndex: 0,
-                        game: PLAN[0]!.game,
-                        difficulty: PLAN[0]!.difficulty,
-                        passed: true,
-                        mistakes: 0,
-                        timeMs: 10_000,
-                      },
-                    ],
-                  },
-                },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }),
-    };
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        result_payload: {
+          outcome: "win",
+          stages_passed: 6,
+          total_mistakes: 1,
+          elapsed_ms: 145_000,
+          stages: PLAN.map((slot, index) => ({
+            stageIndex: slot.stageIndex,
+            game: slot.game,
+            difficulty: slot.difficulty,
+            passed: true,
+            mistakes: index === 0 ? 1 : 0,
+            timeMs: 24_000,
+          })),
+        },
+        draft_day: "2026-11-30",
+        draft: {
+          currentStageIndex: 1,
+          completedStages: [
+            {
+              stageIndex: 0,
+              game: PLAN[0]!.game,
+              difficulty: PLAN[0]!.difficulty,
+              passed: true,
+              mistakes: 0,
+              timeMs: 10_000,
+            },
+          ],
+        },
+      },
+      error: null,
+    });
+    const client = { rpc };
     mocks.createSupabaseServiceRoleClient.mockReturnValue(
       client as unknown as SupabaseClient<Database>,
     );
 
     const response = await getState();
     expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("get_daily_state", {
+      p_user: "user-1",
+      p_today: TODAY,
+    });
     const parsed = dailyStateResponseSchema.parse(await response.json());
     expect(parsed.day).toBe(TODAY);
     expect(parsed.result?.stagesPassed).toBe(6);

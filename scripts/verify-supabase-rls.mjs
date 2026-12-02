@@ -59,6 +59,9 @@ const progressionFunctions = [
   "get_me_summary",
   "get_word_connections_next",
   "get_sudoku_solves",
+  "get_daily_state",
+  "get_blitz_state",
+  "get_daily_logic_candidates",
 ];
 
 for (const fn of progressionFunctions) {

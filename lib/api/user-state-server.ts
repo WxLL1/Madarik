@@ -73,34 +73,48 @@ export async function fetchMeSummaryForUser(
   });
 }
 
+const dailyStateRpcSchema = z.strictObject({
+  result_payload: z.unknown().nullable(),
+  draft_day: z.string().nullable(),
+  draft: z.unknown().nullable(),
+});
+
+const blitzStateRpcSchema = z.strictObject({
+  runs_today: z.number().int().min(0),
+  weekly_best: z.number().int().min(0).nullable(),
+  plays: z.number().int().min(0),
+  best_score: z.number().int().min(0),
+});
+
 export async function fetchDailyStateForUser(
   client: SupabaseClient<Database>,
   userId: string,
   today: CivilDate,
 ): Promise<DailyStateResponse | null> {
-  const [resultRow, draftRow] = await Promise.all([
-    client
-      .from("game_results")
-      .select("payload")
-      .eq("user_id", userId)
-      .eq("game", "daily_puzzle")
-      .eq("platform_day", today)
-      .maybeSingle(),
-    client
-      .from("daily_drafts")
-      .select("platform_day, draft")
-      .eq("user_id", userId)
-      .maybeSingle(),
-  ]);
+  const { data, error } = await client.rpc("get_daily_state", {
+    p_user: userId,
+    p_today: today,
+  });
 
-  if (resultRow.error || draftRow.error) {
+  if (error) {
+    return null;
+  }
+
+  const parsed = dailyStateRpcSchema.safeParse(data);
+  if (!parsed.success) {
     return null;
   }
 
   return buildDailyStateResponse({
     today,
-    resultRow: resultRow.data,
-    draftRow: draftRow.data,
+    resultRow:
+      parsed.data.result_payload === null
+        ? null
+        : { payload: parsed.data.result_payload },
+    draftRow:
+      parsed.data.draft_day === null
+        ? null
+        : { platform_day: parsed.data.draft_day, draft: parsed.data.draft },
   });
 }
 
@@ -113,38 +127,30 @@ export async function fetchBlitzStateForUser(
   const dayStartUtc = getRiyadhMidnight(today);
   const dayEndUtc = new Date(dayStartUtc.getTime() + DAY_MS);
 
-  const [runsTodayResult, weeklyBestResult, progressResult] = await Promise.all([
-    client
-      .from("blitz_runs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("started_at", dayStartUtc.toISOString())
-      .lt("started_at", dayEndUtc.toISOString()),
-    client
-      .from("blitz_runs")
-      .select("score")
-      .eq("user_id", userId)
-      .eq("week_start", weekStart)
-      .eq("status", "closed")
-      .order("score", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    client
-      .from("game_progress")
-      .select("plays, best_score")
-      .eq("user_id", userId)
-      .eq("game", "speed_blitz")
-      .maybeSingle(),
-  ]);
+  const { data, error } = await client.rpc("get_blitz_state", {
+    p_user: userId,
+    p_week_start: weekStart,
+    p_day_start: dayStartUtc.toISOString(),
+    p_day_end: dayEndUtc.toISOString(),
+  });
 
-  if (runsTodayResult.error || weeklyBestResult.error || progressResult.error) {
+  if (error) {
+    return null;
+  }
+
+  const parsed = blitzStateRpcSchema.safeParse(data);
+  if (!parsed.success) {
     return null;
   }
 
   return buildBlitzStateResponse({
-    runsToday: runsTodayResult.count ?? 0,
-    weeklyBestRow: weeklyBestResult.data,
-    progressRow: progressResult.data,
+    runsToday: parsed.data.runs_today,
+    weeklyBestRow:
+      parsed.data.weekly_best === null ? null : { score: parsed.data.weekly_best },
+    progressRow: {
+      plays: parsed.data.plays,
+      best_score: parsed.data.best_score,
+    },
   });
 }
 

@@ -260,6 +260,7 @@ export function DailyScreen() {
     const activeStage =
       pageState.payload.stages[currentRecord.currentStageIndex] ??
       pageState.payload.stages[0]!;
+    const nextStage = pageState.payload.stages[activeStage.stageIndex + 1] ?? null;
 
     screen = (
       <DailySurface wide aria-label="لغز اليوم">
@@ -279,6 +280,7 @@ export function DailyScreen() {
           key={`${pageState.puzzleDate}-${activeStage.stageIndex}`}
           puzzleDate={pageState.puzzleDate}
           stage={activeStage}
+          nextGame={nextStage?.game ?? null}
           isLastStage={activeStage.stageIndex === DAILY_STAGE_COUNT - 1}
           finishPending={finish.isPending}
           onStageComplete={handleStageComplete}

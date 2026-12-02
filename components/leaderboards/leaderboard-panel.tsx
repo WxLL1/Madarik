@@ -84,8 +84,10 @@ function LeaderboardBody({
   const rows = board.data?.rows ?? [];
   const normalizedSelfName = currentDisplayName?.trim() || null;
 
+  const isWaitingForData = (deferred && board.data === undefined) || board.isPending;
+
   const liveStatusMessage =
-    deferred || board.isPending
+    isWaitingForData
       ? "جارٍ تحميل لوحة الصدارة"
       : errorCode !== null
         ? getLeaderboardFetchMessage(errorCode)
@@ -99,7 +101,7 @@ function LeaderboardBody({
         {liveStatusMessage}
       </div>
 
-      {deferred || board.isPending ? (
+      {isWaitingForData ? (
         <div className="flex flex-col gap-2" aria-hidden="true">
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />

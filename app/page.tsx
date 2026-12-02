@@ -15,19 +15,13 @@ export default function Home() {
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:py-10 lg:py-12">
       <section
         aria-label="التعريف بالمنصّة"
-        className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8"
+        className="flex flex-col items-start gap-4"
       >
-        <div className="flex flex-col items-start gap-4">
-          <MadarikMark className="size-12" />
-          <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
-          <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
-            {PINNED_HOME_HERO}
-          </p>
-        </div>
-
-        <div className="lg:pb-1">
-          <DifficultyLegend />
-        </div>
+        <MadarikMark className="size-12" />
+        <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
+        <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
+          {PINNED_HOME_HERO}
+        </p>
       </section>
 
       <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
@@ -45,13 +39,16 @@ export default function Home() {
         aria-labelledby="brain-challenge-heading"
         className="flex flex-col gap-6"
       >
-        <div className="flex flex-col gap-1">
-          <h2 id="brain-challenge-heading" className="text-2xl font-bold leading-snug">
-            تحديات الدماغ
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            ست ألعاب قصيرة متاحة دائمًا في اللغة والذاكرة والمنطق.
-          </p>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+          <div className="flex flex-col gap-1">
+            <h2 id="brain-challenge-heading" className="text-2xl font-bold leading-snug">
+              تحديات الدماغ
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              ست ألعاب قصيرة متاحة دائمًا في اللغة والذاكرة والمنطق.
+            </p>
+          </div>
+          <DifficultyLegend compactMobile className="shrink-0" />
         </div>
         <GameCardsGrid />
       </section>

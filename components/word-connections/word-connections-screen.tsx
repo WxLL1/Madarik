@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
-import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -455,8 +454,6 @@ export function WordConnectionsScreen() {
           <p className="text-sm leading-relaxed text-muted-foreground">
             صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
           </p>
-
-          <DifficultyLegend />
 
           {data.repeat && (
             <p

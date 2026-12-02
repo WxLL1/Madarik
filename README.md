@@ -43,11 +43,12 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run typecheck` | TypeScript, strict, no emit |
 | `npm test` | Vitest, single run |
 | `npm run test:watch` | Vitest, watch mode |
-| `npm run puzzles:generate` | Generate validated daily puzzle draft files in fixed batches of 10 |
-| `npm run puzzles:validate` | Validate one daily puzzle file or the draft directory with automated content checks |
-| `npm run puzzles:import` | Validate and upsert daily drafts to Supabase without approving or publishing them |
+| `npm run puzzles:new` | Scaffold a blank Word Connections draft template (`scripts/puzzles/README.md`) |
+| `npm run puzzles:generate` | Assemble validated Word Connections drafts offline from the curated group bank |
+| `npm run puzzles:validate` | Validate one Word Connections file or the draft directory with automated content checks |
+| `npm run puzzles:import` | Validate and upsert drafts to Supabase (`--usage bank` default, or `--usage daily`) without approving or publishing |
 | `npm run puzzles:review` | Review and approve `word_connections` drafts with the 5-point checklist |
-| `npm run puzzles:publish` | Assign `publish_date` values to approved unscheduled daily puzzles |
+| `npm run puzzles:publish` | Assign `publish_date` values to approved unscheduled `daily` puzzles |
 | `npm run sudoku:generate` | Generate offline unique-solution Sudoku drafts (`scripts/sudoku/README.md`) |
 | `npm run sudoku:validate` | Validate Sudoku drafts (`countSolutions = 1`, clue-count windows) |
 | `npm run sudoku:import` | Validate and import Sudoku drafts to `sudoku_puzzles` as `draft` |
@@ -82,11 +83,6 @@ See [`.env.example`](.env.example):
   each is enabled only when both of its values exist.
 - `MADARIK_LAUNCH_DATE` — the date of puzzle #1, `YYYY-MM-DD` in
   Asia/Riyadh.
-- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` — local **Daily Word Connections**
-  generation CLI credentials only (`puzzles:generate`); never used by Logic
-  Grid, Speed Blitz, or runtime gameplay, and never exposed to browser code.
-  `OPENROUTER_BASE_URL` is optional and defaults to
-  `https://openrouter.ai/api/v1`.
 
 Server secrets are validated lazily by `lib/env.server.ts` and never reach the
 client bundle (`server-only` guard). The example launch date is a placeholder,
@@ -96,9 +92,11 @@ not a confirmed product launch date; set the real puzzle #1 date before launch.
 
 Each game follows the content rules locked in [`docs/PRD.md`](docs/PRD.md) §5–§6:
 
-- **Daily Word Connections (`daily_connections`):** unchanged — offline OpenRouter
-  generation, Zod + `normalizeArabic` checks, 5-point founder review,
-  `approved`-only daily schedule ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
+- **Word Connections (`word_connections` / `daily_connections`):** offline
+  curated MSA group bank + manual scaffolding (no AI API), Zod +
+  `normalizeArabic` checks, 5-point founder review, `approved`-only serving
+  for both the always-available `bank` (`/word-connections`) and the `daily`
+  schedule ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
 - **Mini Sudoku (`sudoku`):** sole bounded exception to *"never generated during
   gameplay"*. Generates unique numeric puzzles on demand on the server
   (`lib/game/sudoku-generator.ts`, `countSolutions === 1`) with HMAC-signed

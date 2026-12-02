@@ -23,10 +23,22 @@ export const DIFFICULTY_STYLES: Readonly<
   4: { name: "خبير", icon: MoonIcon, chip: "bg-d4 text-d4-foreground" },
 };
 
-export function DifficultyLegend() {
+export interface DifficultyLegendProps {
+  readonly className?: string;
+  readonly compactMobile?: boolean;
+}
+
+export function DifficultyLegend({
+  className,
+  compactMobile = false,
+}: DifficultyLegendProps = {}) {
   return (
     <div
-      className="flex flex-wrap items-center gap-2"
+      className={cn(
+        "flex flex-wrap items-center",
+        compactMobile ? "gap-1.5 sm:gap-2" : "gap-2",
+        className,
+      )}
       role="list"
       aria-label="مستويات التحدّي"
     >
@@ -37,11 +49,17 @@ export function DifficultyLegend() {
             key={difficulty}
             role="listitem"
             className={cn(
-              "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium leading-relaxed",
+              "flex items-center whitespace-nowrap rounded-lg font-medium leading-relaxed",
+              compactMobile
+                ? "gap-1 px-2 py-1.5 text-xs sm:gap-2 sm:px-3 sm:py-2 sm:text-sm"
+                : "gap-2 px-3 py-2 text-sm",
               chip,
             )}
           >
-            <Icon className="size-4" aria-hidden="true" />
+            <Icon
+              className={compactMobile ? "size-3.5 sm:size-4" : "size-4"}
+              aria-hidden="true"
+            />
             {name}
           </span>
         );

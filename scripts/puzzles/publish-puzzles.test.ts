@@ -71,6 +71,12 @@ describe("planPuzzleSchedule", () => {
     expect(planPuzzleSchedule([draft], "2026-02-01")).toEqual([]);
   });
 
+  it("rejects bank puzzles passed into daily scheduling", () => {
+    const bankRow = createRow(0, { usage: "bank" });
+
+    expect(() => planPuzzleSchedule([bankRow], "2026-02-01")).toThrow("Bank puzzle");
+  });
+
   it.each([
     {
       name: "a draft with a date",

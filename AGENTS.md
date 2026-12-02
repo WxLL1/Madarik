@@ -297,9 +297,7 @@ Treat all client-provided data as untrusted.
 
 ## 8. Puzzle & Content Validation
 
-- Daily/Word Connections puzzles (`puzzles` with `usage = 'daily' | 'bank'`) keep the existing pipeline unchanged
-  (offline generation via OpenRouter, Zod + normalization validation, founder
-  review with the 5-point checklist, `approved` only, `publish_date` schedule for `usage = 'daily'`).
+- Daily/Word Connections puzzles (`puzzles` with `usage = 'daily' | 'bank'`) are authored offline from the curated Arabic group bank (`scripts/puzzles/bank.ts`) or manual scaffolds (`puzzles:new`) without any AI API, then follow Zod + normalization validation, founder review with the 5-point checklist, `approved` only, `usage = 'bank'` for standalone `/word-connections` or `publish_date` schedule for `usage = 'daily'`.
 The remaining content pipelines follow strict bank/solver rules:
 
 **Requirements (all content):**

@@ -13,6 +13,7 @@ const publicationRowSchema = z.strictObject({
   type: z.literal("word_connections"),
   payload: z.unknown(),
   status: z.enum(["draft", "approved"]),
+  usage: z.enum(["bank", "daily"]).default("daily"),
   publish_date: z.iso.date().nullable(),
   created_at: z.iso.datetime({ offset: true }),
 });
@@ -22,6 +23,7 @@ export interface PuzzlePublicationRow {
   readonly type: "word_connections";
   readonly payload: unknown;
   readonly status: "draft" | "approved";
+  readonly usage?: "bank" | "daily";
   readonly publish_date: string | null;
   readonly created_at: string;
 }
@@ -90,6 +92,12 @@ export function planPuzzleSchedule(
   const unscheduled: ApprovedPuzzleRow[] = [];
 
   for (const row of rows) {
+    if (row.usage === "bank") {
+      throw new Error(
+        `Bank puzzle ${row.id} cannot be scheduled for daily publication.`,
+      );
+    }
+
     if (row.publish_date !== null) {
       try {
         getPuzzleNumber(launchDate, row.publish_date);

@@ -3,58 +3,29 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { z } from "zod";
 
+import { createSeededRandom } from "../../lib/game/daily-bundle";
 import { normalizeArabic } from "../../lib/game/normalize";
-import {
-  difficultySchema,
-  groupSchema,
-  type Difficulty,
-  type Puzzle,
-} from "../../lib/game/schemas";
-import { PUZZLE_BATCH_SIZE } from "./prompt";
+import type { Difficulty, Puzzle, PuzzleGroup } from "../../lib/game/schemas";
+import { shuffle, type RandomSource } from "../../lib/game/shuffle";
+import { WORD_CONNECTIONS_GROUP_BANK, type BankGroupEntry } from "./bank";
 import { getNormalizedPuzzleWords, puzzleContentSchema } from "./validation";
 
 export const DEFAULT_DRAFT_DIRECTORY = fileURLToPath(
   new URL("./drafts", import.meta.url),
 );
 
-/**
- * The model authors content only. Identifiers are assigned locally so a batch
- * can never fail — or collide — because of invented or repeated UUIDs.
- */
-const generatedPuzzleWireSchema = z.object({
-  type: z.literal("word_connections"),
-  groups: z.array(groupSchema).length(4),
-});
+export const DEFAULT_GENERATION_COUNT = 10;
 
-const generatedBatchSchema = z.object({
-  puzzles: z.array(generatedPuzzleWireSchema).length(PUZZLE_BATCH_SIZE),
-});
-
-/**
- * Carries the normalized words of a rejected candidate so the next attempt can
- * ban them. The words were never written, so banning all of them only forces
- * genuinely different content; it never silently repairs a puzzle.
- */
-export class GeneratedBatchValidationError extends Error {
-  constructor(
-    message: string,
-    readonly normalizedWords: readonly string[],
-  ) {
-    super(message);
-    this.name = "GeneratedBatchValidationError";
-  }
-}
+const DIFFICULTY_LEVELS: readonly Difficulty[] = [1, 2, 3, 4];
 
 export type GenerationCliOptions =
   | { readonly help: true }
   | {
       readonly help: false;
       readonly count: number;
-      readonly difficulty: Difficulty;
+      readonly seed?: string;
       readonly output?: string;
-      readonly theme?: string;
     };
 
 export function parseGenerationCliArgs(args: readonly string[]): GenerationCliOptions {
@@ -62,9 +33,8 @@ export function parseGenerationCliArgs(args: readonly string[]): GenerationCliOp
     args,
     options: {
       count: { type: "string" },
-      difficulty: { type: "string" },
+      seed: { type: "string" },
       output: { type: "string" },
-      theme: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
     allowPositionals: false,
@@ -75,20 +45,15 @@ export function parseGenerationCliArgs(args: readonly string[]): GenerationCliOp
     return { help: true };
   }
 
-  const count = Number(values.count);
-  if (
-    !Number.isSafeInteger(count) ||
-    count < PUZZLE_BATCH_SIZE ||
-    count % PUZZLE_BATCH_SIZE !== 0
-  ) {
-    throw new Error(
-      `--count is required and must be a positive multiple of ${PUZZLE_BATCH_SIZE}.`,
-    );
+  const count =
+    values.count === undefined ? DEFAULT_GENERATION_COUNT : Number(values.count);
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new Error("--count must be a positive integer.");
   }
 
-  const difficulty = difficultySchema.safeParse(Number(values.difficulty));
-  if (!difficulty.success) {
-    throw new Error("--difficulty is required and must be one of 1, 2, 3, 4.");
+  const seed = values.seed?.trim();
+  if (seed !== undefined && seed.length === 0) {
+    throw new Error("--seed must be non-empty when provided.");
   }
 
   const output = values.output?.trim();
@@ -96,88 +61,12 @@ export function parseGenerationCliArgs(args: readonly string[]): GenerationCliOp
     throw new Error("--output must be a non-empty directory path when provided.");
   }
 
-  const theme = values.theme?.trim();
-  if (theme !== undefined && theme.length === 0) {
-    throw new Error("--theme must be non-empty authoring guidance when provided.");
-  }
-
   return {
     help: false,
     count,
-    difficulty: difficulty.data,
+    seed: seed === undefined || seed.length === 0 ? undefined : seed,
     output: output === undefined ? undefined : path.resolve(output),
-    theme: theme === undefined || theme.length === 0 ? undefined : theme,
   };
-}
-
-export interface PuzzleBatchRequest {
-  readonly difficulty: Difficulty;
-  readonly existingNormalizedWords: readonly string[];
-  /** Optional broad authoring theme used to diversify offline batches. */
-  readonly theme?: string;
-  /** One-based attempt for the same fixed batch. */
-  readonly attempt: number;
-}
-
-export interface GeneratePuzzleDraftsOptions extends Pick<
-  PuzzleBatchRequest,
-  "difficulty" | "theme"
-> {
-  readonly count: number;
-  readonly outputDirectory?: string;
-  readonly requestBatch: (request: PuzzleBatchRequest) => Promise<unknown>;
-}
-
-export type GeneratedPuzzleCandidate =
-  | { readonly ok: true; readonly puzzle: Puzzle }
-  | { readonly ok: false; readonly error: GeneratedBatchValidationError };
-
-/**
- * Parses the fixed ten-item wire batch and validates every puzzle separately.
- * A bad item never contaminates good siblings, but it is never repaired: its
- * normalized words are banned so a replacement must be authored afresh.
- */
-export function parseGeneratedPuzzleCandidates(
-  input: unknown,
-): GeneratedPuzzleCandidate[] {
-  const parsed = generatedBatchSchema.safeParse(input);
-  if (!parsed.success) {
-    throw new Error(
-      `Generated puzzle batch failed validation:\n${z.prettifyError(parsed.error)}`,
-    );
-  }
-
-  return parsed.data.puzzles.map((wirePuzzle, index) => {
-    const candidate = {
-      id: randomUUID(),
-      type: wirePuzzle.type,
-      groups: wirePuzzle.groups,
-    };
-    const validated = puzzleContentSchema.safeParse(candidate);
-    if (!validated.success) {
-      const normalizedWords = wirePuzzle.groups.flatMap((group) =>
-        group.words.map((word) => normalizeArabic(word)),
-      );
-      return {
-        ok: false,
-        error: new GeneratedBatchValidationError(
-          `Generated puzzle ${index + 1} failed validation:\n${z.prettifyError(validated.error)}`,
-          normalizedWords,
-        ),
-      };
-    }
-    return { ok: true, puzzle: validated.data };
-  });
-}
-
-/** Strict helper for callers that need all ten candidates to be valid. */
-export function parseGeneratedPuzzleBatch(input: unknown): Puzzle[] {
-  const candidates = parseGeneratedPuzzleCandidates(input);
-  const firstFailure = candidates.find((candidate) => !candidate.ok);
-  if (firstFailure && !firstFailure.ok) {
-    throw firstFailure.error;
-  }
-  return candidates.flatMap((candidate) => (candidate.ok ? [candidate.puzzle] : []));
 }
 
 async function readDraft(directory: string, fileName: string): Promise<Puzzle> {
@@ -213,163 +102,141 @@ export async function readExistingDrafts(directory: string): Promise<Puzzle[]> {
   return Promise.all(jsonFileNames.map((fileName) => readDraft(directory, fileName)));
 }
 
-/** A rejected candidate is retried with its offending words added to exclusions. */
-const BATCH_ATTEMPTS = 3;
-
-interface CandidateSelection {
-  readonly puzzles: readonly Puzzle[];
-  readonly rejectedWords: readonly string[];
-  readonly message: string;
+function getNormalizedGroupWords(group: PuzzleGroup): string[] {
+  return group.words.map((word) => normalizeArabic(word));
 }
 
-/**
- * Keeps only whole valid puzzles that are unique. Bad or colliding candidates
- * are discarded untouched — words are never deleted to force a puzzle to pass.
- */
-function selectUniquePuzzles(
-  candidates: readonly GeneratedPuzzleCandidate[],
-  maxCount: number,
-  usedIds: ReadonlySet<string>,
-  usedWords: ReadonlySet<string>,
-): CandidateSelection {
-  const puzzles: Puzzle[] = [];
-  const batchWords = new Set<string>();
-  const rejectedWords = new Set<string>();
-  let message = "No valid puzzle candidates were generated.";
-
-  for (const candidate of candidates) {
-    if (puzzles.length >= maxCount) {
-      break;
-    }
-
-    if (!candidate.ok) {
-      for (const word of candidate.error.normalizedWords) {
-        rejectedWords.add(word);
-      }
-      message = candidate.error.message;
-      continue;
-    }
-
-    const puzzle = candidate.puzzle;
-    if (usedIds.has(puzzle.id)) {
-      message = `Generated puzzle repeats an existing UUID: ${puzzle.id}`;
-      continue;
-    }
-
-    const words = getNormalizedPuzzleWords(puzzle);
-    const collisions = words.filter(
-      (word) => usedWords.has(word) || batchWords.has(word),
-    );
-    if (collisions.length > 0) {
-      for (const word of collisions) {
-        rejectedWords.add(word);
-      }
-      message = `Generated puzzle candidate repeats normalized word(s): ${collisions.join(", ")}`;
-      continue;
-    }
-
-    for (const word of words) {
-      batchWords.add(word);
-    }
-    puzzles.push(puzzle);
-  }
-
+function stripDomain({ label, difficulty, words }: BankGroupEntry): PuzzleGroup {
   return {
-    puzzles,
-    rejectedWords: [...rejectedWords].sort(),
-    message,
+    label,
+    difficulty,
+    words: [...words],
   };
 }
 
 /**
- * Requests one fixed ten-puzzle batch and can accept a valid subset. If no
- * candidate survives, it retries with the offending words banned. Collisions
- * are never repaired by deleting words: rejected puzzles are replaced whole.
+ * Picks four bank groups (difficulties 1..4) with distinct semantic domains
+ * using backtracking so domain collisions are avoided whenever possible.
  */
-async function requestValidBatch({
-  difficulty,
-  theme,
-  requestBatch,
-  usedIds,
-  usedWords,
-  retryExclusions,
-  maxCount,
-}: {
-  readonly difficulty: Difficulty;
-  readonly theme?: string;
-  readonly requestBatch: GeneratePuzzleDraftsOptions["requestBatch"];
-  readonly usedIds: ReadonlySet<string>;
-  readonly usedWords: ReadonlySet<string>;
-  readonly retryExclusions: Set<string>;
-  readonly maxCount: number;
-}): Promise<readonly Puzzle[]> {
-  let lastError = new Error("Puzzle batch was not generated.");
-
-  for (let attempt = 1; attempt <= BATCH_ATTEMPTS; attempt += 1) {
-    const rawBatch = await requestBatch({
-      difficulty,
-      theme,
-      existingNormalizedWords: [...usedWords, ...retryExclusions].sort(),
-      attempt,
-    });
-
-    let candidates: readonly GeneratedPuzzleCandidate[];
-    try {
-      candidates = parseGeneratedPuzzleCandidates(rawBatch);
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-      continue;
-    }
-
-    const selection = selectUniquePuzzles(candidates, maxCount, usedIds, usedWords);
-    for (const word of selection.rejectedWords) {
-      retryExclusions.add(word);
-    }
-
-    if (selection.puzzles.length > 0) {
-      return selection.puzzles;
-    }
-    lastError = new Error(selection.message);
+function pickFourDistinctDomainGroups(
+  pools: ReadonlyMap<Difficulty, readonly BankGroupEntry[]>,
+  usedDomains: Set<string>,
+  tierIndex: number,
+  chosen: BankGroupEntry[],
+): boolean {
+  if (tierIndex === DIFFICULTY_LEVELS.length) {
+    return true;
   }
 
-  throw new Error(`${lastError.message} (gave up after ${BATCH_ATTEMPTS} attempts)`);
+  const difficulty = DIFFICULTY_LEVELS[tierIndex]!;
+  const candidates = pools.get(difficulty) ?? [];
+
+  for (const candidate of candidates) {
+    if (usedDomains.has(candidate.domain)) {
+      continue;
+    }
+    usedDomains.add(candidate.domain);
+    chosen.push(candidate);
+    if (pickFourDistinctDomainGroups(pools, usedDomains, tierIndex + 1, chosen)) {
+      return true;
+    }
+    chosen.pop();
+    usedDomains.delete(candidate.domain);
+  }
+
+  return false;
+}
+
+export interface GeneratePuzzleDraftsOptions {
+  readonly count: number;
+  readonly seed?: string;
+  readonly outputDirectory?: string;
+  readonly groupBank?: readonly BankGroupEntry[];
+  readonly random?: RandomSource;
 }
 
 /**
- * Generates the requested number of whole, valid, globally unique puzzles and
- * writes them only after every batch has succeeded.
+ * Deterministically assembles `count` unique Word Connections puzzles from the
+ * curated offline group bank without touching any external AI service, excludes
+ * words already present in `outputDirectory`, and writes `<uuid>.json` files
+ * only after every requested puzzle succeeds validation.
  */
 export async function generatePuzzleDrafts({
   count,
-  difficulty,
-  theme,
-  requestBatch,
+  seed,
   outputDirectory = DEFAULT_DRAFT_DIRECTORY,
+  groupBank = WORD_CONNECTIONS_GROUP_BANK,
+  random = seed !== undefined ? createSeededRandom(seed) : Math.random,
 }: GeneratePuzzleDraftsOptions): Promise<string[]> {
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new Error("count must be a positive integer.");
+  }
+
   const existingDrafts = await readExistingDrafts(outputDirectory);
   const usedIds = new Set(existingDrafts.map((puzzle) => puzzle.id));
   const usedWords = new Set(existingDrafts.flatMap(getNormalizedPuzzleWords));
-  const retryExclusions = new Set<string>();
-  const drafts: Puzzle[] = [];
 
-  while (drafts.length < count) {
-    const batch = await requestValidBatch({
-      difficulty,
-      theme,
-      requestBatch,
-      usedIds,
-      usedWords,
-      retryExclusions,
-      maxCount: count - drafts.length,
+  const pools = new Map<Difficulty, BankGroupEntry[]>(
+    DIFFICULTY_LEVELS.map((difficulty) => [difficulty, []]),
+  );
+
+  for (const entry of groupBank) {
+    const normalized = getNormalizedGroupWords(entry);
+    if (
+      new Set(normalized).size !== 4 ||
+      normalized.some((word) => usedWords.has(word))
+    ) {
+      continue;
+    }
+    pools.get(entry.difficulty)?.push(entry);
+  }
+
+  for (const difficulty of DIFFICULTY_LEVELS) {
+    const shuffled = shuffle(pools.get(difficulty) ?? [], random);
+    pools.set(difficulty, shuffled);
+  }
+
+  const drafts: Puzzle[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const chosen: BankGroupEntry[] = [];
+    const found = pickFourDistinctDomainGroups(pools, new Set(), 0, chosen);
+    if (!found) {
+      throw new Error(
+        `Insufficient non-colliding groups in the question bank to assemble ${count} puzzle(s) (assembled ${drafts.length}).`,
+      );
+    }
+
+    let id = randomUUID();
+    while (usedIds.has(id)) {
+      id = randomUUID();
+    }
+    usedIds.add(id);
+
+    const candidate = puzzleContentSchema.parse({
+      id,
+      type: "word_connections",
+      groups: chosen.map(stripDomain),
     });
 
-    for (const puzzle of batch) {
-      usedIds.add(puzzle.id);
-      for (const word of getNormalizedPuzzleWords(puzzle)) {
+    for (const entry of chosen) {
+      const normalizedSet = new Set(getNormalizedGroupWords(entry));
+      for (const word of normalizedSet) {
         usedWords.add(word);
       }
-      drafts.push(puzzle);
+      // Remove the chosen group and any sibling group sharing a normalized word.
+      for (const difficulty of DIFFICULTY_LEVELS) {
+        pools.set(
+          difficulty,
+          (pools.get(difficulty) ?? []).filter(
+            (item) =>
+              item !== entry &&
+              getNormalizedGroupWords(item).every((word) => !usedWords.has(word)),
+          ),
+        );
+      }
     }
+
+    drafts.push(candidate);
   }
 
   await mkdir(outputDirectory, { recursive: true });

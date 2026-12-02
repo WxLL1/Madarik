@@ -11,7 +11,6 @@ const DESKTOP_NAV_LINKS = [
   { href: "/", label: "الرئيسية" },
   { href: "/daily", label: "لغز اليوم" },
   { href: "/speed-blitz", label: "التحدّي السريع" },
-  { href: "/word-connections", label: "الربط اللغوي" },
   { href: "/about", label: "عن مدارك" },
 ] as const;
 

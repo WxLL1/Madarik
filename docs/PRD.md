@@ -434,11 +434,14 @@ guarantees one row per achievement per user.
 
 ## 6. Content Pipeline
 
-- **Daily Word Connections (`daily_connections`) — unchanged:** keeps the
-  existing pipeline intact (offline generation via OpenRouter, Zod +
-  `normalizeArabic` automated validation, founder review with the 5-point
-  checklist, `approved` only, deterministic `publish_date` scheduling, ≥ 60
-  launch stock, ≥ 14-day buffer). **Never generated during gameplay.**
+- **Word Connections & Daily Connections (`word_connections` / `daily_connections`) — curated offline bank (no AI API):**
+  never generated during gameplay and uses no AI API. Puzzles are assembled
+  offline from the curated MSA group bank (`scripts/puzzles/bank.ts`) or
+  authored manually via `puzzles:new`, validated with Zod + `normalizeArabic`,
+  approved via founder review with the 5-point checklist (`approved` only),
+  and partitioned between `usage = 'bank'` (standalone `/word-connections`)
+  and deterministic `publish_date` scheduling (`usage = 'daily'`, ≥ 60 launch
+  stock, ≥ 14-day buffer).
 - **Mini Sudoku (`sudoku`) — sole runtime-generation exception:** because
   Sudoku puzzles are numeric-only (requiring no Arabic linguistic review) and
   uniqueness is mathematically proven by backtracking (`countSolutions === 1`),

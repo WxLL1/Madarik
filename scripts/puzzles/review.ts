@@ -2,12 +2,14 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import type { Database } from "../../lib/supabase/database.types";
-import { parsePuzzleImportEnvironment } from "./import-puzzles";
+import { parsePuzzleImportEnvironment, type PuzzleUsage } from "./import-puzzles";
 import {
   formatPuzzleForReview,
+  formatPuzzleReviewSummary,
   parseReviewablePuzzle,
   parseReviewCliArgs,
   REVIEW_CHECKLIST,
+  type ReviewablePuzzle,
 } from "./review-puzzles";
 
 const checklistUsage = REVIEW_CHECKLIST.map(
@@ -15,8 +17,10 @@ const checklistUsage = REVIEW_CHECKLIST.map(
 ).join("\n");
 
 const USAGE = `Usage:
-  npm run puzzles:review                 List draft puzzles waiting for review.
-  npm run puzzles:review -- --list      Same as the default listing.
+  npm run puzzles:review [-- --usage <bank|daily>]   List draft puzzles waiting for review.
+  npm run puzzles:review -- --list [--usage <bank|daily>]
+  npm run puzzles:review -- --summary [--usage <bank|daily>]
+                                                     Summarize pending drafts by usage.
   npm run puzzles:review -- --approve <uuid> \\
     --confirm-msa --confirm-grouping --confirm-labels \\
     --confirm-difficulty --confirm-safety
@@ -34,6 +38,7 @@ and SUPABASE_SERVICE_ROLE_KEY.`;
 const approvedRowSchema = z.strictObject({
   id: z.uuid(),
   status: z.enum(["draft", "approved"]),
+  usage: z.enum(["bank", "daily"]),
   publish_date: z.iso.date().nullable(),
 });
 
@@ -56,13 +61,22 @@ function createReviewClient(environment: {
   );
 }
 
-async function listReviewablePuzzles(client: SupabaseClient<Database>): Promise<void> {
-  const { data, error } = await client
+async function fetchDraftPuzzles(
+  client: SupabaseClient<Database>,
+  usage?: PuzzleUsage,
+): Promise<ReviewablePuzzle[]> {
+  let query = client
     .from("puzzles")
-    .select("id,type,payload,status,publish_date")
+    .select("id,type,payload,status,usage,publish_date")
     .eq("type", "word_connections")
     .eq("status", "draft")
-    .is("publish_date", null)
+    .is("publish_date", null);
+
+  if (usage !== undefined) {
+    query = query.eq("usage", usage);
+  }
+
+  const { data, error } = await query
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
 
@@ -70,18 +84,40 @@ async function listReviewablePuzzles(client: SupabaseClient<Database>): Promise<
     throw new Error(`Unable to list draft puzzles: ${error.message}`);
   }
 
-  const puzzles = data.map((row) => parseReviewablePuzzle(row));
+  return data.map((row) => parseReviewablePuzzle(row));
+}
+
+async function listReviewablePuzzles(
+  client: SupabaseClient<Database>,
+  usage?: PuzzleUsage,
+): Promise<void> {
+  const puzzles = await fetchDraftPuzzles(client, usage);
   if (puzzles.length === 0) {
     console.log("No draft puzzles are waiting for review.");
     return;
   }
 
   console.log(`Draft puzzles waiting for review: ${puzzles.length}`);
-  for (const { id, payload } of puzzles) {
-    console.log(`\nPuzzle ${id}`);
+  for (const { id, usage: rowUsage, payload } of puzzles) {
+    console.log(`\nPuzzle ${id} [${rowUsage}]`);
     for (const line of formatPuzzleForReview(payload)) {
       console.log(line);
     }
+  }
+}
+
+async function summarizeReviewablePuzzles(
+  client: SupabaseClient<Database>,
+  usage?: PuzzleUsage,
+): Promise<void> {
+  const puzzles = await fetchDraftPuzzles(client, usage);
+  if (puzzles.length === 0) {
+    console.log("No draft puzzles are waiting for review.");
+    return;
+  }
+
+  for (const line of formatPuzzleReviewSummary(puzzles)) {
+    console.log(line);
   }
 }
 
@@ -91,7 +127,7 @@ async function approveReviewedPuzzle(
 ): Promise<void> {
   const { data, error } = await client
     .from("puzzles")
-    .select("id,type,payload,status,publish_date")
+    .select("id,type,payload,status,usage,publish_date")
     .eq("id", id)
     .eq("type", "word_connections")
     .maybeSingle();
@@ -103,8 +139,10 @@ async function approveReviewedPuzzle(
     throw new Error(`No word_connections puzzle exists with id ${id}.`);
   }
 
-  const { payload } = parseReviewablePuzzle(data);
-  console.log(`Approving puzzle ${id} after the five confirmed review points:`);
+  const { usage, payload } = parseReviewablePuzzle(data);
+  console.log(
+    `Approving puzzle ${id} [${usage}] after the five confirmed review points:`,
+  );
   for (const line of formatPuzzleForReview(payload)) {
     console.log(line);
   }
@@ -117,7 +155,7 @@ async function approveReviewedPuzzle(
     .eq("id", id)
     .eq("status", "draft")
     .is("publish_date", null)
-    .select("id,status,publish_date");
+    .select("id,status,usage,publish_date");
 
   if (updateError) {
     throw new Error(`Unable to approve puzzle ${id}: ${updateError.message}`);
@@ -138,7 +176,7 @@ async function approveReviewedPuzzle(
     throw new Error(`Supabase returned an unexpected approval result for ${id}.`);
   }
 
-  console.log(`Approved puzzle ${id}. publish_date remains NULL.`);
+  console.log(`Approved puzzle ${id} [${row.data.usage}]. publish_date remains NULL.`);
 }
 
 async function main(): Promise<void> {
@@ -150,12 +188,17 @@ async function main(): Promise<void> {
 
   const environment = parsePuzzleImportEnvironment(process.env);
   const client = createReviewClient(environment);
-  if (options.mode === "list") {
-    await listReviewablePuzzles(client);
-    return;
+  switch (options.mode) {
+    case "list":
+      await listReviewablePuzzles(client, options.usage);
+      return;
+    case "summary":
+      await summarizeReviewablePuzzles(client, options.usage);
+      return;
+    case "approve":
+      await approveReviewedPuzzle(client, options.id);
+      return;
   }
-
-  await approveReviewedPuzzle(client, options.id);
 }
 
 main().catch((error: unknown) => {

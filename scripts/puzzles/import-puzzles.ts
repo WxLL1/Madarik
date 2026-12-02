@@ -3,17 +3,37 @@ import { z } from "zod";
 import type { Puzzle } from "../../lib/game/schemas";
 import { createPuzzleValidationReport, validatePuzzleContent } from "./validation";
 
+export const PUZZLE_IMPORT_CHUNK_SIZE = 25;
+
+export const puzzleUsageSchema = z.enum(["bank", "daily"]);
+export type PuzzleUsage = z.infer<typeof puzzleUsageSchema>;
+
 export interface DraftPuzzleRow {
   readonly id: string;
   readonly type: "word_connections";
   readonly payload: Puzzle;
   readonly status: "draft";
+  readonly usage: PuzzleUsage;
   readonly publish_date: null;
 }
 
 export interface ExistingPuzzleReference {
   readonly id: string;
   readonly status: "draft" | "approved";
+}
+
+export interface ImportDraftPuzzlesOptions {
+  readonly usage?: PuzzleUsage;
+  /**
+   * When true, drafts matching already-approved DB rows are added to
+   * `skippedIds` instead of aborting the whole import.
+   */
+  readonly skipApproved?: boolean;
+}
+
+export interface ImportDraftPuzzlesResult {
+  readonly imported: number;
+  readonly skippedIds: readonly string[];
 }
 
 export interface ImportDraftPuzzlesDependencies {
@@ -24,16 +44,21 @@ export interface ImportDraftPuzzlesDependencies {
 }
 
 /**
- * Revalidates local content, refuses to touch approved rows, and sends one
- * all-draft upsert. Approval and publication remain separate manual steps.
+ * Revalidates local content, guards approved rows (refusing unless
+ * `skipApproved` is set), and upserts remaining drafts in bounded chunks.
+ * Approval and publication remain separate manual steps.
  */
 export async function importDraftPuzzles(
   puzzles: readonly Puzzle[],
   dependencies: ImportDraftPuzzlesDependencies,
-): Promise<number> {
+  options: ImportDraftPuzzlesOptions = {},
+): Promise<ImportDraftPuzzlesResult> {
   if (puzzles.length === 0) {
     throw new Error("No puzzle drafts were provided for import.");
   }
+
+  const usage: PuzzleUsage = options.usage ?? "bank";
+  const skipApproved = options.skipApproved ?? false;
 
   const report = createPuzzleValidationReport(
     puzzles.map((puzzle) => ({ filePath: puzzle.id, input: puzzle })),
@@ -52,24 +77,45 @@ export async function importDraftPuzzles(
   const existing = await dependencies.findExisting(
     validatedPuzzles.map((puzzle) => puzzle.id),
   );
-  const approvedIds = existing
-    .filter((puzzle) => puzzle.status === "approved")
-    .map((puzzle) => puzzle.id);
-  if (approvedIds.length > 0) {
+  const approvedSet = new Set(
+    existing
+      .filter((puzzle) => puzzle.status === "approved")
+      .map((puzzle) => puzzle.id),
+  );
+
+  if (approvedSet.size > 0 && !skipApproved) {
     throw new Error(
-      `Refusing to import over approved puzzles: ${approvedIds.join(", ")}`,
+      `Refusing to import over approved puzzles: ${[...approvedSet].join(", ")}`,
     );
   }
 
-  const rows: DraftPuzzleRow[] = validatedPuzzles.map((puzzle) => ({
-    id: puzzle.id,
-    type: puzzle.type,
-    payload: puzzle,
-    status: "draft",
-    publish_date: null,
-  }));
-  await dependencies.upsertDrafts(rows);
-  return rows.length;
+  const skippedIds: string[] = [];
+  const rows: DraftPuzzleRow[] = [];
+  for (const puzzle of validatedPuzzles) {
+    if (approvedSet.has(puzzle.id)) {
+      skippedIds.push(puzzle.id);
+      continue;
+    }
+    rows.push({
+      id: puzzle.id,
+      type: puzzle.type,
+      payload: puzzle,
+      status: "draft",
+      usage,
+      publish_date: null,
+    });
+  }
+
+  for (let offset = 0; offset < rows.length; offset += PUZZLE_IMPORT_CHUNK_SIZE) {
+    await dependencies.upsertDrafts(
+      rows.slice(offset, offset + PUZZLE_IMPORT_CHUNK_SIZE),
+    );
+  }
+
+  return {
+    imported: rows.length,
+    skippedIds,
+  };
 }
 
 const environmentSchema = z.object({

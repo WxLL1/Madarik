@@ -1,3 +1,4 @@
+import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parseArgs } from "node:util";
 import { z } from "zod";
@@ -7,16 +8,20 @@ import { DEFAULT_DRAFT_DIRECTORY } from "./generation";
 import {
   importDraftPuzzles,
   parsePuzzleImportEnvironment,
+  puzzleUsageSchema,
   type DraftPuzzleRow,
   type ExistingPuzzleReference,
+  type PuzzleUsage,
 } from "./import-puzzles";
 import { formatValidationReport, validatePuzzlePath } from "./validation";
 
-const USAGE = `Usage: npm run puzzles:import
+const USAGE = `Usage: npm run puzzles:import -- [--usage <bank|daily>] [--skip-approved] [--path <directory>]
 
-Validates scripts/puzzles/drafts, then upserts every valid puzzle with status
-"draft" and publish_date NULL. Approved puzzles are never overwritten or
-auto-approved. Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.`;
+Validates scripts/puzzles/drafts (or --path), then upserts every valid puzzle
+with status "draft", usage ("bank" by default, or "daily"), and publish_date
+NULL. Approved puzzles are never overwritten; by default, colliding with
+already-approved rows aborts unless --skip-approved is passed.
+Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.`;
 
 const existingPuzzleSchema = z.array(
   z.strictObject({
@@ -77,25 +82,58 @@ async function upsertDraftPuzzles(
   }
 }
 
-function parseImportCliArgs(args: readonly string[]): boolean {
+export type ImportCliOptions =
+  | { readonly help: true }
+  | {
+      readonly help: false;
+      readonly usage: PuzzleUsage;
+      readonly skipApproved: boolean;
+      readonly draftPath: string;
+    };
+
+export function parseImportCliArgs(args: readonly string[]): ImportCliOptions {
   const { values } = parseArgs({
     args,
     options: {
+      usage: { type: "string" },
+      "skip-approved": { type: "boolean", default: false },
+      path: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
     allowPositionals: false,
     strict: true,
   });
-  return values.help;
+
+  if (values.help) {
+    return { help: true };
+  }
+
+  const parsedUsage = puzzleUsageSchema.safeParse(values.usage ?? "bank");
+  if (!parsedUsage.success) {
+    throw new Error("--usage must be one of bank, daily.");
+  }
+
+  const draftPath = values.path?.trim();
+  if (draftPath !== undefined && draftPath.length === 0) {
+    throw new Error("--path must be a non-empty directory path when provided.");
+  }
+
+  return {
+    help: false,
+    usage: parsedUsage.data,
+    skipApproved: values["skip-approved"],
+    draftPath: draftPath ? path.resolve(draftPath) : DEFAULT_DRAFT_DIRECTORY,
+  };
 }
 
 async function main(): Promise<void> {
-  if (parseImportCliArgs(process.argv.slice(2))) {
+  const options = parseImportCliArgs(process.argv.slice(2));
+  if (options.help) {
     console.log(USAGE);
     return;
   }
 
-  const report = await validatePuzzlePath(DEFAULT_DRAFT_DIRECTORY);
+  const report = await validatePuzzlePath(options.draftPath);
   if (report.issues.length > 0) {
     for (const line of formatValidationReport(report)) {
       console.error(line);
@@ -107,13 +145,24 @@ async function main(): Promise<void> {
   const environment = parsePuzzleImportEnvironment(process.env);
   const client = createImportClient(environment);
   const puzzles = report.puzzles.map((entry) => entry.puzzle);
-  const imported = await importDraftPuzzles(puzzles, {
-    findExisting: (ids) => findExistingPuzzles(client, ids),
-    upsertDrafts: (rows) => upsertDraftPuzzles(client, rows),
-  });
+  const result = await importDraftPuzzles(
+    puzzles,
+    {
+      findExisting: (ids) => findExistingPuzzles(client, ids),
+      upsertDrafts: (rows) => upsertDraftPuzzles(client, rows),
+    },
+    {
+      usage: options.usage,
+      skipApproved: options.skipApproved,
+    },
+  );
 
+  const skippedNote =
+    result.skippedIds.length > 0
+      ? ` Skipped ${result.skippedIds.length} already-approved puzzle(s).`
+      : "";
   console.log(
-    `Imported ${imported} puzzle draft(s). No puzzle was approved or published.`,
+    `Imported ${result.imported} puzzle draft(s) with usage "${options.usage}".${skippedNote} No puzzle was approved or published.`,
   );
 }
 

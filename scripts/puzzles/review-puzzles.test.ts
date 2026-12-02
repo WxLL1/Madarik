@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Puzzle } from "../../lib/game/schemas";
 import {
   formatPuzzleForReview,
+  formatPuzzleReviewSummary,
   parseReviewablePuzzle,
   parseReviewCliArgs,
   REVIEW_CHECKLIST,
@@ -29,6 +30,7 @@ function createRow(
     type: "word_connections",
     payload: createPuzzle(index),
     status: "draft",
+    usage: "bank",
     publish_date: null,
     ...overrides,
   };
@@ -60,6 +62,7 @@ describe("parseReviewablePuzzle", () => {
 
     expect(parseReviewablePuzzle(createRow(0))).toEqual({
       id: puzzle.id,
+      usage: "bank",
       payload: puzzle,
     });
   });
@@ -100,10 +103,36 @@ describe("formatPuzzleForReview", () => {
   });
 });
 
+describe("formatPuzzleReviewSummary", () => {
+  it("summarizes bank and daily draft counts", () => {
+    const lines = formatPuzzleReviewSummary([
+      { id: createPuzzle(0).id, usage: "bank", payload: createPuzzle(0) },
+      { id: createPuzzle(1).id, usage: "daily", payload: createPuzzle(1) },
+    ]);
+
+    expect(lines[0]).toBe("Draft puzzles waiting for review: 2 (bank: 1, daily: 1)");
+    expect(lines[1]).toContain("[bank]");
+    expect(lines[2]).toContain("[daily]");
+  });
+});
+
 describe("parseReviewCliArgs", () => {
-  it("defaults to listing drafts", () => {
-    expect(parseReviewCliArgs([])).toEqual({ help: false, mode: "list" });
-    expect(parseReviewCliArgs(["--list"])).toEqual({ help: false, mode: "list" });
+  it("defaults to listing drafts and supports --summary and --usage", () => {
+    expect(parseReviewCliArgs([])).toEqual({
+      help: false,
+      mode: "list",
+      usage: undefined,
+    });
+    expect(parseReviewCliArgs(["--list", "--usage", "bank"])).toEqual({
+      help: false,
+      mode: "list",
+      usage: "bank",
+    });
+    expect(parseReviewCliArgs(["--summary", "--usage", "daily"])).toEqual({
+      help: false,
+      mode: "summary",
+      usage: "daily",
+    });
     expect(parseReviewCliArgs(["--help"])).toEqual({ help: true });
   });
 
@@ -123,7 +152,7 @@ describe("parseReviewCliArgs", () => {
     ).toThrow("Missing review confirmation(s): --confirm-safety");
   });
 
-  it("rejects confirmation flags and --list combined with approval", () => {
+  it("rejects conflicting flags", () => {
     expect(() => parseReviewCliArgs(allConfirmations)).toThrow(
       "Confirmation flags require --approve",
     );
@@ -134,6 +163,9 @@ describe("parseReviewCliArgs", () => {
         "--list",
         ...allConfirmations,
       ]),
-    ).toThrow("--list cannot be combined with --approve");
+    ).toThrow("--list, --summary, and --usage cannot be combined with --approve");
+    expect(() => parseReviewCliArgs(["--list", "--summary"])).toThrow(
+      "--list cannot be combined with --summary",
+    );
   });
 });

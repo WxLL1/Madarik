@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Puzzle } from "../../lib/game/schemas";
-import { importDraftPuzzles, parsePuzzleImportEnvironment } from "./import-puzzles";
+import { parseImportCliArgs } from "./import-drafts";
+import {
+  PUZZLE_IMPORT_CHUNK_SIZE,
+  importDraftPuzzles,
+  parsePuzzleImportEnvironment,
+} from "./import-puzzles";
 
 function createPuzzle(index: number): Puzzle {
   return {
@@ -16,14 +21,14 @@ function createPuzzle(index: number): Puzzle {
 }
 
 describe("importDraftPuzzles", () => {
-  it("upserts every validated puzzle as an unpublished draft", async () => {
+  it("upserts every validated puzzle as an unpublished bank draft by default", async () => {
     const puzzles = [createPuzzle(0), createPuzzle(1)];
     const findExisting = vi.fn().mockResolvedValue([]);
     const upsertDrafts = vi.fn().mockResolvedValue(undefined);
 
     await expect(
       importDraftPuzzles(puzzles, { findExisting, upsertDrafts }),
-    ).resolves.toBe(2);
+    ).resolves.toEqual({ imported: 2, skippedIds: [] });
 
     expect(findExisting).toHaveBeenCalledWith(puzzles.map((puzzle) => puzzle.id));
     expect(upsertDrafts).toHaveBeenCalledOnce();
@@ -33,12 +38,36 @@ describe("importDraftPuzzles", () => {
         type: "word_connections",
         payload: puzzle,
         status: "draft",
+        usage: "bank",
         publish_date: null,
       })),
     );
   });
 
-  it("refuses to overwrite approved puzzles and performs no upsert", async () => {
+  it("supports importing with usage 'daily' in bounded chunks", async () => {
+    const puzzles = Array.from({ length: PUZZLE_IMPORT_CHUNK_SIZE + 2 }, (_, index) =>
+      createPuzzle(index),
+    );
+    const findExisting = vi.fn().mockResolvedValue([]);
+    const upsertDrafts = vi.fn().mockResolvedValue(undefined);
+
+    const result = await importDraftPuzzles(
+      puzzles,
+      { findExisting, upsertDrafts },
+      { usage: "daily" },
+    );
+
+    expect(result).toEqual({
+      imported: PUZZLE_IMPORT_CHUNK_SIZE + 2,
+      skippedIds: [],
+    });
+    expect(upsertDrafts).toHaveBeenCalledTimes(2);
+    expect(upsertDrafts.mock.calls[0]?.[0]).toHaveLength(PUZZLE_IMPORT_CHUNK_SIZE);
+    expect(upsertDrafts.mock.calls[1]?.[0]).toHaveLength(2);
+    expect(upsertDrafts.mock.calls[0]?.[0]?.[0]?.usage).toBe("daily");
+  });
+
+  it("refuses to overwrite approved puzzles by default", async () => {
     const puzzle = createPuzzle(0);
     const findExisting = vi
       .fn()
@@ -49,6 +78,27 @@ describe("importDraftPuzzles", () => {
       importDraftPuzzles([puzzle], { findExisting, upsertDrafts }),
     ).rejects.toThrow("Refusing to import over approved puzzles");
     expect(upsertDrafts).not.toHaveBeenCalled();
+  });
+
+  it("skips already-approved puzzles when skipApproved is true", async () => {
+    const approved = createPuzzle(0);
+    const fresh = createPuzzle(1);
+    const findExisting = vi
+      .fn()
+      .mockResolvedValue([{ id: approved.id, status: "approved" }]);
+    const upsertDrafts = vi.fn().mockResolvedValue(undefined);
+
+    await expect(
+      importDraftPuzzles(
+        [approved, fresh],
+        { findExisting, upsertDrafts },
+        { skipApproved: true },
+      ),
+    ).resolves.toEqual({ imported: 1, skippedIds: [approved.id] });
+
+    expect(upsertDrafts).toHaveBeenCalledOnce();
+    expect(upsertDrafts.mock.calls[0]?.[0]).toHaveLength(1);
+    expect(upsertDrafts.mock.calls[0]?.[0]?.[0]?.id).toBe(fresh.id);
   });
 
   it("rejects normalized collisions before querying or writing", async () => {
@@ -74,6 +124,26 @@ describe("importDraftPuzzles", () => {
       importDraftPuzzles([], { findExisting, upsertDrafts }),
     ).rejects.toThrow("No puzzle drafts");
     expect(findExisting).not.toHaveBeenCalled();
+  });
+});
+
+describe("parseImportCliArgs", () => {
+  it("defaults to bank usage and supports daily, --skip-approved, and --path", () => {
+    expect(parseImportCliArgs([])).toMatchObject({
+      help: false,
+      usage: "bank",
+      skipApproved: false,
+    });
+    expect(
+      parseImportCliArgs(["--usage", "daily", "--skip-approved", "--path", "custom"]),
+    ).toMatchObject({
+      help: false,
+      usage: "daily",
+      skipApproved: true,
+    });
+    expect(() => parseImportCliArgs(["--usage", "invalid"])).toThrow(
+      "--usage must be one of bank, daily",
+    );
   });
 });
 

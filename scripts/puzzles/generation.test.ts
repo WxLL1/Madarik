@@ -1,14 +1,16 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { validatePuzzle } from "../../lib/game/validate-puzzle";
 import type { Puzzle } from "../../lib/game/schemas";
+import { validatePuzzle } from "../../lib/game/validate-puzzle";
+import { WORD_CONNECTIONS_GROUP_BANK, type BankGroupEntry } from "./bank";
 import {
+  DEFAULT_GENERATION_COUNT,
   generatePuzzleDrafts,
-  parseGeneratedPuzzleBatch,
   parseGenerationCliArgs,
 } from "./generation";
+import { validatePuzzlePath } from "./validation";
 
 const temporaryDirectories: string[] = [];
 
@@ -20,20 +22,19 @@ async function createTemporaryDirectory(): Promise<string> {
   return directory;
 }
 
-function createPuzzle(index: number): Puzzle {
-  return {
-    id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
-    type: "word_connections",
-    groups: [1, 2, 3, 4].map((difficulty) => ({
-      label: `مجموعة ${difficulty}`,
-      difficulty: difficulty as 1 | 2 | 3 | 4,
-      words: [1, 2, 3, 4].map((word) => `كلمة${index}_${difficulty}_${word}`),
-    })),
-  };
-}
-
-function createBatch(startIndex: number): Puzzle[] {
-  return Array.from({ length: 10 }, (_, offset) => createPuzzle(startIndex + offset));
+function createSampleBank(puzzleCount: number): BankGroupEntry[] {
+  const entries: BankGroupEntry[] = [];
+  for (let i = 0; i < puzzleCount; i += 1) {
+    for (const difficulty of [1, 2, 3, 4] as const) {
+      entries.push({
+        domain: `domain_${i}_${difficulty}`,
+        difficulty,
+        label: `مجموعة ${i + 1}-${difficulty}`,
+        words: [1, 2, 3, 4].map((w) => `كلمة_${i}_${difficulty}_${w}`),
+      });
+    }
+  }
+  return entries;
 }
 
 afterEach(async () => {
@@ -45,237 +46,202 @@ afterEach(async () => {
 });
 
 describe("parseGenerationCliArgs", () => {
-  it("parses count and overall authoring difficulty", () => {
-    expect(parseGenerationCliArgs(["--count", "20", "--difficulty", "3"])).toEqual({
+  it("parses count, seed, and output directory with sensible defaults", () => {
+    expect(parseGenerationCliArgs([])).toEqual({
       help: false,
-      count: 20,
-      difficulty: 3,
+      count: DEFAULT_GENERATION_COUNT,
+      seed: undefined,
       output: undefined,
-      theme: undefined,
     });
-    expect(parseGenerationCliArgs(["--help"])).toEqual({ help: true });
-  });
-
-  it("accepts an optional resolved output directory", () => {
     expect(
       parseGenerationCliArgs([
         "--count",
-        "10",
-        "--difficulty",
-        "2",
+        "5",
+        "--seed",
+        "bank-2026",
         "--output",
         "staging",
       ]),
     ).toEqual({
       help: false,
-      count: 10,
-      difficulty: 2,
+      count: 5,
+      seed: "bank-2026",
       output: path.resolve("staging"),
-      theme: undefined,
     });
-    expect(() =>
-      parseGenerationCliArgs(["--count", "10", "--difficulty", "2", "--output", "  "]),
-    ).toThrow("--output must be a non-empty");
-  });
-
-  it("accepts optional non-empty authoring theme guidance", () => {
-    expect(
-      parseGenerationCliArgs([
-        "--count",
-        "10",
-        "--difficulty",
-        "3",
-        "--theme",
-        "علوم الفضاء",
-      ]),
-    ).toEqual({
-      help: false,
-      count: 10,
-      difficulty: 3,
-      output: undefined,
-      theme: "علوم الفضاء",
-    });
-    expect(() =>
-      parseGenerationCliArgs(["--count", "10", "--difficulty", "3", "--theme", "  "]),
-    ).toThrow("--theme must be non-empty");
+    expect(parseGenerationCliArgs(["--help"])).toEqual({ help: true });
   });
 
   it.each([
-    ["--difficulty", "3"],
-    ["--count", "0", "--difficulty", "3"],
-    ["--count", "12", "--difficulty", "3"],
-    ["--count", "10"],
-    ["--count", "10", "--difficulty", "5"],
+    ["--count", "0"],
+    ["--count", "-2"],
+    ["--count", "abc"],
+    ["--seed", "   "],
+    ["--output", "   "],
   ])("rejects invalid arguments: %s", (...args) => {
     expect(() => parseGenerationCliArgs(args)).toThrow();
   });
 });
 
 describe("generatePuzzleDrafts", () => {
-  it("writes valid draft files in batches and excludes earlier normalized words", async () => {
+  it("assembles unique validated puzzles offline from the curated group bank", async () => {
     const directory = await createTemporaryDirectory();
-    const capturedRequests: string[][] = [];
 
     const filePaths = await generatePuzzleDrafts({
-      count: 20,
-      difficulty: 2,
+      count: 15,
+      seed: "deterministic-test",
       outputDirectory: directory,
-      requestBatch: async ({ difficulty, theme, existingNormalizedWords }) => {
-        expect(difficulty).toBe(2);
-        expect(theme).toBeUndefined();
-        capturedRequests.push([...existingNormalizedWords]);
-        return {
-          puzzles: createBatch(capturedRequests.length === 1 ? 0 : 10).map(
-            ({ type, groups }) => ({ type, groups }),
-          ),
-        };
-      },
+      groupBank: WORD_CONNECTIONS_GROUP_BANK,
     });
 
-    expect(filePaths).toHaveLength(20);
-    expect(capturedRequests[0]).toEqual([]);
-    expect(capturedRequests[1]).toHaveLength(160);
-    expect(capturedRequests[1]).toContain("كلمه0_1_1");
+    expect(filePaths).toHaveLength(15);
 
     const files = (await readdir(directory)).filter((file) => file.endsWith(".json"));
-    expect(files).toHaveLength(20);
+    expect(files).toHaveLength(15);
     for (const filePath of filePaths) {
       const draft: unknown = JSON.parse(await readFile(filePath, "utf8"));
       expect(validatePuzzle(draft)).toEqual(draft);
       expect(draft).not.toHaveProperty("status");
     }
+
+    const report = await validatePuzzlePath(directory);
+    expect(report.issues).toEqual([]);
+    expect(report.puzzles).toHaveLength(15);
   });
 
-  it("gives up after bounded retries when no new unique puzzle survives", async () => {
+  it("produces deterministic group selections for a given seed", async () => {
+    const firstDir = await createTemporaryDirectory();
+    const secondDir = await createTemporaryDirectory();
+    const sampleBank = createSampleBank(6);
+
+    const firstPaths = await generatePuzzleDrafts({
+      count: 4,
+      seed: "same-seed",
+      outputDirectory: firstDir,
+      groupBank: sampleBank,
+    });
+    const secondPaths = await generatePuzzleDrafts({
+      count: 4,
+      seed: "same-seed",
+      outputDirectory: secondDir,
+      groupBank: sampleBank,
+    });
+
+    const firstGroups = await Promise.all(
+      firstPaths.map(
+        async (filePath) =>
+          (JSON.parse(await readFile(filePath, "utf8")) as Puzzle).groups,
+      ),
+    );
+    const secondGroups = await Promise.all(
+      secondPaths.map(
+        async (filePath) =>
+          (JSON.parse(await readFile(filePath, "utf8")) as Puzzle).groups,
+      ),
+    );
+
+    expect(firstGroups).toEqual(secondGroups);
+  });
+
+  it("excludes bank groups whose normalized words collide with existing drafts", async () => {
     const directory = await createTemporaryDirectory();
-    const existing = createPuzzle(0);
-    existing.groups[0]!.words[0] = "أسد";
+    const bank = createSampleBank(2);
+    const existing: Puzzle = {
+      id: "00000000-0000-4000-8000-000000000001",
+      type: "word_connections",
+      groups: [1, 2, 3, 4].map((difficulty) => ({
+        label: `سابق ${difficulty}`,
+        difficulty: difficulty as 1 | 2 | 3 | 4,
+        words:
+          difficulty === 1
+            ? ["كلمة_0_1_1", "مختلف1", "مختلف2", "مختلف3"]
+            : [1, 2, 3, 4].map((w) => `مختلف_${difficulty}_${w}`),
+      })),
+    };
     await writeFile(
       path.join(directory, `${existing.id}.json`),
       JSON.stringify(existing),
       "utf8",
     );
-    const generated = createBatch(1);
-    generated[0]!.groups[0]!.words[0] = "اسد";
-    const requestBatch = vi.fn(async () => ({
-      puzzles: generated.map(({ type, groups }) => ({ type, groups })),
-    }));
+
+    const filePaths = await generatePuzzleDrafts({
+      count: 1,
+      seed: "collision-guard",
+      outputDirectory: directory,
+      groupBank: bank,
+    });
+
+    expect(filePaths).toHaveLength(1);
+    const created = JSON.parse(await readFile(filePaths[0]!, "utf8")) as Puzzle;
+    expect(created.groups[0]!.words).not.toContain("كلمة_0_1_1");
+    expect((await validatePuzzlePath(directory)).issues).toEqual([]);
+  });
+
+  it("throws before writing any file when the bank has insufficient unique groups", async () => {
+    const directory = await createTemporaryDirectory();
+    const smallBank = createSampleBank(2);
 
     await expect(
       generatePuzzleDrafts({
-        count: 10,
-        difficulty: 4,
+        count: 3,
+        seed: "too-many",
         outputDirectory: directory,
-        requestBatch,
+        groupBank: smallBank,
       }),
-    ).rejects.toThrow("repeats normalized word(s):");
+    ).rejects.toThrow("Insufficient non-colliding groups");
 
-    expect(requestBatch).toHaveBeenCalledTimes(4);
-    expect(await readdir(directory)).toEqual([`${existing.id}.json`]);
-  });
-
-  it("retries a colliding batch with the offending word excluded", async () => {
-    const directory = await createTemporaryDirectory();
-    const colliding = createBatch(0);
-    colliding[1]!.groups[0]!.words[0] = colliding[0]!.groups[0]!.words[0];
-    const clean = createBatch(1);
-    const capturedRequests: string[][] = [];
-
-    const filePaths = await generatePuzzleDrafts({
-      count: 10,
-      difficulty: 2,
-      outputDirectory: directory,
-      requestBatch: async ({ existingNormalizedWords }) => {
-        capturedRequests.push([...existingNormalizedWords]);
-        const batch = capturedRequests.length === 1 ? colliding : clean;
-        return {
-          puzzles: batch.map(({ type, groups }) => ({ type, groups })),
-        };
-      },
-    });
-
-    expect(filePaths).toHaveLength(10);
-    expect(capturedRequests).toHaveLength(2);
-    expect(capturedRequests[0]).toEqual([]);
-    expect(capturedRequests[1]).toContain("كلمه0_1_1");
-  });
-
-  it("bans every word of an invalid candidate before retrying", async () => {
-    const directory = await createTemporaryDirectory();
-    const invalid = createBatch(0);
-    invalid[0]!.groups[3]!.words[2] = "أسد";
-    invalid[0]!.groups[1]!.words[2] = "اسد";
-    const clean = createBatch(1);
-    const capturedRequests: string[][] = [];
-
-    const filePaths = await generatePuzzleDrafts({
-      count: 10,
-      difficulty: 3,
-      outputDirectory: directory,
-      requestBatch: async ({ existingNormalizedWords }) => {
-        capturedRequests.push([...existingNormalizedWords]);
-        const batch = capturedRequests.length === 1 ? invalid : clean;
-        return {
-          puzzles: batch.map(({ type, groups }) => ({ type, groups })),
-        };
-      },
-    });
-
-    expect(filePaths).toHaveLength(10);
-    expect(capturedRequests).toHaveLength(2);
-    expect(capturedRequests[0]).toEqual([]);
-    expect(capturedRequests[1]).toContain("اسد");
-  });
-
-  it("rejects wrong batch sizes before writing", async () => {
-    const directory = await createTemporaryDirectory();
-
-    await expect(
-      generatePuzzleDrafts({
-        count: 10,
-        difficulty: 1,
-        outputDirectory: directory,
-        requestBatch: async () => ({
-          puzzles: createBatch(0)
-            .slice(0, 9)
-            .map(({ type, groups }) => ({ type, groups })),
-        }),
-      }),
-    ).rejects.toThrow();
     expect(await readdir(directory)).toEqual([]);
   });
-});
 
-describe("parseGeneratedPuzzleBatch", () => {
-  it("assigns a fresh local UUID to every generated puzzle", () => {
-    const batch = parseGeneratedPuzzleBatch({
-      puzzles: createBatch(0).map(({ type, groups }) => ({ type, groups })),
-    });
-
-    expect(batch).toHaveLength(10);
-    const ids = batch.map((puzzle) => puzzle.id);
-    expect(new Set(ids).size).toBe(10);
-    for (const id of ids) {
-      expect(id).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-      );
-    }
-    for (const puzzle of batch) {
-      expect(() => validatePuzzle(puzzle)).not.toThrow();
-    }
-  });
-
-  it("requires each batch puzzle to keep difficulty levels in order", () => {
-    const batch = createBatch(0);
-    [batch[0]!.groups[0]!.difficulty, batch[0]!.groups[1]!.difficulty] = [
-      batch[0]!.groups[1]!.difficulty,
-      batch[0]!.groups[0]!.difficulty,
+  it("avoids picking two groups from the same domain inside one puzzle", async () => {
+    const directory = await createTemporaryDirectory();
+    const bank: BankGroupEntry[] = [
+      {
+        domain: "shared",
+        difficulty: 1,
+        label: "أ1",
+        words: ["أ11", "أ12", "أ13", "أ14"],
+      },
+      {
+        domain: "other1",
+        difficulty: 1,
+        label: "ب1",
+        words: ["ب11", "ب12", "ب13", "ب14"],
+      },
+      {
+        domain: "shared",
+        difficulty: 2,
+        label: "أ2",
+        words: ["أ21", "أ22", "أ23", "أ24"],
+      },
+      {
+        domain: "other2",
+        difficulty: 2,
+        label: "ب2",
+        words: ["ب21", "ب22", "ب23", "ب24"],
+      },
+      {
+        domain: "other3",
+        difficulty: 3,
+        label: "ج3",
+        words: ["ج31", "ج32", "ج33", "ج34"],
+      },
+      {
+        domain: "other4",
+        difficulty: 4,
+        label: "د4",
+        words: ["د41", "د42", "د43", "د44"],
+      },
     ];
 
-    expect(() =>
-      parseGeneratedPuzzleBatch({
-        puzzles: batch.map(({ type, groups }) => ({ type, groups })),
-      }),
-    ).toThrow("Groups must use difficulties 1, 2, 3, 4 in order");
+    const filePaths = await generatePuzzleDrafts({
+      count: 1,
+      seed: "domain-check",
+      outputDirectory: directory,
+      groupBank: bank,
+    });
+
+    const created = JSON.parse(await readFile(filePaths[0]!, "utf8")) as Puzzle;
+    const chosenLabels = created.groups.map((g) => g.label);
+    expect(chosenLabels.includes("أ1") && chosenLabels.includes("أ2")).toBe(false);
   });
 });

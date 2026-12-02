@@ -46,10 +46,14 @@ export function AccountMenu() {
   if (!user) {
     return (
       <div className="flex items-center gap-1">
-        <Button variant="ghost" asChild className="h-11 px-2.5 sm:px-3">
+        <Button
+          variant="ghost"
+          asChild
+          className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm"
+        >
           <Link href="/signin">دخول</Link>
         </Button>
-        <Button asChild className="h-11 px-2.5 sm:px-3">
+        <Button asChild className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm">
           <Link href="/signup">إنشاء حساب</Link>
         </Button>
       </div>
@@ -64,6 +68,7 @@ export function AccountMenu() {
 
   return (
     <DropdownMenu
+      modal={false}
       onOpenChange={(open) => {
         if (!open) {
           clearError();

@@ -15,7 +15,18 @@ import { pathToFileURL } from "node:url";
 
 const argv = process.argv.slice(2);
 const BASE = argv.find((a) => !a.startsWith("--")) ?? "http://localhost:3100";
-const ROUTES = ["/", "/daily", "/matrix", "/about"];
+const ROUTES = [
+  "/",
+  "/daily",
+  "/word-connections",
+  "/matrix",
+  "/sudoku",
+  "/logic-grid",
+  "/n-back",
+  "/reverse-recall",
+  "/speed-blitz",
+  "/about",
+];
 
 let puppeteer = null;
 try {
@@ -61,9 +72,13 @@ const OBSERVERS = () => {
 
 const COLLECT = () => {
   const nav = performance.getEntriesByType("navigation")[0];
-  // script entries are the executed hydration scripts; link entries are
-  // modulepreload/preload of the same set; fetch/xhr entries are RSC
-  // prefetch payloads — prefetch, not first-load JS.
+  // script entries are the executed hydration scripts plus any <Link>-prefetched
+  // scripts; htmlScriptSet isolates the route's own initial <script src> tags.
+  const htmlScriptSet = new Set(
+    [...document.querySelectorAll("script[src]")].map((s) =>
+      new URL(s.src, location.origin).pathname.split("/").pop(),
+    ),
+  );
   const firstLoadTypes = new Set(["script", "link"]);
   const all = performance
     .getEntriesByType("resource")
@@ -71,6 +86,9 @@ const COLLECT = () => {
       (r) => r.name.endsWith(".js") && new URL(r.name).origin === location.origin,
     );
   const js = all.filter((r) => firstLoadTypes.has(r.initiatorType));
+  const initialJs = js.filter((r) =>
+    htmlScriptSet.has(new URL(r.name).pathname.split("/").pop()),
+  );
   const prefetch = all.filter((r) => !firstLoadTypes.has(r.initiatorType));
   const fonts = performance
     .getEntriesByType("resource")
@@ -84,6 +102,10 @@ const COLLECT = () => {
     jsCount: js.length,
     jsCompressed: Math.round(js.reduce((s, r) => s + r.encodedBodySize, 0)),
     jsDecompressed: Math.round(js.reduce((s, r) => s + r.decodedBodySize, 0)),
+    initialJsCount: initialJs.length,
+    initialJsCompressed: Math.round(
+      initialJs.reduce((s, r) => s + r.encodedBodySize, 0),
+    ),
     jsByName: js.map((r) => ({
       name: new URL(r.name).pathname.split("/").pop(),
       kb: Math.round(r.encodedBodySize / 10) / 100,
@@ -141,7 +163,7 @@ async function main() {
     const r = await page.evaluate(COLLECT);
     console.log(`\n${route}`);
     console.log(
-      `  JS   ${r.jsCompressed} bytes compressed (${r.jsDecompressed} raw) in ${r.jsCount} files (scripts+preloads; +${r.prefetchCompressed} bytes of prefetch payloads in ${r.prefetchCount} fetches)`,
+      `  JS   ${r.jsCompressed} bytes compressed (${r.jsDecompressed} raw) in ${r.jsCount} files (${r.initialJsCompressed} bytes in ${r.initialJsCount} initial HTML scripts; +${r.prefetchCompressed} bytes fetch prefetch)`,
     );
     for (const f of [...r.jsByName].sort((a, b) => b.kb - a.kb).slice(0, 8)) {
       console.log(`       ${String(f.kb).padStart(6)} KB  [${f.initiator}]  ${f.name}`);

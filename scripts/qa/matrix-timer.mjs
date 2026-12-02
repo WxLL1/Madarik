@@ -57,6 +57,7 @@ const note = (kind, where, detail) => {
   console.log(`  [${kind}] ${where}: ${detail}`);
 };
 const pass = (where, detail) => {
+  findings.push({ kind: "PASS", where, detail });
   console.log(`  [PASS] ${where}: ${detail}`);
 };
 

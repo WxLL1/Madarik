@@ -3,7 +3,6 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleCheckIcon, DownloadIcon } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -79,7 +78,9 @@ export function ImportOffer() {
     onSuccess: () => {
       markImportHandled();
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
-      toast.success("تم استيراد تقدّمك إلى حسابك.");
+      void import("sonner").then(({ toast }) => {
+        toast.success("تم استيراد تقدّمك إلى حسابك.");
+      });
       setFailureCode(null);
     },
     onError: (error) => {

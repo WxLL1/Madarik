@@ -16,6 +16,8 @@ const fontSans = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Madarik Arabic Fallback", "system-ui", "Tahoma", "sans-serif"],
 });
 
 export const metadata: Metadata = {

@@ -47,6 +47,7 @@ const note = (kind, where, detail) => {
   console.log(`  [${kind}] ${where}: ${detail}`);
 };
 const pass = (where, detail) => {
+  findings.push({ kind: "PASS", where, detail });
   console.log(`  [PASS] ${where}: ${detail}`);
 };
 
@@ -101,6 +102,10 @@ const CORRUPT_VARIANTS = [
       version: 1,
     }),
   ],
+  [
+    "schema violation (v2 bad anonId)",
+    JSON.stringify({ state: { v: 2, anonId: "not-a-uuid" }, version: 2 }),
+  ],
   ["envelope missing state", JSON.stringify({ version: 1 })],
   ["state missing required fields", JSON.stringify({ state: { v: 1 }, version: 1 })],
 ];
@@ -121,9 +126,7 @@ async function main() {
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
         () =>
-          [...document.querySelectorAll("button")].some((b) =>
-            b.textContent.includes("إرسال"),
-          ) ||
+          document.body.innerText.includes("المرحلة 1 من 6") ||
           document.body.innerText.includes("لا يوجد لغز") ||
           document.body.innerText.includes("أعد المحاولة"),
         { timeout: 30000 },
@@ -163,24 +166,30 @@ async function main() {
       });
     });
     try {
+      let wcPayload = null;
+      page.on("response", async (res) => {
+        if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
+          try {
+            wcPayload = await res.json();
+          } catch {}
+        }
+      });
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
-        () =>
-          [...document.querySelectorAll("button")].some((b) =>
-            b.textContent.includes("إرسال"),
-          ),
+        () => document.body.innerText.includes("المرحلة 1 من 6"),
         { timeout: 30000 },
       );
-      // play one wrong submission end-to-end with storage throwing
-      await page.goto(BASE + "/api/daily", {
+      await page.goto(BASE + "/word-connections", {
         waitUntil: "networkidle2",
-        timeout: 60000,
+        timeout: 90000,
       });
-      const payload = JSON.parse(await page.evaluate(() => document.body.innerText));
-      const g1 = payload.payload.groups.find((g) => g.difficulty === 1).words;
-      const g2 = payload.payload.groups.find((g) => g.difficulty === 2).words[0];
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+      if (!wcPayload?.puzzle?.payload?.groups) {
+        throw new Error("missing /api/games/word-connections/next payload");
+      }
+      const g1 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 1).words;
+      const g2 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 2)
+        .words[0];
       const click = async (word) => {
         await page.evaluate((w) => {
           const btn = [
@@ -207,7 +216,7 @@ async function main() {
       if (counter === "الأخطاء 1 من 4" && fatal.length === 0) {
         pass(
           "storage unavailable",
-          "game playable end-to-end, submission recorded in memory, no crash",
+          "/daily + /word-connections playable end-to-end, submission recorded in memory, no crash",
         );
       } else {
         note(
@@ -236,15 +245,17 @@ async function main() {
         uploadThroughput: -1,
       });
     try {
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.goto(BASE + "/word-connections", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
       await page.waitForFunction(
         () =>
           [...document.querySelectorAll("button")].some((b) =>
-            b.textContent.includes("إرسال"),
+            b.textContent.includes("خلط"),
           ),
         { timeout: 30000 },
       );
-      // solve the day so the record exists, then the offline retry shows result path too
       await goOffline(true);
       await page.evaluate(() => {
         [...document.querySelectorAll("button")]
@@ -349,10 +360,7 @@ async function main() {
           .click();
       });
       await page.waitForFunction(
-        () =>
-          [...document.querySelectorAll("button")].some((b) =>
-            b.textContent.includes("إرسال"),
-          ),
+        () => document.body.innerText.includes("المرحلة 1 من 6"),
         { timeout: 30000 },
       );
       pass("api 500 recovery", "retry after unblocking loads the board");
@@ -448,21 +456,16 @@ async function main() {
     try {
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
-        () =>
-          [...document.querySelectorAll("button")].some((b) =>
-            b.textContent.includes("إرسال"),
-          ),
+        () => document.body.innerText.includes("المرحلة 1 من 6"),
         { timeout: 30000 },
       );
-      const playable = await page.evaluate(() =>
-        [...document.querySelectorAll("button")].some((b) =>
-          b.textContent.includes("إرسال"),
-        ),
-      );
-      const resultLeak = await bodyHas(page, "أنهيت اللغز بنجاح");
+      const playable = await bodyHas(page, "المرحلة 1 من 6");
+      const resultLeak =
+        (await bodyHas(page, "أتممت جميع المراحل")) ||
+        (await bodyHas(page, "أنهيت جولة اليوم"));
       await page.goto(BASE + "/", { waitUntil: "networkidle2", timeout: 90000 });
       await settle(page, 600);
-      const homeFresh = await bodyHas(page, "لغز اليوم جاهز");
+      const homeFresh = await bodyHas(page, "العب لغز اليوم");
       if (playable && !resultLeak && homeFresh) {
         pass(
           "future record",
@@ -486,16 +489,26 @@ async function main() {
   {
     const { page, errors, close } = await newPage(browser);
     try {
-      await page.goto(BASE + "/api/daily", {
-        waitUntil: "networkidle2",
-        timeout: 60000,
+      let wcPayload = null;
+      page.on("response", async (res) => {
+        if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
+          try {
+            wcPayload = await res.json();
+          } catch {}
+        }
       });
-      const payload = JSON.parse(await page.evaluate(() => document.body.innerText));
-      const g1 = payload.payload.groups.find((g) => g.difficulty === 1).words;
-      const g2 = payload.payload.groups.find((g) => g.difficulty === 2).words[0];
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.goto(BASE + "/word-connections", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
       await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
       await settle(page);
+      if (!wcPayload?.puzzle?.payload?.groups) {
+        throw new Error("missing /api/games/word-connections/next payload");
+      }
+      const g1 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 1).words;
+      const g2 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 2)
+        .words[0];
       const clickTile = (word) =>
         page.evaluate((w) => {
           const btn = [

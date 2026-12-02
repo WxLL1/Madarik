@@ -1982,6 +1982,25 @@ or dead code anywhere.
 > native share sheet, share string pasted into a real chat app showing
 > «مدارك #N» first with RLM-correct row order) — checklist handed to the
 > product owner; screenshots in .next/qa-screens.
+> Re-run (2026-12-02, Phase 2): scripts/qa/mobile-rtl-sweep.mjs updated to
+> all 12 public/auth/game routes (`/`, `/daily`, `/word-connections`,
+> `/matrix`, `/sudoku`, `/logic-grid`, `/n-back`, `/reverse-recall`,
+> `/speed-blitz`, `/about`, `/signin`, `/signup`), `/daily` 6-stage render,
+> `/logic-grid` picker dialog, and `/word-connections` full flow + share
+> clipboard toasts + reduced-motion pass. Real defects found and fixed: (1)
+> 320px header overflow (`-4..144px`) in `components/site-header.tsx` +
+> `components/auth/account-menu.tsx` fixed via tighter `<360px` header padding
+> and button sizing while keeping `>= 44px` targets; (2) `< 44px` (`28px`)
+> Sudoku and Logic Grid skip buttons in `components/daily/daily-stage-runner.tsx`
+> raised to `min-h-11`; (3) `/signin` and `/signup` inline switch links in
+> `components/auth/auth-screen.tsx` raised to `min-h-11`. Re-verified against
+> production `next start`: 72/72 static overflow passes (12 routes × 6
+> widths 320–412px), `/logic-grid` dialog within viewport (`16..344/360`),
+> `/word-connections` mistake/reveal/shuffle + share toasts at 360px & 320px,
+> `/matrix` game over & 6×6 (44×44px @320, 51×51px @360), keyboard-only play,
+> `/about` 7-stop Tab walk, 12/12 touch-target/label passes, and reduced-motion
+> pass — 0 FAIL / 0 WARN / 0 INFO (real-device iOS/Android share sheet stays
+> manual).
 - [x] 10.2 A11y pass: targets, focus, keyboard-only play, labels, contrast, reduced motion.
 
 > 10.2 notes: same sweep script covers the automatable gate. Touch targets:
@@ -2039,6 +2058,25 @@ or dead code anywhere.
 > dropping the board's Motion layout animation, moving home off the shared
 > daily query, or Turbopack splitChunks tuning — flagged for the founder.
 > House gates: suite 544/544, typecheck, lint, prettier, RTL greps clean.
+> Re-run (2026-12-02, Phase 2): scripts/qa/perf-lab.mjs extended to all 10
+> public/game routes (`/`, `/daily`, `/word-connections`, `/matrix`, `/sudoku`,
+> `/logic-grid`, `/n-back`, `/reverse-recall`, `/speed-blitz`, `/about`) on
+> production `next start`. Real defects found and fixed: (1) `/about` CLS
+> (`0.177`) and `/reverse-recall` CLS (`0.229`) under Slow 4G + 4x CPU —
+> `next/font`'s auto fallback used Latin-derived `size-adjust: 101.17%`,
+> leaving Arabic fallback lines narrower than `IBM Plex Sans Arabic`; replaced
+> via `adjustFontFallback: false` in `app/layout.tsx` + `unicode-range`-split
+> `"Madarik Arabic Fallback"` in `app/globals.css` (`101.17%` Latin/digits,
+> `112%` Arabic). All 10 routes now measure LCP `1068–1184ms` (< 2.5s) and CLS
+> `0–0.041` (<= 0.1; `/about` 0.023, `/reverse-recall` 0.013, `/n-back` 0.041,
+> `/` 0.002). (2) Removed static `sonner` import from
+> `components/progress-import/import-offer.tsx` (lazy-loaded on import success),
+> cutting `/` compressed JS from `393,776` to `383,672` bytes (`-10.1 KB gz`).
+> Home JS (`383,672` bytes across 23 `<script>` entries incl. `<Link>`-prefetched
+> route chunks) remains structurally above the Phase 1 `150 KB` budget due to
+> the mandated Phase 2 floor (`react-dom` + Next 16 ~127.5 KB, `better-auth` +
+> `zod` ~53.5 KB, `motion` ~45 KB, `tanstack-query`, `radix`, `zustand`). Fonts
+> self-hosted same-origin (`4` preloads, `font-display: swap`).
 - [x] 10.4 Failure-state QA: corrupt storage, offline, API error, missing/future puzzle, double submit.
 
 > 10.4 notes: scripts/qa/failure-states.mjs against the production server,
@@ -2073,6 +2111,15 @@ or dead code anywhere.
 > gates: suite 544/544, typecheck, lint, prettier clean. Both QA scripts
 > (failure-states.mjs, perf-lab.mjs) stay as reusable gate tooling beside
 > the M10.1 RTL sweep.
+> Re-run (2026-12-02, Phase 2): scripts/qa/failure-states.mjs updated for
+> Phase 2's 6-stage `/daily` bundle, `/word-connections`, and schema-v2
+> persistence (plus a bad-`anonId` v2 corrupt-storage variant and Phase 2
+> `TodayPuzzleCard` fresh copy). Re-verified on production `next start`:
+> 0 FAIL / 15 PASS (6 corrupt variants, storage unavailable on `/daily` +
+> `/word-connections`, offline interaction + recovery + offline first load,
+> `/api/daily` 500 + retry recovery, 404 `DAILY_PUZZLE_NOT_FOUND` with 1 request,
+> tomorrow-Riyadh record ignored, double-submit recording once with v2-only
+> `localStorage`).
 - [x] 10.5 Timer QA: background-tab throttling in matrix reveal.
 
 > 10.5 notes: scripts/qa/matrix-timer.mjs against the production server.
@@ -2096,6 +2143,11 @@ or dead code anywhere.
 > path exists for unmount and pattern changes, neither reachable mid-reveal
 > in this flow. House gates: lint + prettier clean; the script stays as
 > reusable gate tooling beside the M10.1 sweep and the M10.3/10.4 suites.
+> Re-run (2026-12-02, Phase 2): scripts/qa/matrix-timer.mjs re-verified on
+> production `next start` — 0 FAIL / 5 PASS (Pass 1 natural 3 levels: 3 single
+> fires, 0 early fires, first flip 3038ms; Pass 2 +3000ms late-fire hold: input
+> at 6033ms + level-2 advance; Pass 3 CDP `frozen`→`active`: input at 4425ms +
+> level completion).
 - [ ] 10.6 Deploy to Vercel: env vars, preview + prod, domain, cache headers verified.
 - [ ] 10.7 Launch checklist: 60 puzzles live, disclaimer present, analytics flowing, share tested on real devices.
 - [ ] 10.8 Seed pilot in communities; monitor errors.

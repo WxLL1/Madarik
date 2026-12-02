@@ -517,9 +517,9 @@ function DailySudokuStageView({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="lg"
             disabled={verifying || finishPending}
-            className="self-center text-muted-foreground"
+            className="min-h-11 self-center px-3 text-sm text-muted-foreground"
             onClick={() =>
               onStageComplete({
                 stageIndex: stage.stageIndex,
@@ -720,9 +720,9 @@ function DailyLogicStageView({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="lg"
               disabled={verifying || finishPending}
-              className="self-center text-muted-foreground"
+              className="min-h-11 self-center px-3 text-sm text-muted-foreground"
               onClick={() =>
                 onStageComplete({
                   stageIndex: stage.stageIndex,

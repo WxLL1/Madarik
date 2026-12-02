@@ -71,15 +71,20 @@ const DEVICES = [
   { id: "android-412", ua: ANDROID_UA, width: 412, height: 915, dpr: 2.625 },
 ];
 const MOBILE_360 = DEVICES[4];
-const ROUTES = ["/", "/daily", "/matrix", "/about"];
-
-const riyadhToday = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Riyadh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+const ROUTES = [
+  "/",
+  "/daily",
+  "/word-connections",
+  "/matrix",
+  "/sudoku",
+  "/logic-grid",
+  "/n-back",
+  "/reverse-recall",
+  "/speed-blitz",
+  "/about",
+  "/signin",
+  "/signup",
+];
 
 const findings = [];
 const note = (kind, where, detail) => {
@@ -228,37 +233,28 @@ async function clickMatrixTiles(page, indices) {
   }
 }
 
-async function seedState(page, dailyRecord) {
-  const today = riyadhToday();
-  await page.evaluate(
-    ({ today, dailyRecord }) => {
-      const seed = {
-        state: {
-          v: 1,
-          anonId: crypto.randomUUID(),
-          streak: { current: 3, best: 5, lastDate: null },
-          daily: { [today]: dailyRecord },
-          matrix: { bestLevel: 4, plays: 2 },
-        },
-        version: 1,
-      };
-      localStorage.setItem("madarik:v1", JSON.stringify(seed));
-    },
-    { today, dailyRecord },
-  );
+async function loadWordConnections(page) {
+  let wcPayload = null;
+  const onResponse = async (res) => {
+    if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
+      try {
+        wcPayload = await res.json();
+      } catch {}
+    }
+  };
+  page.on("response", onResponse);
+  await page.goto(BASE + "/word-connections", {
+    waitUntil: "networkidle2",
+    timeout: 90000,
+  });
+  await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+  page.off("response", onResponse);
+  if (!wcPayload?.puzzle?.payload?.groups) {
+    throw new Error("missing /api/games/word-connections/next payload");
+  }
+  await settle(page);
+  return wcPayload.puzzle.payload;
 }
-
-const WON_RECORD = {
-  status: "won",
-  guesses: [
-    [1, 1, 1, 1],
-    [2, 2, 2, 2],
-    [3, 3, 3, 3],
-    [4, 4, 4, 4],
-  ],
-  mistakes: 1,
-  timeMs: 134000,
-};
 
 async function main() {
   mkdirSync(SCREENS, { recursive: true });
@@ -291,22 +287,86 @@ async function main() {
     }
   }
 
-  // ---------- /daily playable flow ----------
-  console.log("\n== /daily playable flow @360 ==");
+  // ---------- /daily 6-stage gauntlet @360 ----------
+  console.log("\n== /daily 6-stage gauntlet render @360 ==");
   {
     const { page, errors, close } = await newPage(browser, MOBILE_360);
     try {
-      await page.goto(BASE + "/api/daily", {
-        waitUntil: "networkidle2",
-        timeout: 60000,
-      });
-      const payload = JSON.parse(await page.evaluate(() => document.body.innerText));
-      const group1 = payload.payload.groups.find((g) => g.difficulty === 1).words;
-      const group2Word = payload.payload.groups.find((g) => g.difficulty === 2)
-        .words[0];
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
-      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+      await page.waitForFunction(
+        () => document.body.innerText.includes("المرحلة 1 من 6"),
+        { timeout: 30000 },
+      );
       await settle(page);
+      await auditOverflow(page, "/daily stage 1 @360");
+      await page.screenshot({ path: join(SCREENS, "daily-stage-1.png") });
+      if (errors.length) note("FAIL", "/daily render", errors.join(" | "));
+    } catch (e) {
+      note("FAIL", "/daily render", e.message);
+    }
+    await close();
+  }
+
+  // ---------- /logic-grid picker dialog @360 ----------
+  console.log("\n== /logic-grid picker dialog @360 ==");
+  {
+    const { page, errors, close } = await newPage(browser, MOBILE_360);
+    try {
+      await page.goto(BASE + "/logic-grid", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            b.textContent.includes("اختر لغزًا"),
+          ),
+        { timeout: 30000 },
+      );
+      await settle(page);
+      await clickButtonByText(page, "اختر لغزًا");
+      await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
+      await settle(page, 300);
+      await auditOverflow(page, "/logic-grid picker dialog @360");
+      const dialogRect = await page.evaluate(() => {
+        const d = document.querySelector('[role="dialog"]');
+        const r = d.getBoundingClientRect();
+        return {
+          left: Math.round(r.left),
+          right: Math.round(r.right),
+          vw: document.documentElement.clientWidth,
+        };
+      });
+      if (dialogRect.left < -1 || dialogRect.right > dialogRect.vw + 1) {
+        note(
+          "FAIL",
+          "/logic-grid dialog",
+          `dialog spans ${dialogRect.left}..${dialogRect.right} (vw ${dialogRect.vw})`,
+        );
+      } else {
+        console.log(
+          `  [PASS] /logic-grid dialog within viewport (${dialogRect.left}..${dialogRect.right}/${dialogRect.vw})`,
+        );
+      }
+      await page.screenshot({ path: join(SCREENS, "logic-picker-dialog.png") });
+      await page.keyboard.press("Escape");
+      await settle(page, 250);
+      if (errors.length) note("FAIL", "/logic-grid dialog", errors.join(" | "));
+    } catch (e) {
+      note("FAIL", "/logic-grid dialog", e.message);
+    }
+    await close();
+  }
+
+  // ---------- /word-connections playable flow ----------
+  console.log("\n== /word-connections playable flow @360 ==");
+  {
+    const { page, errors, close } = await newPage(browser, MOBILE_360);
+    try {
+      const payload = await loadWordConnections(page);
+      const group1Obj = payload.groups.find((g) => g.difficulty === 1);
+      const group1 = group1Obj.words;
+      const group2Word = payload.groups.find((g) => g.difficulty === 2).words[0];
 
       // wrong submit: 3 of group 1 + 1 of group 2 -> mistake + one-away banner
       for (const w of group1.slice(0, 3)) await clickTileByWord(page, w);
@@ -321,7 +381,7 @@ async function main() {
       });
       console.log(`  after wrong submit: ${mistakes}`);
       if (mistakes !== "الأخطاء 1 من 4")
-        note("FAIL", "/daily wrong submit", `counter = ${mistakes}`);
+        note("FAIL", "/word-connections wrong submit", `counter = ${mistakes}`);
       const oneAway = await page.evaluate(() =>
         [...document.querySelectorAll('p[role="status"]')].some((p) =>
           p.textContent.includes("قريب جدًا"),
@@ -331,10 +391,10 @@ async function main() {
       if (!oneAway)
         note(
           "FAIL",
-          "/daily one-away",
+          "/word-connections one-away",
           "banner not shown after wrong submit with 3 of one group",
         );
-      await auditOverflow(page, "/daily mistake @360");
+      await auditOverflow(page, "/word-connections mistake @360");
       await page.screenshot({ path: join(SCREENS, "daily-mistake.png") });
 
       // banner clears on the next selection change
@@ -353,31 +413,40 @@ async function main() {
       await settle(page, 150);
       await clickButtonByText(page, "إرسال");
       await settle(page, 700);
-      const band = await page.evaluate((word) => {
-        return [...document.querySelectorAll("div,section")].some(
-          (d) => d.textContent.includes(word) && d.textContent.includes("أدوات"),
-        );
-      }, group1[0]);
+      const band = await page.evaluate(
+        (word, label) => {
+          return [...document.querySelectorAll("div,section")].some(
+            (d) => d.textContent.includes(word) && d.textContent.includes(label),
+          );
+        },
+        group1[0],
+        group1Obj.label,
+      );
       console.log(`  group-1 band revealed: ${band}`);
       if (!band)
-        note("FAIL", "/daily reveal", "group band not shown after correct submit");
-      await auditOverflow(page, "/daily reveal @360");
+        note(
+          "FAIL",
+          "/word-connections reveal",
+          "group band not shown after correct submit",
+        );
+      await auditOverflow(page, "/word-connections reveal @360");
       await page.screenshot({ path: join(SCREENS, "daily-reveal.png") });
 
       // shuffle
       await clickButtonByText(page, "خلط");
       await settle(page, 600);
-      await auditOverflow(page, "/daily shuffle @360");
-      if (errors.length) note("FAIL", "/daily flow", errors.join(" | "));
+      await auditOverflow(page, "/word-connections shuffle @360");
+      if (errors.length) note("FAIL", "/word-connections flow", errors.join(" | "));
     } catch (e) {
-      note("FAIL", "/daily flow", e.message);
-      if (errors.length) note("FAIL", "/daily flow errors", errors.join(" | "));
+      note("FAIL", "/word-connections flow", e.message);
+      if (errors.length)
+        note("FAIL", "/word-connections flow errors", errors.join(" | "));
     }
     await close();
   }
 
-  // ---------- /daily won result + share toasts ----------
-  console.log("\n== /daily won result + share toasts @360 ==");
+  // ---------- /word-connections won result + share toasts ----------
+  console.log("\n== /word-connections won result + share toasts @360 ==");
   for (const [label, reject] of [
     ["success", false],
     ["error", true],
@@ -399,15 +468,19 @@ async function main() {
           },
         });
       }, reject);
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
-      await seedState(page, WON_RECORD);
-      await page.reload({ waitUntil: "networkidle2", timeout: 90000 });
+      const payload = await loadWordConnections(page);
+      for (const group of payload.groups) {
+        for (const w of group.words) await clickTileByWord(page, w);
+        await settle(page, 120);
+        await clickButtonByText(page, "إرسال");
+        await settle(page, 350);
+      }
       await page.waitForFunction(
-        () => document.body.innerText.includes("أنهيت اللغز بنجاح"),
-        { timeout: 30000 },
+        () => document.body.innerText.includes("أحسنت! حللت اللغز"),
+        { timeout: 15000 },
       );
-      await settle(page, 900); // confetti burst
-      await auditOverflow(page, `/daily won pre-share @360 (${label})`);
+      await settle(page, 400);
+      await auditOverflow(page, `/word-connections won pre-share @360 (${label})`);
       await page.screenshot({ path: join(SCREENS, `daily-won-${label}.png`) });
 
       await clickButtonByText(page, "شارك النتيجة");
@@ -428,9 +501,9 @@ async function main() {
       );
       const expected = label === "success" ? "نُسِخت نتيجتك" : "تعذّر نسخ النتيجة";
       if (!toast.text.includes(expected))
-        note("FAIL", `/daily toast ${label}`, `got "${toast.text}"`);
+        note("FAIL", `/word-connections toast ${label}`, `got "${toast.text}"`);
       if (toast.left < -1 || toast.right > toast.vw + 1)
-        note("FAIL", `/daily toast ${label}`, "toast overflows viewport");
+        note("FAIL", `/word-connections toast ${label}`, "toast overflows viewport");
       await page.screenshot({ path: join(SCREENS, `daily-toast-${label}.png`) });
       // toast at 320 too (narrowest)
       await page.setViewport({
@@ -441,11 +514,13 @@ async function main() {
         hasTouch: true,
       });
       await settle(page, 400);
-      await auditOverflow(page, `/daily toast ${label} @320`);
-      if (errors.length) note("FAIL", `/daily won ${label}`, errors.join(" | "));
+      await auditOverflow(page, `/word-connections toast ${label} @320`);
+      if (errors.length)
+        note("FAIL", `/word-connections won ${label}`, errors.join(" | "));
     } catch (e) {
-      note("FAIL", `/daily won ${label}`, e.message);
-      if (errors.length) note("FAIL", `/daily won ${label} errors`, errors.join(" | "));
+      note("FAIL", `/word-connections won ${label}`, e.message);
+      if (errors.length)
+        note("FAIL", `/word-connections won ${label} errors`, errors.join(" | "));
     }
     await close();
   }
@@ -614,16 +689,9 @@ async function main() {
   {
     const { page, errors, close } = await newPage(browser, MOBILE_360);
     try {
-      // /daily: keyboard-select a tile, verify toggle + focus ring, submit via Enter
-      await page.goto(BASE + "/api/daily", {
-        waitUntil: "networkidle2",
-        timeout: 60000,
-      });
-      const payload = JSON.parse(await page.evaluate(() => document.body.innerText));
-      const group1 = payload.payload.groups.find((g) => g.difficulty === 1).words;
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
-      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
-      await settle(page);
+      // /word-connections: keyboard-select a tile, verify toggle + focus ring, submit via Enter
+      const payload = await loadWordConnections(page);
+      const group1 = payload.groups.find((g) => g.difficulty === 1).words;
 
       const order = await page.evaluate(() =>
         [...document.querySelectorAll('ul[aria-label="كلمات اللغز"] button')].map((b) =>
@@ -805,13 +873,27 @@ async function main() {
         { name: "prefers-reduced-motion", value: "reduce" },
       ]);
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
-      await seedState(page, WON_RECORD);
-      await page.reload({ waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
-        () => document.body.innerText.includes("أنهيت اللغز بنجاح"),
+        () => document.body.innerText.includes("المرحلة 1 من 6"),
         { timeout: 30000 },
       );
-      await settle(page, 900);
+      await settle(page, 300);
+      await auditOverflow(page, "reduced-motion /daily @360");
+
+      // playable /word-connections board + win under reduced motion: zero confetti canvases
+      const payload = await loadWordConnections(page);
+      await auditOverflow(page, "reduced-motion /word-connections playable @360");
+      for (const group of payload.groups) {
+        for (const w of group.words) await clickTileByWord(page, w);
+        await settle(page, 100);
+        await clickButtonByText(page, "إرسال");
+        await settle(page, 300);
+      }
+      await page.waitForFunction(
+        () => document.body.innerText.includes("أحسنت! حللت اللغز"),
+        { timeout: 15000 },
+      );
+      await settle(page, 500);
       const confetti = await page.evaluate(
         () => document.querySelectorAll("canvas").length,
       );
@@ -823,19 +905,6 @@ async function main() {
           "confetti canvas present under prefers-reduced-motion",
         );
       await page.screenshot({ path: join(SCREENS, "daily-won-reduced-motion.png") });
-
-      // playable board under reduced motion: in-progress seed renders and overflows nowhere
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
-      await seedState(page, {
-        status: "in_progress",
-        guesses: [],
-        mistakes: 0,
-        timeMs: 0,
-      });
-      await page.reload({ waitUntil: "networkidle2", timeout: 90000 });
-      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
-      await settle(page, 300);
-      await auditOverflow(page, "reduced-motion /daily playable @360");
       if (errors.length) note("FAIL", "reduced motion", errors.join(" | "));
     } catch (e) {
       note("FAIL", "reduced motion", e.message);

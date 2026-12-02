@@ -33,11 +33,11 @@ export function AuthScreen({
       {children}
 
       {switchHref && switchQuestion && switchAction ? (
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {switchQuestion}{" "}
+        <p className="flex flex-wrap items-center gap-1 text-sm leading-relaxed text-muted-foreground">
+          <span>{switchQuestion}</span>
           <Link
             href={switchHref}
-            className="rounded-md font-medium text-primary underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center rounded-md px-1.5 font-medium text-primary underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {switchAction}
           </Link>

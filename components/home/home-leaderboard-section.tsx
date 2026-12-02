@@ -136,7 +136,9 @@ export function HomeLeaderboardSection() {
           <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
             <GuestSavePrompt />
             <Button asChild variant="outline" size="lg" className="h-11 shrink-0">
-              <Link href="/signin?next=/">تسجيل الدخول</Link>
+              <Link href="/signin?next=/" prefetch={false}>
+                تسجيل الدخول
+              </Link>
             </Button>
           </div>
         )}

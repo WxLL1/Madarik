@@ -329,7 +329,7 @@ export function LeaderboardPanel({
             <GuestSavePrompt />
             {showSignInCta && (
               <Button asChild variant="outline" size="lg" className="h-11 self-start">
-                <Link href={`/signin?next=${signInNext ?? config.route}`}>
+                <Link href={`/signin?next=${signInNext ?? config.route}`} prefetch={false}>
                   تسجيل الدخول
                 </Link>
               </Button>

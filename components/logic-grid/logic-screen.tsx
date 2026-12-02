@@ -145,6 +145,7 @@ interface LogicPlayableBoardProps {
   readonly catalog: readonly LogicCatalogItem[];
   readonly activeSizeFilter: LogicGridSize | null;
   readonly signedIn: boolean;
+  readonly switchingPuzzle: boolean;
   readonly onSelectSizeFilter: (size: LogicGridSize | null) => void;
   readonly onSelectPuzzle: (item: LogicCatalogItem) => void;
   readonly onPickRandom: () => void;
@@ -161,6 +162,7 @@ function LogicPlayableBoard({
   catalog,
   activeSizeFilter,
   signedIn,
+  switchingPuzzle,
   onSelectSizeFilter,
   onSelectPuzzle,
   onPickRandom,
@@ -270,7 +272,7 @@ function LogicPlayableBoard({
         activeSizeFilter={activeSizeFilter}
         catalog={catalog}
         signedIn={signedIn}
-        disabled={submit.isPending}
+        disabled={submit.isPending || switchingPuzzle}
         onSelectSizeFilter={onSelectSizeFilter}
         onSelectPuzzle={onSelectPuzzle}
         onPickRandom={onPickRandom}
@@ -591,6 +593,7 @@ export function LogicScreen() {
         catalog={data.catalog}
         activeSizeFilter={sizeFilter}
         signedIn={signedIn}
+        switchingPuzzle={query.isFetching}
         onSelectSizeFilter={handleSelectSizeFilter}
         onSelectPuzzle={handleSelectPuzzle}
         onPickRandom={handlePickRandom}

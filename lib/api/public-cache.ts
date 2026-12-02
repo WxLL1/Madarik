@@ -9,9 +9,16 @@ import {
   type LeaderboardGame,
   type LeaderboardResponse,
 } from "@/lib/api/leaderboards";
+import {
+  logicCatalogItemSchema,
+  logicNextPuzzleSchema,
+  type LogicCatalogItem,
+  type LogicNextPuzzle,
+} from "@/lib/api/logic";
 import { meAchievementCatalogRowSchema } from "@/lib/api/me";
 import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
+import { puzzleSchema, type Puzzle } from "@/lib/game/schemas";
 import {
   createSupabaseReadClient,
   createSupabaseServiceRoleClient,
@@ -127,4 +134,94 @@ export function safeRevalidateLeaderboard(game?: LeaderboardGame): void {
   } catch {
     // Route unit tests invoke handlers outside a Next.js cache store.
   }
+}
+
+/**
+ * Caches the approved Logic Grid catalog metadata (`id, size, title`) across
+ * requests so /logic-grid and `?id=N` switches avoid repeated RPC scans.
+ */
+export async function getCachedLogicBaseCatalog(): Promise<LogicCatalogItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("logic-puzzles");
+
+  const { data, error } = await createSupabaseServiceRoleClient().rpc(
+    "get_logic_catalog",
+    { p_user_id: null },
+  );
+
+  if (error || !Array.isArray(data)) {
+    throw new Error("Logic catalog query failed");
+  }
+
+  return data
+    .flatMap((row) => {
+      const parsed = logicCatalogItemSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .sort((left, right) => left.size - right.size || left.id - right.id);
+}
+
+/**
+ * Caches one approved Logic Grid puzzle payload (without `solution`) so
+ * selecting a puzzle from the picker resolves immediately from server cache.
+ */
+export async function getCachedLogicPuzzleById(
+  puzzleId: number,
+): Promise<LogicNextPuzzle | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("logic-puzzles", `logic-puzzle:${puzzleId}`);
+
+  const { data, error } = await createSupabaseServiceRoleClient()
+    .from("logic_puzzles")
+    .select("id, size, payload")
+    .eq("id", puzzleId)
+    .eq("status", "approved")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("Logic puzzle query failed");
+  }
+
+  if (data === null) {
+    return null;
+  }
+
+  const parsed = logicNextPuzzleSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+const wcEligibleRowSchema = z.strictObject({
+  id: z.uuid(),
+  payload: puzzleSchema,
+});
+
+/**
+ * Caches the eligible Word Connections puzzle pool for a given Riyadh civil day
+ * (`usage = 'bank'` or past `publish_date < today`), never leaking today's or
+ * future daily puzzles.
+ */
+export async function getCachedWordConnectionsPool(
+  today: CivilDate,
+): Promise<ReadonlyArray<{ readonly id: string; readonly payload: Puzzle }>> {
+  "use cache";
+  cacheLife({ revalidate: 3600, expire: 86400 });
+  cacheTag("word-connections", `word-connections:${today}`);
+
+  const { data, error } = await createSupabaseReadClient()
+    .from("puzzles")
+    .select("id, payload")
+    .eq("type", "word_connections")
+    .eq("status", "approved")
+    .or(`usage.eq.bank,and(usage.eq.daily,publish_date.lt.${today})`);
+
+  if (error || !Array.isArray(data)) {
+    throw new Error("Word connections pool query failed");
+  }
+
+  return data.flatMap((row) => {
+    const parsed = wcEligibleRowSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
 }

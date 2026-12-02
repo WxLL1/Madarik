@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import {
+  WordConnectionsPrefetch,
+  WordConnectionsPrefetchFallback,
+} from "@/components/word-connections/word-connections-prefetch";
 import { WordConnectionsScreen } from "@/components/word-connections/word-connections-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
@@ -17,5 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default function WordConnectionsPage() {
-  return <WordConnectionsScreen />;
+  return (
+    <Suspense fallback={<WordConnectionsPrefetchFallback />}>
+      <WordConnectionsPrefetch>
+        <WordConnectionsScreen />
+      </WordConnectionsPrefetch>
+    </Suspense>
+  );
 }

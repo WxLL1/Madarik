@@ -40,6 +40,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.href === "/about" ? false : undefined}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-md px-3 text-sm leading-relaxed outline-offset-2 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -56,6 +57,7 @@ export function SiteHeader() {
 
         <Link
           href="/about"
+          prefetch={false}
           className="ms-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm md:hidden"
         >
           عن مدارك

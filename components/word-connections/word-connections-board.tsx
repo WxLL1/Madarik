@@ -22,8 +22,35 @@ import { shuffle } from "@/lib/game/shuffle";
 import type { Puzzle } from "@/lib/game/schemas";
 import { cn } from "cn";
 
+function hashSeed(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Deterministic Mulberry32 PRNG in [0, 1) so SSR and client hydration produce
+ * the exact same initial tile order for a given puzzle without #418 mismatch.
+ */
+function createSeededRandom(seedKey: string): () => number {
+  let state = hashSeed(seedKey) || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function withShuffledOrder(state: DailyGameState): DailyGameState {
-  return { ...state, remainingWords: shuffle(state.remainingWords) };
+  const seedKey = `${state.puzzleDate}:${state.remainingWords.join("|")}`;
+  return {
+    ...state,
+    remainingWords: shuffle(state.remainingWords, createSeededRandom(seedKey)),
+  };
 }
 
 function noteFirstInteraction(startedAt: { current: number | null }): void {

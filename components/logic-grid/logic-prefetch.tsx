@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { LogicSurface } from "@/components/logic-grid/logic-surface";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchLogicNextForUser } from "@/lib/api/user-state-server";
+import { fetchCachedLogicNextForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { LOGIC_NEXT_QUERY_KEY } from "@/lib/logic/fetch-logic-next";
 import { createQueryClient } from "@/lib/query-client";
@@ -14,14 +14,35 @@ export function LogicPrefetchFallback() {
   return (
     <LogicSurface wide aria-busy="true" aria-label="الألغاز المنطقية">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold leading-snug">الألغاز المنطقية</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold leading-snug">الألغاز المنطقية</h1>
+          <Skeleton className="h-5 w-11 rounded-full" aria-hidden="true" />
+        </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.
         </p>
       </div>
-      <div className="flex flex-col gap-4" aria-hidden="true">
-        <Skeleton className="h-28 w-full rounded-xl" />
-        <Skeleton className="h-56 w-full rounded-xl" />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center" aria-hidden="true">
+        <div className="grid grid-cols-3 gap-1.5 sm:min-w-52 sm:flex-1">
+          <Skeleton className="h-11 rounded-lg" />
+          <Skeleton className="h-11 rounded-lg" />
+          <Skeleton className="h-11 rounded-lg" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-11 w-28 flex-1 rounded-lg sm:flex-initial" />
+          <Skeleton className="h-11 w-24 flex-1 rounded-lg sm:flex-initial" />
+        </div>
+      </div>
+      <div
+        className="grid min-h-[75rem] grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        aria-hidden="true"
+      >
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-80 w-full rounded-xl" />
+          <Skeleton className="h-80 w-full rounded-xl" />
+          <Skeleton className="h-80 w-full rounded-xl" />
+        </div>
       </div>
       <p className="sr-only">جارٍ تحميل اللغز المنطقي…</p>
     </LogicSurface>
@@ -45,7 +66,7 @@ export async function LogicPrefetch({
   }
 
   try {
-    const result = await fetchLogicNextForUser({
+    const result = await fetchCachedLogicNextForUser({
       client: createSupabaseServiceRoleClient(),
       userId,
       requestedSize: null,

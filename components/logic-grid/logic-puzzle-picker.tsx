@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useId, useMemo, useState } from "react";
 import {
   CheckCircle2Icon,
   ListFilterIcon,
@@ -25,6 +26,8 @@ import {
 import { Input } from "@/components/ui/input";
 import type { LogicCatalogItem } from "@/lib/api/logic";
 import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
+import { fetchLogicNext } from "@/lib/logic/fetch-logic-next";
 import {
   computeLogicCatalogProgress,
   filterLogicCatalog,
@@ -34,6 +37,7 @@ import {
   paginateLogicCatalog,
   type LogicSolvedFilter,
 } from "@/lib/logic/logic-catalog-filter";
+import { buildLogicNextQueryKey } from "@/lib/logic/use-logic-next";
 
 interface LogicPuzzlePickerProps {
   readonly activePuzzleId: number;
@@ -70,11 +74,13 @@ function LogicPuzzleRow({
   isCurrent,
   signedIn,
   onSelect,
+  onPrefetch,
 }: {
   readonly item: LogicCatalogItem;
   readonly isCurrent: boolean;
   readonly signedIn: boolean;
   readonly onSelect: (item: LogicCatalogItem) => void;
+  readonly onPrefetch: (item: LogicCatalogItem) => void;
 }) {
   const xpReward = LOGIC_XP_REWARD[item.size];
   const showSolvedBadge = signedIn && item.solved;
@@ -84,6 +90,8 @@ function LogicPuzzleRow({
       type="button"
       aria-current={isCurrent ? "true" : undefined}
       onClick={() => onSelect(item)}
+      onMouseEnter={() => onPrefetch(item)}
+      onFocus={() => onPrefetch(item)}
       className={cn(
         "flex min-h-11 w-full min-w-0 items-center justify-between gap-2.5 rounded-lg border px-3 py-2.5 text-start outline-none motion-safe:transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
         isCurrent ? "border-primary bg-primary/10" : "bg-card hover:bg-muted/50",
@@ -134,23 +142,56 @@ export function LogicPuzzlePicker({
   onPickRandom,
 }: LogicPuzzlePickerProps) {
   const searchInputId = useId();
+  const queryClient = useQueryClient();
+  const { user } = useMadarikSession();
+  const userId = user?.id ?? null;
   const [open, setOpen] = useState(false);
   const [dialogSize, setDialogSize] = useState<LogicGridSize | null>(activeSizeFilter);
   const [solvedFilter, setSolvedFilter] = useState<LogicSolvedFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(LOGIC_PICKER_PAGE_SIZE);
 
-  const normalizedQuery = normalizeLogicSearchText(searchQuery);
-  const progress = computeLogicCatalogProgress(catalog, dialogSize);
-  const filteredCatalog = filterLogicCatalog(catalog, {
-    size: dialogSize,
-    solvedFilter,
-    signedIn,
-    query: searchQuery,
-  });
-  const paginated = paginateLogicCatalog(filteredCatalog, visibleCount);
-  const groupedCatalog =
-    dialogSize === null ? groupLogicCatalogBySize(paginated.items) : null;
+  const normalizedQuery = open ? normalizeLogicSearchText(searchQuery) : "";
+  const progress = useMemo(
+    () =>
+      open
+        ? computeLogicCatalogProgress(catalog, dialogSize)
+        : { solved: 0, total: 0, percent: 0 },
+    [open, catalog, dialogSize],
+  );
+  const filteredCatalog = useMemo(
+    () =>
+      open
+        ? filterLogicCatalog(catalog, {
+            size: dialogSize,
+            solvedFilter,
+            signedIn,
+            query: searchQuery,
+          })
+        : [],
+    [open, catalog, dialogSize, solvedFilter, signedIn, searchQuery],
+  );
+  const paginated = useMemo(
+    () => paginateLogicCatalog(filteredCatalog, visibleCount),
+    [filteredCatalog, visibleCount],
+  );
+  const groupedCatalog = useMemo(
+    () => (dialogSize === null ? groupLogicCatalogBySize(paginated.items) : null),
+    [dialogSize, paginated.items],
+  );
+
+  const prefetchPuzzle = (item: LogicCatalogItem) => {
+    void queryClient.prefetchQuery({
+      queryKey: buildLogicNextQueryKey({
+        userId,
+        size: null,
+        puzzleId: item.id,
+        round: 0,
+      }),
+      queryFn: () => fetchLogicNext({ size: null, puzzleId: item.id }),
+      staleTime: Infinity,
+    });
+  };
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
@@ -426,6 +467,7 @@ export function LogicPuzzlePicker({
                             isCurrent={item.id === activePuzzleId}
                             signedIn={signedIn}
                             onSelect={handleSelectPuzzle}
+                            onPrefetch={prefetchPuzzle}
                           />
                         ))}
                       </div>
@@ -439,6 +481,7 @@ export function LogicPuzzlePicker({
                       isCurrent={item.id === activePuzzleId}
                       signedIn={signedIn}
                       onSelect={handleSelectPuzzle}
+                      onPrefetch={prefetchPuzzle}
                     />
                   ))
                 )}

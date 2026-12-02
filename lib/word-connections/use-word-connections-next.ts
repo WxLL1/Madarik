@@ -6,10 +6,11 @@ import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
   fetchWordConnectionsNext,
   isRetryableWordConnectionsFetchErrorCode,
+  WORD_CONNECTIONS_NEXT_QUERY_KEY,
   WordConnectionsFetchError,
 } from "./fetch-word-connections-next";
 
-export const WORD_CONNECTIONS_NEXT_QUERY_KEY = "word-connections-next" as const;
+export { WORD_CONNECTIONS_NEXT_QUERY_KEY };
 const STALE_TIME_MS = 12 * 60 * 60 * 1000;
 
 export function useWordConnectionsNext(

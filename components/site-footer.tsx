@@ -34,6 +34,7 @@ export function SiteFooter() {
           </p>
           <Link
             href="/about"
+            prefetch={false}
             className="-mx-2 w-fit rounded-md px-2 py-3 text-sm text-muted-foreground underline-offset-4 outline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring md:hidden"
           >
             عن مدارك
@@ -50,6 +51,7 @@ export function SiteFooter() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     className="inline-flex min-h-9 items-center rounded-md px-1 -mx-1 text-sm leading-relaxed text-muted-foreground underline-offset-4 outline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {item.bidi ? <bdi>{item.label}</bdi> : item.label}
@@ -68,6 +70,7 @@ export function SiteFooter() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     className="inline-flex min-h-9 items-center rounded-md px-1 -mx-1 text-sm leading-relaxed text-muted-foreground underline-offset-4 outline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {item.label}

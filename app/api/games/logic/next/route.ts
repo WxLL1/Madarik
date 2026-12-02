@@ -8,7 +8,10 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
-import { fetchLogicNextForUser } from "@/lib/api/user-state-server";
+import {
+  fetchCachedLogicNextForUser,
+  fetchLogicNextForUser,
+} from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
@@ -63,12 +66,25 @@ async function handleGET(request: Request): Promise<Response> {
     }
   }
 
-  const result = await fetchLogicNextForUser({
-    client: createSupabaseServiceRoleClient(),
-    userId: session?.user.id ?? null,
-    requestedSize,
-    requestedId,
-  });
+  const client = createSupabaseServiceRoleClient();
+  const userId = session?.user.id ?? null;
+
+  let result;
+  try {
+    result = await fetchCachedLogicNextForUser({
+      client,
+      userId,
+      requestedSize,
+      requestedId,
+    });
+  } catch {
+    result = await fetchLogicNextForUser({
+      client,
+      userId,
+      requestedSize,
+      requestedId,
+    });
+  }
 
   if (!result.ok) {
     return createGameErrorResponse(result.code);

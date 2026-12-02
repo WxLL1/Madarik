@@ -27,6 +27,12 @@ import {
   buildBlitzStateResponse,
   type BlitzStateResponse,
 } from "@/lib/api/speed-blitz";
+import {
+  getCachedLogicBaseCatalog,
+  getCachedLogicPuzzleById,
+  getCachedWordConnectionsPool,
+} from "@/lib/api/public-cache";
+import type { WordConnectionsNextResponse } from "@/lib/api/word-connections";
 import { getRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
@@ -197,6 +203,185 @@ async function fetchApprovedLogicPuzzleById(
   return {
     ok: true,
     puzzle: parsed.success ? parsed.data : null,
+  };
+}
+
+const solvedLogicResultRowSchema = z.strictObject({
+  payload: z.strictObject({
+    puzzle_id: z.number().int().positive(),
+  }),
+});
+
+const solvedWordConnectionsRowSchema = z.strictObject({
+  payload: z.strictObject({
+    puzzle_id: z.uuid(),
+  }),
+});
+
+async function fetchSolvedLogicIds(
+  client: SupabaseClient<Database>,
+  userId: string,
+): Promise<Set<number> | null> {
+  const { data, error } = await client
+    .from("game_results")
+    .select("payload")
+    .eq("user_id", userId)
+    .eq("game", "logic_grid");
+
+  if (error) {
+    return null;
+  }
+
+  const solved = new Set<number>();
+  for (const row of data ?? []) {
+    const parsed = solvedLogicResultRowSchema.safeParse(row);
+    if (parsed.success) {
+      solved.add(parsed.data.payload.puzzle_id);
+    }
+  }
+  return solved;
+}
+
+/**
+ * Cache-backed Logic Grid loader used by SSR prefetching and `/api/games/logic/next`.
+ * Reads catalog metadata and puzzle payloads from Next's `'use cache'` layer,
+ * querying only the signed-in user's solved IDs when needed.
+ */
+export async function fetchCachedLogicNextForUser(options: {
+  readonly client: SupabaseClient<Database>;
+  readonly userId: string | null;
+  readonly requestedSize: number | null;
+  readonly requestedId: number | null;
+}): Promise<
+  | { readonly ok: true; readonly data: LogicNextResponse }
+  | { readonly ok: false; readonly code: "INVALID_PAYLOAD" | "PUZZLE_UNAVAILABLE" }
+> {
+  const { client, userId, requestedSize, requestedId } = options;
+
+  const baseCatalog = await getCachedLogicBaseCatalog();
+  if (baseCatalog.length === 0) {
+    return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+  }
+
+  const solvedSet =
+    userId !== null ? await fetchSolvedLogicIds(client, userId) : null;
+
+  if (userId !== null && solvedSet === null) {
+    return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+  }
+
+  const catalog: LogicCatalogItem[] =
+    solvedSet === null
+      ? baseCatalog
+      : baseCatalog.map((item) => ({
+          ...item,
+          solved: solvedSet.has(item.id),
+        }));
+
+  if (requestedId !== null) {
+    const catalogEntry = catalog.find((item) => item.id === requestedId);
+    if (
+      catalogEntry === undefined ||
+      (requestedSize !== null && catalogEntry.size !== requestedSize)
+    ) {
+      return { ok: false, code: "INVALID_PAYLOAD" };
+    }
+
+    const selected = await getCachedLogicPuzzleById(requestedId);
+    if (
+      selected === null ||
+      (requestedSize !== null && selected.size !== requestedSize)
+    ) {
+      return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+    }
+
+    return {
+      ok: true,
+      data: {
+        puzzle: { id: selected.id, size: selected.size, payload: selected.payload },
+        repeat: userId !== null && catalogEntry.solved,
+        catalog,
+      },
+    };
+  }
+
+  const scoped =
+    requestedSize === null
+      ? catalog
+      : catalog.filter((item) => item.size === requestedSize);
+
+  if (scoped.length === 0) {
+    return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+  }
+
+  const unsolved = scoped.filter((item) => !item.solved);
+  const pool = unsolved.length > 0 ? unsolved : scoped;
+  const chosen = shuffle(pool)[0]!;
+
+  const puzzle = await getCachedLogicPuzzleById(chosen.id);
+  if (puzzle === null) {
+    return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+  }
+
+  return {
+    ok: true,
+    data: {
+      puzzle: { id: puzzle.id, size: puzzle.size, payload: puzzle.payload },
+      repeat: userId !== null && unsolved.length === 0,
+      catalog,
+    },
+  };
+}
+
+/**
+ * Cache-backed Word Connections loader for `/word-connections` SSR prefetching.
+ * Never exposes today's or future scheduled daily puzzles.
+ */
+export async function fetchCachedWordConnectionsNextForUser(options: {
+  readonly client: SupabaseClient<Database>;
+  readonly userId: string | null;
+  readonly today: CivilDate;
+}): Promise<WordConnectionsNextResponse | null> {
+  const { client, userId, today } = options;
+
+  const [pool, solvedResult] = await Promise.all([
+    getCachedWordConnectionsPool(today),
+    userId !== null
+      ? client
+          .from("game_results")
+          .select("payload")
+          .eq("user_id", userId)
+          .eq("game", "word_connections")
+          .eq("score", 1)
+      : Promise.resolve(null),
+  ]);
+
+  if (pool.length === 0) {
+    return null;
+  }
+
+  if (solvedResult !== null && solvedResult.error) {
+    return null;
+  }
+
+  const poolIds = new Set(pool.map((item) => item.id));
+  const solvedIds = new Set<string>();
+  for (const row of solvedResult?.data ?? []) {
+    const parsed = solvedWordConnectionsRowSchema.safeParse(row);
+    if (parsed.success && poolIds.has(parsed.data.payload.puzzle_id)) {
+      solvedIds.add(parsed.data.payload.puzzle_id);
+    }
+  }
+
+  const unsolved = pool.filter((item) => !solvedIds.has(item.id));
+  const repeat = userId !== null && unsolved.length === 0;
+  const chosen = shuffle(repeat ? pool : unsolved)[0]!;
+
+  return {
+    puzzle: chosen,
+    repeat,
+    solvedCount: solvedIds.size,
+    totalCount: pool.length,
   };
 }
 

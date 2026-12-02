@@ -75,7 +75,9 @@ export function ProfileStreakStrip() {
           size="lg"
           className="h-11 shrink-0 self-start sm:self-auto"
         >
-          <Link href="/signin?next=/">تسجيل الدخول</Link>
+          <Link href="/signin?next=/" prefetch={false}>
+            تسجيل الدخول
+          </Link>
         </Button>
       </section>
     );
@@ -138,6 +140,7 @@ export function ProfileStreakStrip() {
 
         <Link
           href="/profile"
+          prefetch={false}
           className="ms-auto -me-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
         >
           الملف الشخصي

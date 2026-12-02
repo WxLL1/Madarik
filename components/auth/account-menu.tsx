@@ -49,10 +49,14 @@ export function AccountMenu() {
           asChild
           className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm"
         >
-          <Link href="/signin">دخول</Link>
+          <Link href="/signin" prefetch={false}>
+            دخول
+          </Link>
         </Button>
         <Button asChild className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm">
-          <Link href="/signup">إنشاء حساب</Link>
+          <Link href="/signup" prefetch={false}>
+            إنشاء حساب
+          </Link>
         </Button>
       </div>
     );
@@ -159,7 +163,7 @@ export function AccountMenu() {
 
         <DropdownMenuGroup>
           <DropdownMenuItem asChild className="min-h-11">
-            <Link href="/profile">
+            <Link href="/profile" prefetch={false}>
               <UserRoundIcon aria-hidden="true" />
               الملف الشخصي
             </Link>

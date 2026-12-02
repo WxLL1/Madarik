@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { DailyLoadingState } from "@/components/daily/daily-loading-state";
 import { DailySurface } from "@/components/daily/daily-surface";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
 import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
@@ -20,13 +21,27 @@ export function DailyPrefetchFallback() {
     <DailySurface wide aria-busy="true" aria-label="لغز اليوم">
       <div className="flex items-baseline justify-between gap-2">
         <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
-        <span className="h-5 w-14" aria-hidden="true" />
+        <Skeleton className="h-5 w-14 rounded-full" aria-hidden="true" />
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة
         الست بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
       </p>
-      <DailyLoadingState />
+      <div
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+        aria-hidden="true"
+      >
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-15 rounded-lg" />
+        ))}
+      </div>
+      <div className="flex min-h-144 flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">
+        <div className="flex items-center justify-between border-b pb-3" aria-hidden="true">
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+        <DailyLoadingState />
+      </div>
     </DailySurface>
   );
 }

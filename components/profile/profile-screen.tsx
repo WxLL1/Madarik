@@ -18,6 +18,7 @@ import {
 import { cn } from "cn";
 
 import { MadarikMark } from "@/components/madarik-mark";
+import { ProfileDisplayNameEditor } from "@/components/profile/profile-display-name-editor";
 import { ImportOffer } from "@/components/progress-import/import-offer";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -201,6 +202,12 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
             <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle>{signOutError}</AlertTitle>
           </Alert>
+        )}
+
+        {state.kind === "ready" && (
+          <ProfileDisplayNameEditor
+            currentDisplayName={me.data?.profile.displayName ?? null}
+          />
         )}
       </section>
 

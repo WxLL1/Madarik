@@ -16,11 +16,11 @@ export function AuthScreen({
   switchAction,
 }: {
   title: string;
-  description: string;
+  description: React.ReactNode;
   children: React.ReactNode;
-  switchHref: string;
-  switchQuestion: string;
-  switchAction: string;
+  switchHref?: string;
+  switchQuestion?: string;
+  switchAction?: string;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 py-12 sm:py-16">
@@ -32,15 +32,17 @@ export function AuthScreen({
 
       {children}
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {switchQuestion}{" "}
-        <Link
-          href={switchHref}
-          className="rounded-md font-medium text-primary underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {switchAction}
-        </Link>
-      </p>
+      {switchHref && switchQuestion && switchAction ? (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {switchQuestion}{" "}
+          <Link
+            href={switchHref}
+            className="rounded-md font-medium text-primary underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {switchAction}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

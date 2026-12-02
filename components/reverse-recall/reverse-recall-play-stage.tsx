@@ -33,7 +33,7 @@ const STIMULUS_EASE = [0.23, 1, 0.32, 1] as const;
 
 /**
  * Active Reverse Sequence Recall loop (PRD §5.15): timed display window
- * keyed on (sessionId, attempts, phase), followed by an editable RTL reverse
+ * keyed on (sessionId, attempts, phase), followed by an editable LTR reverse
  * digit buffer and numeric keypad (touch + keyboard).
  */
 export function ReverseRecallPlayStage({
@@ -205,13 +205,14 @@ export function ReverseRecallPlayStage({
       <div className="relative flex min-h-40 flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-6">
         <p className="text-xs font-medium leading-relaxed text-muted-foreground">
           {isDisplayPhase
-            ? "احفظ الأرقام بالترتيب المعروض:"
+            ? "احفظ الأرقام من اليسار إلى اليمين:"
             : "أدخل الأرقام بالترتيب العكسي:"}
         </p>
 
         {isDisplayPhase ? (
           <motion.div
             key={`${sessionId}-${game.attempts}-display`}
+            dir="ltr"
             initial={
               reducedMotion
                 ? { opacity: 0.6 }
@@ -245,6 +246,7 @@ export function ReverseRecallPlayStage({
         ) : (
           <div
             role="group"
+            dir="ltr"
             aria-label="خانات الإدخال العكسي"
             className="flex flex-wrap justify-center gap-2"
           >
@@ -327,7 +329,12 @@ export function ReverseRecallPlayStage({
 
       {/* Zero entrance animation on high-frequency keypad/keyboard controls. */}
       <div className="flex flex-col gap-3">
-        <div role="group" aria-label="لوحة الأرقام" className="grid grid-cols-5 gap-2">
+        <div
+          role="group"
+          dir="ltr"
+          aria-label="لوحة الأرقام"
+          className="grid grid-cols-5 gap-2"
+        >
           {KEYPAD_DIGITS.map((digit) => (
             <Button
               key={digit}

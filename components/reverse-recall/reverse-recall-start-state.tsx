@@ -34,7 +34,7 @@ const DEMO_SEQUENCE = [4, 7, 2] as const;
 const DEMO_REVERSED = [2, 7, 4] as const;
 
 /**
- * Rules, RTL sequence demonstration, and entry point for /reverse-recall
+ * Rules, LTR sequence demonstration, and entry point for /reverse-recall
  * (PRD §5.15). Signed-in players see their server-recorded best length and
  * play count; guests start immediately and see the pinned sign-in prompt.
  */
@@ -148,7 +148,7 @@ export function ReverseRecallStartState({
             <p className="text-xs font-medium leading-relaxed text-muted-foreground">
               التسلسل المعروض
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div dir="ltr" className="grid grid-cols-3 gap-2">
               {DEMO_SEQUENCE.map((digit, index) => (
                 <div
                   key={`demo-seq-${index}`}
@@ -169,7 +169,7 @@ export function ReverseRecallStartState({
             <p className="text-xs font-medium leading-relaxed text-muted-foreground">
               الإدخال العكسي المطلوب
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div dir="ltr" className="grid grid-cols-3 gap-2">
               {DEMO_REVERSED.map((digit, index) => (
                 <div
                   key={`demo-rev-${index}`}

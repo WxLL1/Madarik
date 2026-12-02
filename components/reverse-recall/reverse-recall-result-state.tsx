@@ -249,7 +249,7 @@ export function ReverseRecallResultState({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 التسلسل المعروض
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div dir="ltr" className="flex w-fit max-w-full flex-wrap gap-1.5">
                 {lastRound.sequence.map((digit, index) => (
                   <span
                     key={`recap-seq-${index}`}
@@ -265,7 +265,7 @@ export function ReverseRecallResultState({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 الإدخال العكسي الصحيح
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div dir="ltr" className="flex w-fit max-w-full flex-wrap gap-1.5">
                 {expectedReverse.map((digit, index) => (
                   <span
                     key={`recap-exp-${index}`}
@@ -279,7 +279,7 @@ export function ReverseRecallResultState({
 
             <div className="flex flex-col gap-1.5">
               <p className="text-xs leading-relaxed text-muted-foreground">إدخالك</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div dir="ltr" className="flex w-fit max-w-full flex-wrap gap-1.5">
                 {lastRound.input.map((digit, index) => {
                   const isMatch = digit === expectedReverse[index];
                   return (

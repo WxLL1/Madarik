@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { SignInForm } from "@/components/auth/signin-form";
-import type { SocialProvider } from "@/components/auth/social-buttons";
+import {
+  SocialButtons,
+  type SocialProviderOption,
+} from "@/components/auth/social-buttons";
 import { getSession } from "@/lib/auth-session";
-import { resolveSafeRedirect } from "@/lib/auth-forms";
+import { describeAuthError, resolveSafeRedirect } from "@/lib/auth-forms";
 import { getServerEnv, resolveSocialProviders } from "@/lib/env.server";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
-  "سجّل الدخول لحفظ تقدّمك ونقاطك والمشاركة في لوحة الصدارة. يمكنك اللعب زائرًا دون حفظ.";
+  "سجّل الدخول عبر Google أو GitHub لحفظ تقدّمك ونقاطك والمشاركة في لوحة الصدارة. يمكنك اللعب زائرًا دون حفظ.";
 
 // The whole page is a session decision (bounce signed-in users, resolve ?next=)
 // — a blocking route per the Cache Components migration guide; nothing here
@@ -28,11 +30,12 @@ export const metadata: Metadata = {
 };
 
 export default async function SignInPage({ searchParams }: PageProps<"/signin">) {
-  // ?next= may arrive as a repeated param; the first value wins.
-  const nextParam = await searchParams.then(({ next }) =>
-    Array.isArray(next) ? next[0] : next,
-  );
+  // ?next= / ?error= may arrive as repeated params; the first value wins.
+  const params = await searchParams;
+  const nextParam = Array.isArray(params.next) ? params.next[0] : params.next;
+  const errorParam = Array.isArray(params.error) ? params.error[0] : params.error;
   const target = resolveSafeRedirect(nextParam, "/profile");
+  const initialError = errorParam ? describeAuthError({ code: errorParam }) : null;
 
   // Already signed in? Straight to the target, the form has nothing to offer.
   const session = await getSession();
@@ -40,11 +43,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     redirect(target);
   }
 
-  // Only provider names cross the client boundary — never the credentials.
+  // Only availability flags cross the client boundary — never the credentials.
   const socialProviders = resolveSocialProviders(getServerEnv());
-  const providers: SocialProvider[] = [
-    ...(socialProviders.google ? (["google"] as const) : []),
-    ...(socialProviders.github ? (["github"] as const) : []),
+  const providers: SocialProviderOption[] = [
+    { id: "google", enabled: Boolean(socialProviders.google) },
+    { id: "github", enabled: Boolean(socialProviders.github) },
   ];
 
   const switchHref =
@@ -53,12 +56,22 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   return (
     <AuthScreen
       title="تسجيل الدخول"
-      description={DESCRIPTION}
+      description={
+        <>
+          سجّل الدخول عبر <bdi>Google</bdi> أو <bdi>GitHub</bdi> لحفظ تقدّمك ونقاطك
+          والمشاركة في لوحة الصدارة. يمكنك اللعب زائرًا دون حفظ.
+        </>
+      }
       switchHref={switchHref}
       switchQuestion="ليس لديك حساب؟"
       switchAction="أنشئ حسابًا جديدًا"
     >
-      <SignInForm providers={providers} next={target} />
+      <SocialButtons
+        providers={providers}
+        callbackPath={target}
+        mode="signin"
+        initialError={initialError}
+      />
     </AuthScreen>
   );
 }

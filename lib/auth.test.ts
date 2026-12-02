@@ -8,11 +8,17 @@ afterEach(() => {
 });
 
 describe("auth instance", () => {
-  it("enables email + password and builds the origin config from the site URL", async () => {
+  it("disables email + password, enables OAuth account linking, and builds the origin config from the site URL", async () => {
     stubValidServerEnv();
     const { auth } = await import("./auth");
 
-    expect(auth.options.emailAndPassword?.enabled).toBe(true);
+    expect(auth.options.emailAndPassword?.enabled).toBe(false);
+    expect(auth.options.account?.accountLinking).toEqual({
+      enabled: true,
+      trustedProviders: ["google", "github"],
+      requireLocalEmailVerified: false,
+    });
+    expect(auth.options.onAPIError?.errorURL).toBe("/signin");
     expect(auth.options.baseURL).toBe("http://localhost:3000");
     expect(auth.options.trustedOrigins).toContain("http://localhost:3000");
   });

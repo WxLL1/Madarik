@@ -1,11 +1,13 @@
 "use client";
 
 import type { SVGProps } from "react";
-
-import { authClient } from "@/lib/auth-client";
-
-import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
+import { TriangleAlertIcon } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import { authClient } from "@/lib/auth-client";
+import { describeAuthError } from "@/lib/auth-forms";
 
 /**
  * Brand marks as inline SVG — lucide dropped brand icons, and the marks must
@@ -48,9 +50,14 @@ function GithubMark({ className, ...props }: SVGProps<SVGSVGElement>) {
 
 export type SocialProvider = "google" | "github";
 
-const PROVIDER_LABELS: Record<SocialProvider, string> = {
-  google: "الدخول بحساب Google",
-  github: "الدخول بحساب GitHub",
+export type SocialProviderOption = {
+  readonly id: SocialProvider;
+  readonly enabled: boolean;
+};
+
+const PROVIDER_NAMES: Record<SocialProvider, string> = {
+  google: "Google",
+  github: "GitHub",
 };
 
 function ProviderMark({
@@ -68,64 +75,96 @@ function ProviderMark({
 }
 
 /**
- * OAuth buttons, rendered only for providers whose credential pair exists
- * (the server page resolves that; no credentials ever cross the client
- * boundary — PRD §5.6). `callbackPath` is the internal `?next=` target.
+ * OAuth-only sign-in / sign-up buttons for Google and GitHub. Every OAuth
+ * callback passes through `/complete-profile?next=...` so first-time users
+ * choose the Arabic display name shown across the site, while returning users
+ * who already set their name are redirected straight to `callbackPath`.
  */
 export function SocialButtons({
   providers,
   callbackPath,
+  mode = "signin",
+  initialError = null,
 }: {
-  providers: SocialProvider[];
+  providers: readonly SocialProviderOption[];
   callbackPath: string;
+  mode?: "signin" | "signup";
+  initialError?: string | null;
 }) {
   const [pending, setPending] = useState<SocialProvider | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
-  if (providers.length === 0) {
-    return null;
-  }
+  const hasDisabledProvider = providers.some((provider) => !provider.enabled);
+  const actionVerb = mode === "signup" ? "التسجيل بحساب" : "الدخول بحساب";
 
   const signInWith = async (provider: SocialProvider) => {
     setPending(provider);
     setError(null);
 
-    // Absolute callback URL (skill rule): the client resolves it against the
-    // browser origin, so the same build works on every deployment.
+    const completeProfilePath = `/complete-profile?next=${encodeURIComponent(callbackPath)}`;
+    const errorPath = mode === "signup" ? "/signup" : "/signin";
     const result = await authClient.signIn.social({
       provider,
-      callbackURL: new URL(callbackPath, window.location.origin).toString(),
+      callbackURL: new URL(completeProfilePath, window.location.origin).toString(),
+      errorCallbackURL: new URL(errorPath, window.location.origin).toString(),
     });
 
     if (result?.error) {
-      setError("تعذّر بدء الدخول عبر المزوّد. أعد المحاولة أو استخدم البريد الإلكتروني.");
+      setError(describeAuthError(result.error));
       setPending(null);
     }
-    // Success hands the browser to the provider redirect; nothing to clean up.
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      {providers.map((provider) => (
-        <button
-          key={provider}
-          type="button"
-          onClick={() => void signInWith(provider)}
-          disabled={pending !== null}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background text-sm font-medium whitespace-nowrap text-foreground motion-safe:transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-        >
-          {pending === provider ? (
-            <Spinner className="size-4" />
-          ) : (
-            <ProviderMark provider={provider} className="size-4" />
-          )}
-          {pending === provider ? "جارٍ التحويل…" : PROVIDER_LABELS[provider]}
-        </button>
-      ))}
+    <div className="flex flex-col gap-3">
+      {providers.map((provider) => {
+        const isLoading = pending === provider.id;
+        return (
+          <button
+            key={provider.id}
+            type="button"
+            onClick={() => void signInWith(provider.id)}
+            disabled={pending !== null || !provider.enabled}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium leading-relaxed whitespace-nowrap text-foreground motion-safe:transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+          >
+            {isLoading ? (
+              <Spinner className="size-4" />
+            ) : (
+              <ProviderMark provider={provider.id} className="size-4" />
+            )}
+            <span>
+              {isLoading ? (
+                "جارٍ التحويل…"
+              ) : (
+                <>
+                  {actionVerb} <bdi>{PROVIDER_NAMES[provider.id]}</bdi>
+                </>
+              )}
+            </span>
+            {!provider.enabled ? (
+              <span className="text-xs font-normal text-muted-foreground">
+                (غير مفعّل)
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+
+      {hasDisabledProvider ? (
+        <Alert>
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertDescription className="leading-relaxed">
+            لتفعيل الدخول عبر <bdi>Google</bdi> أو <bdi>GitHub</bdi>، أضف مفاتيح{" "}
+            <bdi>OAuth</bdi> في ملف البيئة <bdi>.env.local</bdi>.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {error ? (
-        <p role="alert" className="text-sm leading-relaxed text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertDescription className="leading-relaxed">{error}</AlertDescription>
+        </Alert>
       ) : null}
     </div>
   );

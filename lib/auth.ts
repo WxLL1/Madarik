@@ -29,18 +29,28 @@ export const auth = betterAuth({
     type: "postgres",
   },
   emailAndPassword: {
-    enabled: true,
+    enabled: false,
   },
   socialProviders: resolveSocialProviders(env),
+  // Both Google and GitHub verify account ownership, and email+password is
+  // disabled so no new unverified credential accounts can be pre-registered.
+  // Keeping requireLocalEmailVerified: false also allows any pre-existing
+  // unverified local account to link on OAuth sign-in instead of failing with
+  // account_not_linked.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google", "github"],
+      requireLocalEmailVerified: false,
+    },
+  },
+  onAPIError: {
+    errorURL: "/signin",
+  },
   trustedOrigins: [publicEnv.NEXT_PUBLIC_SITE_URL],
   // Database-backed so the counters survive serverless instance recycling
   // (the `rateLimit` table is deny-by-default like every other table).
   rateLimit: {
     storage: "database",
-    customRules: {
-      // Credential endpoints get a stricter budget than the global default.
-      "/api/auth/sign-in/email": { window: 60, max: 5 },
-      "/api/auth/sign-up/email": { window: 60, max: 5 },
-    },
   },
 });

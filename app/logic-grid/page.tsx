@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import {
+  LogicPrefetch,
+  LogicPrefetchFallback,
+} from "@/components/logic-grid/logic-prefetch";
 import { LogicScreen } from "@/components/logic-grid/logic-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
@@ -17,5 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default function LogicGridPage() {
-  return <LogicScreen />;
+  return (
+    <Suspense fallback={<LogicPrefetchFallback />}>
+      <LogicPrefetch>
+        <LogicScreen />
+      </LogicPrefetch>
+    </Suspense>
+  );
 }

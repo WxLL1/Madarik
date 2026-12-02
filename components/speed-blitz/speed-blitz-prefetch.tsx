@@ -1,0 +1,90 @@
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
+
+import { BlitzSurface } from "@/components/speed-blitz/blitz-surface";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getCachedLeaderboard } from "@/lib/api/public-cache";
+import { fetchBlitzStateForUser } from "@/lib/api/user-state-server";
+import { getSession } from "@/lib/auth-session";
+import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
+import { getRiyadhToday } from "@/lib/game/riyadh-date";
+import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/fetch-leaderboard";
+import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
+import { createQueryClient } from "@/lib/query-client";
+import { BLITZ_STATE_QUERY_KEY } from "@/lib/speed-blitz/fetch-blitz-state";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+export function SpeedBlitzPrefetchFallback() {
+  return (
+    <BlitzSurface wide aria-busy="true" aria-label="التحدّي السريع">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-10">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
+              التحدّي السريع
+            </h1>
+            <p className="leading-relaxed text-muted-foreground">
+              أجب عن أكبر عدد من الأسئلة الذهنية في 90 ثانية وابنِ سلسلة الإجابات
+              المتتالية.
+            </p>
+          </div>
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-11 w-40" />
+        </div>
+        <div className="flex flex-col gap-2 rounded-xl border bg-card p-4" aria-hidden="true">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+      </div>
+    </BlitzSurface>
+  );
+}
+
+export async function SpeedBlitzPrefetch({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  await connection();
+  const today = getRiyadhToday(new Date());
+  const weekStart = resolveBlitzWeekStart(today);
+  const queryClient = createQueryClient();
+
+  const [boardResult, sessionResult] = await Promise.allSettled([
+    getCachedLeaderboard("speed_blitz", weekStart),
+    getSession(),
+  ]);
+
+  if (boardResult.status === "fulfilled") {
+    queryClient.setQueryData(
+      [LEADERBOARDS_QUERY_KEY, "speed_blitz", null, today],
+      boardResult.value,
+    );
+  }
+
+  const userId =
+    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  if (userId !== null) {
+    try {
+      const blitzState = await fetchBlitzStateForUser(
+        createSupabaseServiceRoleClient(),
+        userId,
+        today,
+      );
+      if (blitzState !== null) {
+        queryClient.setQueryData([BLITZ_STATE_QUERY_KEY, userId, today], blitzState);
+      }
+    } catch {
+      // Client query handles retryable errors cleanly.
+    }
+  }
+
+  return (
+    <RiyadhTodayProvider value={today}>
+      <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
+    </RiyadhTodayProvider>
+  );
+}

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Suspense } from "react";
 
+import { ServerSessionBridge } from "@/components/auth/server-session-bridge";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
@@ -53,6 +55,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* The provider wraps the whole tree, header included: the account
               menu clears cached account data at sign-out (P2.4). */}
           <QueryProvider>
+            <Suspense fallback={null}>
+              <ServerSessionBridge />
+            </Suspense>
             <SiteHeader />
             <main className="flex flex-1 flex-col">{children}</main>
             <SiteFooter />

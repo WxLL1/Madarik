@@ -7,10 +7,11 @@ import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
   fetchLogicNext,
   isRetryableLogicFetchErrorCode,
+  LOGIC_NEXT_QUERY_KEY,
   LogicFetchError,
 } from "./fetch-logic-next";
 
-export const LOGIC_NEXT_QUERY_KEY = "logic-next" as const;
+export { LOGIC_NEXT_QUERY_KEY };
 
 export interface UseLogicNextParams {
   readonly size: LogicGridSize | null;

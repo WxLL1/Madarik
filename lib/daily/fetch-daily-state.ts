@@ -4,6 +4,8 @@ import {
   type DailyStateResponse,
 } from "@/lib/api/daily-state";
 
+export const DAILY_STATE_QUERY_KEY = "daily-state" as const;
+
 /**
  * Client-side reason the server's daily state could not be loaded. Mirrors the
  * route's error codes (lib/api/game-errors) plus the network failure that

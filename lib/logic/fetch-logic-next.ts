@@ -2,6 +2,8 @@ import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { logicNextResponseSchema, type LogicNextResponse } from "@/lib/api/logic";
 import type { LogicGridSize } from "@/lib/game/logic-grid";
 
+export const LOGIC_NEXT_QUERY_KEY = "logic-next" as const;
+
 /**
  * Client-side reasons a Logic Grid puzzle load can fail. Mirrors route error
  * codes (lib/api/game-errors) plus network failures before reaching the API.

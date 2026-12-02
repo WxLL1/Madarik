@@ -6,12 +6,9 @@ import {
   gameSession,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { buildBlitzStateResponse } from "@/lib/api/speed-blitz";
-import { getRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
-import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
+import { fetchBlitzStateForUser } from "@/lib/api/user-state-server";
+import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
-
-const DAY_MS = 24 * 60 * 60 * 1_000;
 
 /**
  * GET /api/games/speed-blitz/state (PRD §5.16): returns the signed-in user's
@@ -30,45 +27,16 @@ async function handleGET(): Promise<Response> {
     return session.response;
   }
 
-  const client = createSupabaseServiceRoleClient();
   const today = getRiyadhToday(new Date());
-  const weekStart = resolveBlitzWeekStart(today);
-  const dayStartUtc = getRiyadhMidnight(today);
-  const dayEndUtc = new Date(dayStartUtc.getTime() + DAY_MS);
+  const response = await fetchBlitzStateForUser(
+    createSupabaseServiceRoleClient(),
+    session.userId,
+    today,
+  );
 
-  const [runsTodayResult, weeklyBestResult, progressResult] = await Promise.all([
-    client
-      .from("blitz_runs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", session.userId)
-      .gte("started_at", dayStartUtc.toISOString())
-      .lt("started_at", dayEndUtc.toISOString()),
-    client
-      .from("blitz_runs")
-      .select("score")
-      .eq("user_id", session.userId)
-      .eq("week_start", weekStart)
-      .eq("status", "closed")
-      .order("score", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    client
-      .from("game_progress")
-      .select("plays, best_score")
-      .eq("user_id", session.userId)
-      .eq("game", "speed_blitz")
-      .maybeSingle(),
-  ]);
-
-  if (runsTodayResult.error || weeklyBestResult.error || progressResult.error) {
+  if (response === null) {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
-
-  const response = buildBlitzStateResponse({
-    runsToday: runsTodayResult.count ?? 0,
-    weeklyBestRow: weeklyBestResult.data,
-    progressRow: progressResult.data,
-  });
 
   return createGameSuccessResponse(response);
 }

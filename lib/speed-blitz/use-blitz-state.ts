@@ -5,12 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
+  BLITZ_STATE_QUERY_KEY,
   BlitzStateFetchError,
   fetchBlitzState,
   isRetryableBlitzStateFetchErrorCode,
 } from "./fetch-blitz-state";
 
-export const BLITZ_STATE_QUERY_KEY = "blitz-state" as const;
+export { BLITZ_STATE_QUERY_KEY };
 
 /**
  * Signed-in player's Speed Blitz daily run count, weekly best, and personal

@@ -15,11 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { authClient } from "@/lib/auth-client";
 import {
   formatRankProgressDisplay,
   resolveProfileIdentity,
 } from "@/lib/home/profile-strip";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { useSignOut } from "@/lib/hooks/use-sign-out";
 
@@ -31,7 +31,7 @@ import { useSignOut } from "@/lib/hooks/use-sign-out";
  *   /profile navigation, and error-safe sign-out.
  */
 export function AccountMenu() {
-  const { data: session, isPending } = authClient.useSession();
+  const { user, isPending } = useMadarikSession();
   const me = useMe();
   const { signingOut, error: signOutError, clearError, signOut } = useSignOut();
 
@@ -40,8 +40,6 @@ export function AccountMenu() {
   if (isPending) {
     return <Skeleton className="size-11 rounded-full" aria-hidden="true" />;
   }
-
-  const user = session?.user;
 
   if (!user) {
     return (

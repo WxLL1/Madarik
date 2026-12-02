@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { clearAllAccountSessionCaches } from "@/lib/hooks/clear-account-caches";
+import { clearServerSessionHint } from "@/lib/hooks/server-session-hint";
 
 const SIGN_OUT_ERROR_MESSAGE = "تعذّر تسجيل الخروج. تحقّق من شبكتك ثم أعد المحاولة.";
 
@@ -42,6 +43,7 @@ export function useSignOut() {
       return false;
     }
 
+    clearServerSessionHint();
     clearAllAccountSessionCaches(queryClient);
     router.replace("/");
     router.refresh();

@@ -3,9 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useMadarikSession } from "./use-madarik-session";
-import { fetchMe, MeFetchError, isRetryableMeFetchErrorCode } from "./fetch-me";
+import {
+  fetchMe,
+  isRetryableMeFetchErrorCode,
+  ME_QUERY_KEY,
+  MeFetchError,
+} from "./fetch-me";
 
-export const ME_QUERY_KEY = "me" as const;
+export { ME_QUERY_KEY };
 
 /**
  * The signed-in user's server progress (GET /api/me). The query waits for the

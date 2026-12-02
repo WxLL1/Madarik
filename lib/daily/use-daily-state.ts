@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import {
-  fetchDailyState,
+  DAILY_STATE_QUERY_KEY,
   DailyStateFetchError,
+  fetchDailyState,
   isRetryableDailyStateFetchErrorCode,
 } from "./fetch-daily-state";
 
-export const DAILY_STATE_QUERY_KEY = "daily-state" as const;
+export { DAILY_STATE_QUERY_KEY };
 
 /**
  * The signed-in user's server-side daily state (GET /api/games/daily/state):

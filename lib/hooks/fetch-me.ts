@@ -1,6 +1,8 @@
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { meResponseSchema, type MeResponse } from "@/lib/api/me";
 
+export const ME_QUERY_KEY = "me" as const;
+
 /**
  * Client-side reason the profile could not be loaded. Mirrors the /api/me
  * error codes (lib/api/game-errors) plus the network failure that never

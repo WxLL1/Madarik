@@ -106,7 +106,7 @@ export function HomeLeaderboardSection() {
                   currentDisplayName={currentDisplayName}
                   signedIn={signedIn}
                   sessionPending={sessionPending}
-                  deferred={isDesktop !== false || !isActive}
+                  deferred={!isActive}
                   headingAs="h3"
                   signInNext="/"
                 />
@@ -125,7 +125,7 @@ export function HomeLeaderboardSection() {
               currentDisplayName={currentDisplayName}
               signedIn={signedIn}
               sessionPending={sessionPending}
-              deferred={isDesktop !== true}
+              deferred={tab.game === "xp" && isDesktop === false}
               showGuestPrompt={false}
               headingAs="h3"
               signInNext="/"

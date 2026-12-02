@@ -7,13 +7,17 @@ import {
   getCachedDailyBundle,
   getCachedLeaderboard,
 } from "@/lib/api/public-cache";
+import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
+import { getSession } from "@/lib/auth-session";
 import { DAILY_PUZZLE_QUERY_KEY } from "@/lib/daily/fetch-daily";
+import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/fetch-daily-state";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/fetch-leaderboard";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import { createQueryClient } from "@/lib/query-client";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 function tryGetPuzzleNumber(launchDate: string, today: string): number | null {
   try {
@@ -80,12 +84,31 @@ export async function HomeDailyPrefetch({
   const puzzleNumber = tryGetPuzzleNumber(MADARIK_LAUNCH_DATE, today);
   const queryClient = createQueryClient();
 
-  if (puzzleNumber !== null) {
+  const [bundleResult, sessionResult] = await Promise.allSettled([
+    puzzleNumber !== null
+      ? getCachedDailyBundle(today, puzzleNumber)
+      : Promise.resolve(null),
+    getSession(),
+  ]);
+
+  if (bundleResult.status === "fulfilled" && bundleResult.value !== null) {
+    queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
+  }
+
+  const userId =
+    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  if (userId !== null) {
     try {
-      const bundle = await getCachedDailyBundle(today, puzzleNumber);
-      queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundle);
+      const dailyState = await fetchDailyStateForUser(
+        createSupabaseServiceRoleClient(),
+        userId,
+        today,
+      );
+      if (dailyState !== null) {
+        queryClient.setQueryData([DAILY_STATE_QUERY_KEY, userId, today], dailyState);
+      }
     } catch {
-      // Client query handles retryable/not-found states cleanly.
+      // Client query handles retryable errors cleanly.
     }
   }
 

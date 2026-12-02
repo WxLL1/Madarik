@@ -5,11 +5,15 @@ import type { ReactNode } from "react";
 import { DailyLoadingState } from "@/components/daily/daily-loading-state";
 import { DailySurface } from "@/components/daily/daily-surface";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
+import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
+import { getSession } from "@/lib/auth-session";
 import { DAILY_PUZZLE_QUERY_KEY } from "@/lib/daily/fetch-daily";
+import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/fetch-daily-state";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createQueryClient } from "@/lib/query-client";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export function DailyPrefetchFallback() {
   return (
@@ -37,12 +41,33 @@ export async function DailyPrefetch({
   const { MADARIK_LAUNCH_DATE } = getServerEnv();
   const queryClient = createQueryClient();
 
-  try {
-    const number = getPuzzleNumber(MADARIK_LAUNCH_DATE, today);
-    const bundle = await getCachedDailyBundle(today, number);
-    queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundle);
-  } catch {
-    // Client query surfaces empty/retry UI if today's bundle is unavailable.
+  const [bundleResult, sessionResult] = await Promise.allSettled([
+    (async () => {
+      const number = getPuzzleNumber(MADARIK_LAUNCH_DATE, today);
+      return getCachedDailyBundle(today, number);
+    })(),
+    getSession(),
+  ]);
+
+  if (bundleResult.status === "fulfilled") {
+    queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
+  }
+
+  const userId =
+    sessionResult.status === "fulfilled" ? (sessionResult.value?.user.id ?? null) : null;
+  if (userId !== null) {
+    try {
+      const dailyState = await fetchDailyStateForUser(
+        createSupabaseServiceRoleClient(),
+        userId,
+        today,
+      );
+      if (dailyState !== null) {
+        queryClient.setQueryData([DAILY_STATE_QUERY_KEY, userId, today], dailyState);
+      }
+    } catch {
+      // Client query handles retryable errors cleanly.
+    }
   }
 
   return (

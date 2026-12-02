@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import {
+  SpeedBlitzPrefetch,
+  SpeedBlitzPrefetchFallback,
+} from "@/components/speed-blitz/speed-blitz-prefetch";
 import { SpeedBlitzScreen } from "@/components/speed-blitz/speed-blitz-screen";
 import { pageOpenGraph } from "@/lib/open-graph";
 
@@ -17,5 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default function SpeedBlitzPage() {
-  return <SpeedBlitzScreen />;
+  return (
+    <Suspense fallback={<SpeedBlitzPrefetchFallback />}>
+      <SpeedBlitzPrefetch>
+        <SpeedBlitzScreen />
+      </SpeedBlitzPrefetch>
+    </Suspense>
+  );
 }

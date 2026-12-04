@@ -35,7 +35,7 @@ export function DailyPrefetchFallback() {
           <Skeleton key={index} className="h-15 rounded-lg" />
         ))}
       </div>
-      <div className="flex min-h-144 flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">
+      <div className="flex min-h-80 flex-col gap-4 rounded-xl border bg-card/60 p-3.5 sm:min-h-144 sm:p-6">
         <div className="flex items-center justify-between border-b pb-3" aria-hidden="true">
           <Skeleton className="h-7 w-44" />
           <Skeleton className="h-6 w-20 rounded-full" />

@@ -76,7 +76,7 @@ function WordConnectionsSurface({
   return (
     <section
       className={cn(
-        "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
+        "mx-auto flex w-full flex-1 flex-col justify-start gap-4 px-4 py-5 sm:justify-center sm:gap-6 sm:py-8",
         wide ? "max-w-md lg:max-w-5xl" : "max-w-md lg:max-w-xl",
         className,
       )}

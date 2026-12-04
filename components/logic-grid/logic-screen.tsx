@@ -305,6 +305,7 @@ function LogicPlayableBoard({
           <LogicCluesList
             clues={board.clues}
             violatedIndices={hints.violatedClueIndices}
+            collapsibleOnMobile
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
             انقر على أي خانة للتبديل بين: غير محدّد ← نعم (<bdi>✓</bdi>) ← لا (

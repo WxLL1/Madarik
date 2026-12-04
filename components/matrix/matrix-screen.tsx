@@ -218,7 +218,7 @@ export function MatrixScreen() {
           mode="reveal"
           gridSize={game.gridSize}
           litIndices={game.pattern}
-          className="-mx-2 sm:mx-0"
+          className="mx-0"
           role="img"
           aria-label={`لوحة المستوى ${game.level}: ${game.pattern.length} ${tileNoun(game.pattern.length)} مضيئة من ${game.gridSize * game.gridSize}`}
         />
@@ -228,7 +228,7 @@ export function MatrixScreen() {
           gridSize={game.gridSize}
           selection={selection}
           onTileToggle={handleTileToggle}
-          className="-mx-2 sm:mx-0"
+          className="mx-0"
           role="group"
           aria-label="اختر البلاطات التي تتذكرها"
         />

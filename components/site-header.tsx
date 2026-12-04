@@ -23,11 +23,11 @@ export function SiteHeader({
   const pathname = usePathname();
 
   return (
-    <header className="pt-safe border-b border-border/70 bg-background/95 backdrop-blur-xs">
+    <header className="pt-safe border-b border-border/70 bg-background">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-1 px-3 sm:h-16 sm:gap-2 sm:px-4">
         <Link
           href="/"
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <MadarikMark className="size-6" />
           <span className="text-lg font-bold leading-snug">مدارك</span>

@@ -130,7 +130,7 @@ export function DailyStageRunner({
   }, [nextGame]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-3.5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">

@@ -146,12 +146,12 @@ export function BlitzPlayStage({
 
   return (
     <BlitzSurface aria-label="جولة التحدّي السريع">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="timer"
           aria-label={`الوقت المتبقي ${formatBlitzCountdown(remainingMs)}`}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-base font-bold leading-snug",
+            "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-base font-bold leading-snug sm:px-3",
             isCriticalTime
               ? "border-destructive/50 bg-destructive/10 text-destructive"
               : "border-primary/40 bg-primary/10 text-primary",
@@ -161,8 +161,8 @@ export function BlitzPlayStage({
           <bdi className="tabular-nums">{formatBlitzCountdown(remainingMs)}</bdi>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="rounded-lg border bg-card px-2.5 py-1 text-center">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="rounded-lg border bg-card px-2 py-1 text-center sm:px-2.5">
             <span className="block text-[11px] leading-tight text-muted-foreground">
               النقاط
             </span>
@@ -172,7 +172,7 @@ export function BlitzPlayStage({
           </div>
           <div
             className={cn(
-              "rounded-lg border px-2.5 py-1 text-center",
+              "rounded-lg border px-2 py-1 text-center sm:px-2.5",
               run.combo > 0
                 ? "border-primary/40 bg-primary/10 text-primary"
                 : "bg-card text-foreground",
@@ -190,7 +190,7 @@ export function BlitzPlayStage({
             type="button"
             variant="ghost"
             size="lg"
-            className="h-11 px-3"
+            className="h-11 px-2.5 sm:px-3"
             disabled={finishing}
             onClick={onEndEarly}
           >

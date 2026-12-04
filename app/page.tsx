@@ -22,14 +22,14 @@ export const PINNED_HOME_HERO = "تحدٍّ ذهني ترفيهي قصير، ج�
 
 export default function Home() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:py-10 lg:py-12">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-7 px-4 py-6 sm:gap-10 sm:py-10 lg:py-12">
       <section
         aria-label="التعريف بالمنصّة"
-        className="flex flex-col items-start gap-4"
+        className="flex flex-col items-start gap-3 sm:gap-4"
       >
-        <MadarikMark className="size-12" />
-        <h1 className="text-4xl font-bold leading-snug sm:text-5xl">مدارك</h1>
-        <p className="max-w-prose text-lg leading-relaxed text-muted-foreground">
+        <MadarikMark className="size-10 sm:size-12" />
+        <h1 className="text-3xl font-bold leading-snug sm:text-5xl">مدارك</h1>
+        <p className="max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">
           {PINNED_HOME_HERO}
         </p>
       </section>

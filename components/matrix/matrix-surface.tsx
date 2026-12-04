@@ -14,7 +14,7 @@ export function MatrixSurface({
   return (
     <section
       className={cn(
-        "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
+        "mx-auto flex w-full flex-1 flex-col justify-start gap-5 px-4 py-5 sm:justify-center sm:gap-6 sm:py-8",
         wide ? "max-w-md lg:max-w-4xl" : "max-w-md lg:max-w-lg",
         className,
       )}

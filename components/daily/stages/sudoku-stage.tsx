@@ -159,6 +159,15 @@ export function DailySudokuStageView({
         </div>
 
         <div className="flex flex-col gap-4">
+          {board.selectedIndex !== null && !canEditSelected && (
+            <p
+              role="status"
+              className="rounded-lg border bg-muted/50 px-3 py-2 text-center text-xs leading-relaxed text-muted-foreground"
+            >
+              هذه خانة ثابتة — اختر خانة قابلة للتعديل لإدخال رقم.
+            </p>
+          )}
+
           {errorMessage !== null && (
             <Alert variant="destructive">
               <TriangleAlertIcon aria-hidden="true" />

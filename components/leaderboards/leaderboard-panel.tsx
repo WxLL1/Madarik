@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCwIcon, TriangleAlertIcon, TrophyIcon } from "lucide-react";
 import { cn } from "cn";
@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { LeaderboardGame } from "@/lib/api/leaderboards";
 import {
   getLeaderboardFetchMessage,
@@ -119,7 +118,7 @@ function LeaderboardBody({
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 min-w-32 self-start"
+              className="h-11 min-w-32 touch-manipulation self-start"
               disabled={board.isFetching}
               onClick={() => void board.refetch()}
             >
@@ -243,9 +242,49 @@ export function LeaderboardPanel({
 }: LeaderboardPanelProps) {
   const config = GAME_LEADERBOARD_CONFIGS[game];
   const HeadingTag = headingAs;
+  const baseId = useId();
+  const categoryTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() =>
     resolveInitialLeaderboardCategory(game, initialCategory),
   );
+  const categories = config.categories;
+  const activeCategory =
+    categories !== null
+      ? (categories.find((option) => option.value === selectedCategory)?.value ??
+        config.defaultCategory ??
+        categories[0]?.value ??
+        null)
+      : null;
+
+  const handleCategoryTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    if (categories === null || categories.length === 0) {
+      return;
+    }
+    const count = categories.length;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowLeft") {
+      nextIndex = (index + 1) % count;
+    } else if (event.key === "ArrowRight") {
+      nextIndex = (index - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const nextOption = categories[nextIndex];
+    if (!nextOption) {
+      return;
+    }
+    setSelectedCategory(nextOption.value);
+    categoryTabRefs.current[nextIndex]?.focus();
+  };
 
   return (
     <section
@@ -274,40 +313,63 @@ export function LeaderboardPanel({
         </div>
       )}
 
-      {config.categories !== null ? (
-        <Tabs
-          dir="rtl"
-          value={selectedCategory ?? config.defaultCategory ?? undefined}
-          onValueChange={(nextValue) => setSelectedCategory(nextValue)}
-        >
-          <TabsList aria-label="فئات لوحة الصدارة" className="w-full">
-            {config.categories.map((option) => (
-              <TabsTrigger key={option.value} value={option.value}>
-                {option.isBidi ? (
-                  <bdi className="tabular-nums">{option.label}</bdi>
-                ) : (
-                  option.label
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+      {categories !== null && activeCategory !== null ? (
+        <div className="flex flex-col gap-2">
+          <div
+            role="tablist"
+            aria-label="فئات لوحة الصدارة"
+            className="flex w-full items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground"
+          >
+            {categories.map((option, index) => {
+              const isSelected = option.value === activeCategory;
+              return (
+                <button
+                  key={option.value}
+                  ref={(node) => {
+                    categoryTabRefs.current[index] = node;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`${baseId}-tab-${option.value}`}
+                  aria-selected={isSelected}
+                  aria-controls={`${baseId}-panel-${option.value}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setSelectedCategory(option.value)}
+                  onKeyDown={(event) => handleCategoryTabKeyDown(event, index)}
+                  className={cn(
+                    "inline-flex min-h-11 flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap select-none outline-none motion-safe:transition-[background-color,color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                    isSelected
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-foreground/75 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                  )}
+                >
+                  {option.isBidi ? (
+                    <bdi className="tabular-nums">{option.label}</bdi>
+                  ) : (
+                    option.label
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          {config.categories.map((option) => (
-            <TabsContent key={option.value} value={option.value} className="pt-1">
-              {option.value === selectedCategory ? (
-                <LeaderboardBody
-                  game={game}
-                  category={selectedCategory}
-                  currentDisplayName={currentDisplayName}
-                  signedIn={signedIn}
-                  deferred={deferred}
-                  variant={variant}
-                  emptyMessage={config.emptyMessage}
-                />
-              ) : null}
-            </TabsContent>
-          ))}
-        </Tabs>
+          <div
+            role="tabpanel"
+            id={`${baseId}-panel-${activeCategory}`}
+            aria-labelledby={`${baseId}-tab-${activeCategory}`}
+            className="pt-1"
+          >
+            <LeaderboardBody
+              game={game}
+              category={activeCategory}
+              currentDisplayName={currentDisplayName}
+              signedIn={signedIn}
+              deferred={deferred}
+              variant={variant}
+              emptyMessage={config.emptyMessage}
+            />
+          </div>
+        </div>
       ) : (
         <LeaderboardBody
           game={game}
@@ -330,7 +392,12 @@ export function LeaderboardPanel({
           <div className="flex flex-col gap-2 pt-1">
             <GuestSavePrompt />
             {showSignInCta && (
-              <Button asChild variant="outline" size="lg" className="h-11 self-start">
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 touch-manipulation self-start"
+              >
                 <Link href={`/signin?next=${signInNext ?? config.route}`} prefetch={false}>
                   تسجيل الدخول
                 </Link>

@@ -30,7 +30,10 @@ type MatrixGridProps = MatrixRevealGridProps | MatrixInputGridProps;
  * square aspect comes from the container.
  */
 function gridStyle(gridSize: MatrixGridSize): CSSProperties {
-  return { gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` };
+  return {
+    gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
+  };
 }
 
 /**
@@ -48,7 +51,7 @@ export function MatrixGrid(props: MatrixGridProps) {
 
     return (
       <div
-        className={cn("grid aspect-square gap-2", className)}
+        className={cn("grid aspect-square w-full gap-2", className)}
         style={gridStyle(gridSize)}
         {...rest}
       >
@@ -56,7 +59,7 @@ export function MatrixGrid(props: MatrixGridProps) {
           <div
             key={index}
             className={cn(
-              "rounded-lg border",
+              "aspect-square h-full w-full min-h-0 min-w-0 rounded-lg border",
               lit.has(index)
                 ? "border-primary/70 bg-primary"
                 : "border-border/70 bg-card",
@@ -99,7 +102,7 @@ export function MatrixGrid(props: MatrixGridProps) {
 
   return (
     <div
-      className={cn("grid aspect-square gap-2", className)}
+      className={cn("grid aspect-square w-full gap-2", className)}
       style={gridStyle(gridSize)}
       {...rest}
     >
@@ -123,7 +126,7 @@ export function MatrixGrid(props: MatrixGridProps) {
             onClick={() => onTileToggle(index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "rounded-lg border outline-none select-none transition-[background-color,border-color] ease-out motion-safe:[transition-property:background-color,border-color,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:translate-y-px",
+              "aspect-square h-full w-full min-h-0 min-w-0 touch-manipulation rounded-lg border p-0 outline-none select-none transition-[background-color,border-color,opacity] ease-out focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-90",
               isSelected
                 ? "border-primary bg-primary/10"
                 : "border-border/70 bg-card [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50",

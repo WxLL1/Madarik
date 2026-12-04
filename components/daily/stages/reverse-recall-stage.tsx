@@ -251,7 +251,7 @@ export function DailyReverseRecallStageView({
 
       <div
         dir="ltr"
-        className="flex min-h-14 items-center justify-center gap-2 rounded-xl border bg-card px-4 py-3 text-2xl font-bold tabular-nums"
+        className="flex min-h-14 flex-wrap items-center justify-center gap-2 rounded-xl border bg-card px-4 py-3 text-2xl font-bold tabular-nums"
       >
         {Array.from({ length: stage.length }, (_, index) => (
           <span

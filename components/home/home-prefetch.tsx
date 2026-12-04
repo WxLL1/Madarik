@@ -37,7 +37,7 @@ function tryGetPuzzleNumber(launchDate: string, today: string): number | null {
 export function TodayPuzzleCardFallback() {
   return (
     <div
-      className="flex h-full flex-col gap-3 rounded-lg border bg-card px-4 py-4"
+      className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 lg:h-full"
       aria-busy="true"
     >
       <Skeleton className="h-7 w-40" />

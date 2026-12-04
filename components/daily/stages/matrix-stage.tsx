@@ -130,7 +130,7 @@ export function DailyMatrixStage({
           mode="reveal"
           gridSize={stage.gridSize}
           litIndices={activePattern}
-          className="mx-auto w-full max-w-64 sm:max-w-80"
+          className="mx-auto w-full max-w-80"
           aria-label="النمط الصحيح"
         />
         <Button
@@ -184,7 +184,7 @@ export function DailyMatrixStage({
           mode="reveal"
           gridSize={stage.gridSize}
           litIndices={activePattern}
-          className="mx-auto w-full max-w-64 sm:max-w-80"
+          className="mx-auto w-full max-w-80"
         />
       ) : (
         <MatrixGrid
@@ -192,7 +192,7 @@ export function DailyMatrixStage({
           gridSize={stage.gridSize}
           selection={selection}
           onTileToggle={handleTileToggle}
-          className="mx-auto w-full max-w-64 sm:max-w-80"
+          className="mx-auto w-full max-w-80"
         />
       )}
     </div>

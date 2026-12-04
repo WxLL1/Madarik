@@ -195,7 +195,7 @@ export function WordConnectionsBoard({
         </div>
       )}
       <LazyMotion features={domMax}>
-        <ul className="grid grid-cols-4 gap-2" aria-label="كلمات اللغز">
+        <ul className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="كلمات اللغز">
           {gameState.remainingWords.map((word) => (
             <m.li key={word} layout={reducedMotion !== true}>
               <DailyTile
@@ -216,7 +216,11 @@ export function WordConnectionsBoard({
         </p>
       )}
       <MistakeCounter mistakes={gameState.mistakes} maxMistakes={maxMistakes} />
-      <div role="group" aria-label="أدوات التحكم" className="flex justify-center gap-2">
+      <div
+        role="group"
+        aria-label="أدوات التحكم"
+        className="flex flex-wrap justify-center gap-2"
+      >
         <Button
           type="button"
           size="lg"

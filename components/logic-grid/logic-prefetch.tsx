@@ -35,7 +35,7 @@ export function LogicPrefetchFallback() {
         </div>
       </div>
       <div
-        className="grid min-h-[75rem] grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        className="grid min-h-80 grid-cols-1 gap-5 lg:min-h-[42rem] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
         aria-hidden="true"
       >
         <Skeleton className="h-72 w-full rounded-xl" />

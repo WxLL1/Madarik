@@ -233,7 +233,7 @@ export function ReverseRecallPlayStage({
               {game.sequence.map((digit, index) => (
                 <div
                   key={`seq-${index}`}
-                  className="flex w-12 flex-col items-center justify-center rounded-lg border border-primary/40 bg-primary/10 py-2"
+                  className="flex w-10 flex-col items-center justify-center rounded-lg border border-primary/40 bg-primary/10 py-2 sm:w-12"
                 >
                   <span className="text-xs leading-relaxed text-muted-foreground">
                     <bdi className="tabular-nums">{index + 1}</bdi>
@@ -258,7 +258,7 @@ export function ReverseRecallPlayStage({
                   <div
                     key={`slot-${index}`}
                     className={cn(
-                      "flex w-12 flex-col items-center justify-center rounded-lg border py-2",
+                      "flex w-10 flex-col items-center justify-center rounded-lg border py-2 sm:w-12",
                       enteredDigit !== undefined
                         ? "border-primary bg-primary/10 text-foreground"
                         : isNextSlot

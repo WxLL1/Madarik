@@ -25,7 +25,10 @@ interface SudokuBoardProps {
 }
 
 function gridStyle(size: SudokuSize): CSSProperties {
-  return { gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` };
+  return {
+    gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
+  };
 }
 
 function cellTextScale(size: SudokuSize): string {
@@ -121,7 +124,7 @@ export function SudokuBoard({
       role="group"
       aria-label={`شبكة سودوكو ${board.size}×${board.size}`}
       onKeyDown={handleKeyDown}
-      className="-mx-2 grid aspect-square overflow-hidden rounded-lg border-2 border-foreground/45 bg-card sm:mx-0"
+      className="mx-0 grid aspect-square w-full overflow-hidden rounded-lg border-2 border-foreground/45 bg-card"
       style={gridStyle(board.size)}
     >
       {board.grid.map((value, index) => {
@@ -160,7 +163,7 @@ export function SudokuBoard({
             })}
             onClick={() => onSelectCell(index)}
             className={cn(
-              "relative flex items-center justify-center leading-none select-none outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "relative flex h-full w-full min-h-0 min-w-0 touch-manipulation items-center justify-center p-0 leading-none select-none outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               !isLastCol &&
                 (isBoxEndEdge
                   ? "border-e-2 border-e-foreground/45"

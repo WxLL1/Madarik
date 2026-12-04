@@ -97,7 +97,7 @@ export function LogicPairTable({
   };
 
   return (
-    <div className="-mx-2 flex flex-col gap-2 rounded-xl border bg-card p-3 sm:mx-0 sm:p-4">
+    <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold leading-snug text-foreground">
           {categoryA.label} × {categoryB.label}
@@ -123,7 +123,7 @@ export function LogicPairTable({
               scope="col"
               className={cn(
                 "border-e border-b border-border bg-muted/40 p-1.5 text-center text-xs font-medium leading-snug text-muted-foreground",
-                size === 4 ? "w-[4.75rem] sm:w-24" : "w-[5.25rem] sm:w-28",
+                size === 4 ? "w-16 sm:w-24" : "w-18 sm:w-28",
               )}
             >
               <span className="sr-only">
@@ -192,7 +192,7 @@ export function LogicPairTable({
                           handleCellKeyDown(event, rowIndex, colIndex)
                         }
                         className={cn(
-                          "relative flex min-h-11 w-full items-center justify-center outline-none select-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+                          "relative flex min-h-11 w-full touch-manipulation items-center justify-center outline-none select-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
                           mark === "unknown" &&
                             "bg-card text-muted-foreground/45 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/40",
                           mark === "yes" &&

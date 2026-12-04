@@ -51,8 +51,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${fontSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
+    <html lang="ar" dir="rtl" className={`${fontSans.variable} antialiased`}>
+      <body className="flex min-h-dvh flex-col overflow-x-clip">
         <DirectionProvider dir="rtl">
           {/* The provider wraps the whole tree, header included: the account
               menu clears cached account data at sign-out (P2.4). */}

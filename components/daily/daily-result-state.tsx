@@ -13,7 +13,6 @@ import {
   XCircleIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { StreakSummary } from "@/components/streak-summary";
@@ -171,8 +170,10 @@ export function DailyResultState({
 
     try {
       await navigator.clipboard.writeText(text);
+      const { toast } = await import("sonner");
       toast.success("نُسِخت نتيجتك.");
     } catch {
+      const { toast } = await import("sonner");
       toast.error("تعذّر نسخ النتيجة. حاول مرة أخرى.");
     }
   };
@@ -194,7 +195,11 @@ export function DailyResultState({
             variant={won ? "secondary" : "destructive"}
             className="h-7 self-start px-3 text-sm"
           >
-            {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+            {won ? (
+              <CircleCheckIcon aria-hidden="true" />
+            ) : (
+              <CircleXIcon aria-hidden="true" />
+            )}
             {won ? (
               <>
                 أتممت جميع المراحل (<bdi className="tabular-nums">6/6</bdi>)
@@ -349,7 +354,9 @@ export function DailyResultState({
                     <DailyDifficultyBadge difficulty={stage.difficulty} />
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <bdi className="tabular-nums">{formatElapsedTime(stage.timeMs)}</bdi>
+                    <bdi className="tabular-nums">
+                      {formatElapsedTime(stage.timeMs)}
+                    </bdi>
                     {stage.passed ? (
                       <CheckCircle2Icon
                         className="size-4 text-emerald-700 dark:text-emerald-400"

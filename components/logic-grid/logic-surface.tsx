@@ -14,10 +14,10 @@ export function LogicSurface({
   return (
     <section
       className={cn(
-        "mx-auto flex w-full flex-1 flex-col gap-5 px-4 py-8",
+        "mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-5 sm:gap-5 sm:py-8",
         wide
           ? "max-w-md justify-start lg:max-w-5xl"
-          : "max-w-md justify-center lg:max-w-lg",
+          : "max-w-md justify-start sm:justify-center lg:max-w-lg",
         className,
       )}
       {...props}

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { CheckCircle2Icon, CheckIcon, XCircleIcon, XIcon } from "lucide-react";
-import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +25,6 @@ interface NBackPlayStageProps {
   readonly onExit: () => void;
 }
 
-const STIMULUS_EASE = [0.23, 1, 0.32, 1] as const;
-
 /**
  * Active 24-step N-Back session loop (PRD §5.14). The 2-second cadence is
  * keyed exclusively on (sessionId, currentStep, status) so answering mid-step
@@ -41,7 +38,6 @@ export function NBackPlayStage({
   onAdvanceStep,
   onExit,
 }: NBackPlayStageProps) {
-  const reducedMotion = useReducedMotion() === true;
   const totalSteps = session.sequence.length;
   const currentSymbol = getCurrentNBackSymbol(session);
   const spokenName = currentSymbol !== null ? NBACK_SYMBOL_NAMES[currentSymbol] : "";
@@ -139,57 +135,40 @@ export function NBackPlayStage({
       </div>
 
       {/* Stimulus card with GPU-only step transition and 2-second countdown bar. */}
-      <LazyMotion features={domAnimation}>
-        <div className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-xl border bg-card px-6 py-8">
-          <span className="absolute top-3 start-3 text-xs leading-relaxed text-muted-foreground">
-            <bdi className="tabular-nums">#{session.currentStep + 1}</bdi>
-          </span>
+      <div className="relative flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-xl border bg-card px-6 py-8">
+        <span className="absolute top-3 start-3 text-xs leading-relaxed text-muted-foreground">
+          <bdi className="tabular-nums">#{session.currentStep + 1}</bdi>
+        </span>
 
-          <m.div
-            key={`${sessionId}-${session.currentStep}`}
-            initial={
-              reducedMotion ? { opacity: 0.6 } : { opacity: 0, transform: "scale(0.96)" }
-            }
-            animate={
-              reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
-            }
-            transition={
-              reducedMotion ? { duration: 0.1 } : { duration: 0.15, ease: STIMULUS_EASE }
-            }
-            className="flex flex-col items-center justify-center"
-          >
-            <span
-              aria-hidden="true"
-              className="text-7xl font-bold leading-snug text-foreground select-none sm:text-8xl"
-            >
-              {currentSymbol}
-            </span>
-          </m.div>
-
-          <div
+        <div
+          key={`${sessionId}-${session.currentStep}`}
+          style={{
+            animation: "madarik-stimulus-pop 150ms cubic-bezier(0.23, 1, 0.32, 1) both",
+          }}
+          className="flex flex-col items-center justify-center"
+        >
+          <span
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
+            className="text-7xl font-bold leading-snug text-foreground select-none sm:text-8xl"
           >
-            {reducedMotion ? (
-              <div className="h-full w-full bg-primary/40" />
-            ) : (
-              <>
-                <m.div
-                  key={`timer-${sessionId}-${session.currentStep}`}
-                  initial={{ transform: "scaleX(1)" }}
-                  animate={{ transform: "scaleX(0)" }}
-                  transition={{
-                    duration: NBACK_STEP_DURATION_MS / 1000,
-                    ease: "linear",
-                  }}
-                  className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-                />
-                <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-              </>
-            )}
-          </div>
+            {currentSymbol}
+          </span>
         </div>
-      </LazyMotion>
+
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
+        >
+          <div
+            key={`timer-${sessionId}-${session.currentStep}`}
+            style={{
+              animation: `madarik-countdown-bar ${NBACK_STEP_DURATION_MS}ms linear forwards`,
+            }}
+            className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+          />
+          <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
+        </div>
+      </div>
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         الخطوة {session.currentStep + 1} من {totalSteps}: حرف {spokenName}
@@ -236,7 +215,12 @@ export function NBackPlayStage({
           <p className="text-xs leading-relaxed text-muted-foreground">
             اختر قبل انتهاء الوقت.
           </p>
-        ) : null}
+        ) : (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            يتفعّل الاختيار بدءًا من الخطوة{" "}
+            <bdi className="tabular-nums">{session.level + 1}</bdi>.
+          </p>
+        )}
       </div>
 
       {/* Zero entrance animation on keyboard/high-frequency decision buttons. */}

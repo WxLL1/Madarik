@@ -36,9 +36,9 @@ const STAGE_PRELOADERS: Readonly<Record<DailyStage["game"], () => Promise<unknow
 
 function StageLoadingSkeleton() {
   return (
-    <div className="flex min-h-112 flex-col gap-3" aria-busy="true">
+    <div className="flex min-h-64 flex-col gap-3 sm:min-h-112" aria-busy="true">
       <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-56 w-full rounded-xl sm:h-96" />
       <p className="sr-only">جارٍ تجهيز المرحلة…</p>
     </div>
   );
@@ -130,7 +130,7 @@ export function DailyStageRunner({
   }, [nextGame]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-4 sm:p-6">
+    <div className="flex flex-col gap-3 rounded-xl border bg-card/60 p-3.5 sm:gap-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">

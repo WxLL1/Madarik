@@ -305,6 +305,7 @@ function LogicPlayableBoard({
           <LogicCluesList
             clues={board.clues}
             violatedIndices={hints.violatedClueIndices}
+            collapsibleOnMobile
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
             انقر على أي خانة للتبديل بين: غير محدّد ← نعم (<bdi>✓</bdi>) ← لا (
@@ -595,10 +596,7 @@ export function LogicScreen() {
 
   return (
     <LogicSurface wide aria-label="الألغاز المنطقية">
-      <LogicHeader
-        title={data.puzzle.payload.title}
-        size={data.puzzle.size}
-      />
+      <LogicHeader title={data.puzzle.payload.title} size={data.puzzle.size} />
       <LogicPlayableBoard
         key={`${data.puzzle.id}-${round}`}
         puzzle={data.puzzle}

@@ -19,7 +19,7 @@ export function DailyTile({ word, selected, onToggle }: DailyTileProps) {
       onClick={onToggle}
       aria-pressed={selected}
       className={cn(
-        "flex min-h-19 w-full items-center justify-center rounded-lg border px-2 text-center text-sm font-medium leading-relaxed break-words outline-none select-none transition-[background-color,border-color] ease-out motion-safe:[transition-property:background-color,border-color,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:translate-y-px",
+        "flex min-h-16 w-full touch-manipulation items-center justify-center rounded-lg border px-1.5 text-center text-xs font-medium leading-relaxed break-words outline-none select-none transition-[background-color,border-color,opacity] ease-out focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-90 sm:min-h-19 sm:px-2 sm:text-sm",
         selected
           ? "border-primary bg-primary/10"
           : "border-border/70 bg-card [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50",

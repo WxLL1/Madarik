@@ -218,7 +218,7 @@ export function MatrixScreen() {
           mode="reveal"
           gridSize={game.gridSize}
           litIndices={game.pattern}
-          className="-mx-2 sm:mx-0"
+          className="mx-0"
           role="img"
           aria-label={`لوحة المستوى ${game.level}: ${game.pattern.length} ${tileNoun(game.pattern.length)} مضيئة من ${game.gridSize * game.gridSize}`}
         />
@@ -228,22 +228,26 @@ export function MatrixScreen() {
           gridSize={game.gridSize}
           selection={selection}
           onTileToggle={handleTileToggle}
-          className="-mx-2 sm:mx-0"
+          className="mx-0"
           role="group"
           aria-label="اختر البلاطات التي تتذكرها"
         />
       )}
 
-      {phase === "input" && (
-        <p
-          className="text-center text-sm leading-relaxed text-muted-foreground"
-          aria-live="polite"
-        >
-          اخترت <bdi className="tabular-nums">{selection.length}</bdi> من{" "}
-          <bdi className="tabular-nums">{game.pattern.length}</bdi>{" "}
-          {tileNoun(game.pattern.length)}.
-        </p>
-      )}
+      <p
+        className="text-center text-sm leading-relaxed text-muted-foreground"
+        aria-live="polite"
+      >
+        {phase === "input" ? (
+          <>
+            اخترت <bdi className="tabular-nums">{selection.length}</bdi> من{" "}
+            <bdi className="tabular-nums">{game.pattern.length}</bdi>{" "}
+            {tileNoun(game.pattern.length)}.
+          </>
+        ) : (
+          "احفظ مواضع البلاطات المضيئة…"
+        )}
+      </p>
     </MatrixSurface>
   );
 }

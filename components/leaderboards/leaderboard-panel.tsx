@@ -86,14 +86,13 @@ function LeaderboardBody({
 
   const isWaitingForData = (deferred && board.data === undefined) || board.isPending;
 
-  const liveStatusMessage =
-    isWaitingForData
-      ? "جارٍ تحميل لوحة الصدارة"
-      : errorCode !== null
-        ? getLeaderboardFetchMessage(errorCode)
-        : rows.length === 0
-          ? emptyMessage
-          : `تم عرض ${rows.length} نتائج في لوحة الصدارة.`;
+  const liveStatusMessage = isWaitingForData
+    ? "جارٍ تحميل لوحة الصدارة"
+    : errorCode !== null
+      ? getLeaderboardFetchMessage(errorCode)
+      : rows.length === 0
+        ? emptyMessage
+        : `تم عرض ${rows.length} نتائج في لوحة الصدارة.`;
 
   return (
     <div className="flex flex-col gap-2">
@@ -119,7 +118,7 @@ function LeaderboardBody({
               type="button"
               variant="outline"
               size="lg"
-              className="h-11 min-w-32 self-start"
+              className="h-11 min-w-32 touch-manipulation self-start"
               disabled={board.isFetching}
               onClick={() => void board.refetch()}
             >
@@ -330,8 +329,16 @@ export function LeaderboardPanel({
           <div className="flex flex-col gap-2 pt-1">
             <GuestSavePrompt />
             {showSignInCta && (
-              <Button asChild variant="outline" size="lg" className="h-11 self-start">
-                <Link href={`/signin?next=${signInNext ?? config.route}`} prefetch={false}>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 touch-manipulation self-start"
+              >
+                <Link
+                  href={`/signin?next=${signInNext ?? config.route}`}
+                  prefetch={false}
+                >
                   تسجيل الدخول
                 </Link>
               </Button>

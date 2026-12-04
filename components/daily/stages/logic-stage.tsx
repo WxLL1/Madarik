@@ -54,19 +54,24 @@ export function DailyLogicStageView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
-  const { hints, mapping, remainingMatches, conflictingCellSet, solvedPairSet } =
-    useMemo(() => {
-      const computedHints = evaluateLogicBoardHints(board);
-      const computedMapping = extractLogicPrimaryMapping(board);
-      const progress = countLogicPrimaryProgress(board);
-      return {
-        hints: computedHints,
-        mapping: computedMapping,
-        remainingMatches: progress.total - progress.completed,
-        conflictingCellSet: new Set(computedHints.allConflictingCells),
-        solvedPairSet: new Set(computedHints.solvedPairKeys),
-      };
-    }, [board]);
+  const {
+    hints,
+    mapping,
+    remainingMatches,
+    conflictingCellSet,
+    solvedPairSet,
+  } = useMemo(() => {
+    const computedHints = evaluateLogicBoardHints(board);
+    const computedMapping = extractLogicPrimaryMapping(board);
+    const progress = countLogicPrimaryProgress(board);
+    return {
+      hints: computedHints,
+      mapping: computedMapping,
+      remainingMatches: progress.total - progress.completed,
+      conflictingCellSet: new Set(computedHints.allConflictingCells),
+      solvedPairSet: new Set(computedHints.solvedPairKeys),
+    };
+  }, [board]);
   const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
   const handleSubmit = async () => {
@@ -127,7 +132,6 @@ export function DailyLogicStageView({
           <LogicCluesList
             clues={board.clues}
             violatedIndices={hints.violatedClueIndices}
-            collapsibleOnMobile
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
             انقر على أي خانة للتبديل بين: غير محدّد ← نعم (<bdi>✓</bdi>) ← لا (

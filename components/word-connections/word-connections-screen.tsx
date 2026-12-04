@@ -13,6 +13,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { cn } from "cn";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
@@ -39,7 +40,10 @@ import {
 } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import { publicEnv } from "@/lib/env";
-import { MAX_DAILY_MISTAKES, type DailyGameState } from "@/lib/game/daily-connections";
+import {
+  MAX_DAILY_MISTAKES,
+  type DailyGameState,
+} from "@/lib/game/daily-connections";
 import type { Difficulty, Puzzle } from "@/lib/game/schemas";
 import { buildWordConnectionsShareText, formatElapsedTime } from "@/lib/game/share";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
@@ -72,7 +76,7 @@ function WordConnectionsSurface({
   return (
     <section
       className={cn(
-        "mx-auto flex w-full flex-1 flex-col justify-start gap-4 px-4 py-5 sm:justify-center sm:gap-6 sm:py-8",
+        "mx-auto flex w-full flex-1 flex-col justify-center gap-6 px-4 py-8",
         wide ? "max-w-md lg:max-w-5xl" : "max-w-md lg:max-w-xl",
         className,
       )}
@@ -140,9 +144,7 @@ export function WordConnectionsScreen() {
         {
           onSuccess: (summary) => {
             setCompleted((current) =>
-              current && current.puzzleId === puzzleId
-                ? { ...current, summary }
-                : current,
+              current && current.puzzleId === puzzleId ? { ...current, summary } : current,
             );
           },
         },
@@ -171,10 +173,8 @@ export function WordConnectionsScreen() {
 
     try {
       await navigator.clipboard.writeText(text);
-      const { toast } = await import("sonner");
       toast.success("نُسِخت نتيجتك.");
     } catch {
-      const { toast } = await import("sonner");
       toast.error("تعذّر نسخ النتيجة. حاول مرة أخرى.");
     }
   };
@@ -183,23 +183,14 @@ export function WordConnectionsScreen() {
     const won = completed.outcome === "win";
     const summary = completed.summary;
     const finishFailureCode: GamePostErrorCode | null =
-      finish.isError && finish.error instanceof GamePostError
-        ? finish.error.code
-        : null;
+      finish.isError && finish.error instanceof GamePostError ? finish.error.code : null;
 
     return (
       <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
-          <Badge
-            variant={won ? "secondary" : "destructive"}
-            className="h-7 px-3 text-sm"
-          >
-            {won ? (
-              <CircleCheckIcon aria-hidden="true" />
-            ) : (
-              <CircleXIcon aria-hidden="true" />
-            )}
+          <Badge variant={won ? "secondary" : "destructive"} className="h-7 px-3 text-sm">
+            {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
             {won ? "أحسنت! حللت اللغز" : "انتهت المحاولات"}
           </Badge>
         </div>
@@ -243,19 +234,12 @@ export function WordConnectionsScreen() {
                     {summary.challenge_credited && (
                       <Badge variant="secondary" className="h-7 px-3 text-sm">
                         <SparklesIcon aria-hidden="true" />
-                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">
-                          50
-                        </bdi>{" "}
-                        نقطة)
+                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
                       </Badge>
                     )}
 
                     {summary.new_milestones.map((days) => (
-                      <Badge
-                        key={days}
-                        variant="secondary"
-                        className="h-7 px-3 text-sm"
-                      >
+                      <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
                         <SparklesIcon aria-hidden="true" />
                         إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
                       </Badge>
@@ -294,9 +278,7 @@ export function WordConnectionsScreen() {
                             {
                               onSuccess: (nextSummary) => {
                                 setCompleted((current) =>
-                                  current
-                                    ? { ...current, summary: nextSummary }
-                                    : current,
+                                  current ? { ...current, summary: nextSummary } : current,
                                 );
                               },
                             },

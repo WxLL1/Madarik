@@ -141,7 +141,7 @@ export function ProfileStreakStrip() {
         <Link
           href="/profile"
           prefetch={false}
-          className="ms-auto -me-2 inline-flex min-h-11 touch-manipulation items-center gap-1 rounded-md px-2 text-sm font-medium text-primary outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
+          className="ms-auto -me-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
         >
           الملف الشخصي
           <ChevronRightIcon
@@ -211,7 +211,7 @@ export function ProfileStreakStrip() {
         <div className="border-t border-border/70 pt-3 sm:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-s lg:ps-6 lg:pt-0">
           <Link
             href={state.dailyChallenge.href}
-            className="flex min-h-11 touch-manipulation items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
+            className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">

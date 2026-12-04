@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useRef,
-  type ComponentProps,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { useRef, type ComponentProps, type CSSProperties, type KeyboardEvent } from "react";
 import type { MatrixGridSize } from "@/lib/game/matrix";
 import { cn } from "cn";
 
@@ -124,10 +119,11 @@ export function MatrixGrid(props: MatrixGridProps) {
             type="button"
             aria-pressed={isSelected}
             aria-label={`بلاطة، الصف ${row}، العمود ${column}`}
+            autoFocus={index === 0}
             onClick={() => onTileToggle(index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "touch-manipulation rounded-lg border outline-none select-none transition-[background-color,border-color,opacity] ease-out focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-90",
+              "rounded-lg border outline-none select-none transition-[background-color,border-color] ease-out motion-safe:[transition-property:background-color,border-color,translate] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:translate-y-px",
               isSelected
                 ? "border-primary bg-primary/10"
                 : "border-border/70 bg-card [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50",

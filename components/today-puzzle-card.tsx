@@ -71,7 +71,7 @@ export function TodayPuzzleCard() {
   if (card.kind === "loading") {
     return (
       <div
-        className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 lg:h-full"
+        className="flex h-full flex-col gap-3 rounded-lg border bg-card px-4 py-4"
         aria-busy="true"
       >
         <Skeleton className="h-7 w-40" />
@@ -83,7 +83,7 @@ export function TodayPuzzleCard() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-primary/25 bg-card px-4 py-4 lg:h-full">
+    <div className="flex h-full flex-col gap-3 rounded-lg border border-primary/25 bg-card px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold leading-snug">
           لغز اليوم

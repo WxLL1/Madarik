@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCachedDailyBundle, getCachedLeaderboard } from "@/lib/api/public-cache";
+import {
+  getCachedDailyBundle,
+  getCachedLeaderboard,
+} from "@/lib/api/public-cache";
 import {
   fetchDailyStateForUser,
   getCachedRequestMeSummary,
@@ -34,7 +37,7 @@ function tryGetPuzzleNumber(launchDate: string, today: string): number | null {
 export function TodayPuzzleCardFallback() {
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 lg:h-full"
+      className="flex h-full flex-col gap-3 rounded-lg border bg-card px-4 py-4"
       aria-busy="true"
     >
       <Skeleton className="h-7 w-40" />
@@ -73,10 +76,7 @@ export function HomeLeaderboardsFallback() {
           أفضل النتائج في التحدّي السريع الأسبوعي وأعلى اللاعبين في نقاط الخبرة.
         </p>
       </div>
-      <div
-        className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6"
-        aria-hidden="true"
-      >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6" aria-hidden="true">
         <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-11 w-full rounded-lg" />
@@ -116,7 +116,8 @@ export async function HomeDailyPrefetch({
     queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
   }
 
-  const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
   const userId = session?.user.id ?? null;
   if (userId !== null) {
     try {
@@ -142,7 +143,11 @@ export async function HomeDailyPrefetch({
   );
 }
 
-export async function HomeMePrefetch({ children }: { readonly children: ReactNode }) {
+export async function HomeMePrefetch({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   await connection();
   const today = getRiyadhToday(new Date());
   const queryClient = createQueryClient();
@@ -197,7 +202,8 @@ export async function HomeLeaderboardPrefetch({
     );
   }
 
-  const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const session =
+    sessionResult.status === "fulfilled" ? sessionResult.value : null;
   if (session !== null) {
     const me = await getCachedRequestMeSummary(session.user.id, today);
     if (me !== null) {

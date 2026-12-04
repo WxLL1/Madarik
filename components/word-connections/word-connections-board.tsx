@@ -1,12 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  ArrowRightIcon,
-  CircleCheckIcon,
-  CircleXIcon,
-  ShuffleIcon,
-} from "lucide-react";
+import { domMax, LazyMotion, m, useReducedMotion } from "motion/react";
+import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ShuffleIcon } from "lucide-react";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DailyTile } from "@/components/daily/daily-tile";
@@ -122,6 +118,7 @@ export function WordConnectionsBoard({
     withShuffledOrder(startDailyAttempt(puzzle, puzzleDate)),
   );
   const [finishedTimeMs, setFinishedTimeMs] = useState(0);
+  const reducedMotion = useReducedMotion();
   const startedAtRef = useRef<number | null>(null);
 
   const handleToggle = (word: string) => {
@@ -163,11 +160,7 @@ export function WordConnectionsBoard({
           variant={won ? "secondary" : "destructive"}
           className="h-7 self-start px-3 text-sm"
         >
-          {won ? (
-            <CircleCheckIcon aria-hidden="true" />
-          ) : (
-            <CircleXIcon aria-hidden="true" />
-          )}
+          {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
           {won ? "أحسنت! حللت جميع المجموعات" : "انتهت محاولات هذه المرحلة"}
         </Badge>
         <div className="flex flex-col gap-2" aria-label="حل المرحلة">
@@ -201,17 +194,19 @@ export function WordConnectionsBoard({
           ))}
         </div>
       )}
-      <ul className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="كلمات اللغز">
-        {gameState.remainingWords.map((word) => (
-          <li key={word}>
-            <DailyTile
-              word={word}
-              selected={gameState.selectedWords.includes(word)}
-              onToggle={() => handleToggle(word)}
-            />
-          </li>
-        ))}
-      </ul>
+      <LazyMotion features={domMax}>
+        <ul className="grid grid-cols-4 gap-2" aria-label="كلمات اللغز">
+          {gameState.remainingWords.map((word) => (
+            <m.li key={word} layout={reducedMotion !== true}>
+              <DailyTile
+                word={word}
+                selected={gameState.selectedWords.includes(word)}
+                onToggle={() => handleToggle(word)}
+              />
+            </m.li>
+          ))}
+        </ul>
+      </LazyMotion>
       {gameState.oneAway && (
         <p
           role="status"
@@ -221,11 +216,7 @@ export function WordConnectionsBoard({
         </p>
       )}
       <MistakeCounter mistakes={gameState.mistakes} maxMistakes={maxMistakes} />
-      <div
-        role="group"
-        aria-label="أدوات التحكم"
-        className="flex flex-wrap justify-center gap-2"
-      >
+      <div role="group" aria-label="أدوات التحكم" className="flex justify-center gap-2">
         <Button
           type="button"
           size="lg"

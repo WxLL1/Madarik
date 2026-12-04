@@ -23,10 +23,7 @@ export function LogicPrefetchFallback() {
           اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.
         </p>
       </div>
-      <div
-        className="flex flex-col gap-2 sm:flex-row sm:items-center"
-        aria-hidden="true"
-      >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center" aria-hidden="true">
         <div className="grid grid-cols-3 gap-1.5 sm:min-w-52 sm:flex-1">
           <Skeleton className="h-11 rounded-lg" />
           <Skeleton className="h-11 rounded-lg" />
@@ -38,7 +35,7 @@ export function LogicPrefetchFallback() {
         </div>
       </div>
       <div
-        className="grid min-h-80 grid-cols-1 gap-5 lg:min-h-[42rem] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        className="grid min-h-[75rem] grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
         aria-hidden="true"
       >
         <Skeleton className="h-72 w-full rounded-xl" />
@@ -53,7 +50,11 @@ export function LogicPrefetchFallback() {
   );
 }
 
-export async function LogicPrefetch({ children }: { readonly children: ReactNode }) {
+export async function LogicPrefetch({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   await connection();
   const queryClient = createQueryClient();
 

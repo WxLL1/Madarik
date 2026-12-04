@@ -40,11 +40,11 @@ export function GameCardsGrid() {
         const progress = formatHomeGameCardProgress(card.key, signedInData);
 
         return (
-          <li key={card.key} className="flex">
+          <li key={card.key}>
             <Link
               href={card.href}
               prefetch={false}
-              className="flex min-h-11 flex-1 touch-manipulation flex-col gap-2 rounded-lg border bg-card px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50"
+              className="flex h-full min-h-11 flex-col gap-2 rounded-lg border bg-card px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50"
             >
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold leading-snug text-foreground">

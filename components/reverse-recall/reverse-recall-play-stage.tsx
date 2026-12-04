@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { CheckIcon, DeleteIcon, EraserIcon, HeartIcon } from "lucide-react";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ interface ReverseRecallPlayStageProps {
 }
 
 const KEYPAD_DIGITS: readonly ReverseRecallDigit[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+const STIMULUS_EASE = [0.23, 1, 0.32, 1] as const;
 
 /**
  * Active Reverse Sequence Recall loop (PRD §5.15): timed display window
@@ -45,6 +47,7 @@ export function ReverseRecallPlayStage({
   onSubmit,
   onExit,
 }: ReverseRecallPlayStageProps) {
+  const reducedMotion = useReducedMotion() === true;
   const isDisplayPhase = game.phase === "display";
   const isInputPhase = game.phase === "input";
   const canSubmit = canSubmitReverseRecallInput(game);
@@ -199,94 +202,114 @@ export function ReverseRecallPlayStage({
       )}
 
       {/* Stimulus / input-slots container with display-window countdown bar. */}
-      <div className="relative flex min-h-40 flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-6">
-        <p className="text-xs font-medium leading-relaxed text-muted-foreground">
-          {isDisplayPhase
-            ? "احفظ الأرقام من اليسار إلى اليمين:"
-            : "أدخل الأرقام بالترتيب العكسي:"}
-        </p>
+      <LazyMotion features={domAnimation}>
+        <div className="relative flex min-h-40 flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-6">
+          <p className="text-xs font-medium leading-relaxed text-muted-foreground">
+            {isDisplayPhase
+              ? "احفظ الأرقام من اليسار إلى اليمين:"
+              : "أدخل الأرقام بالترتيب العكسي:"}
+          </p>
 
-        {isDisplayPhase ? (
-          <div
-            key={`${sessionId}-${game.attempts}-display`}
-            dir="ltr"
-            style={{
-              animation:
-                "madarik-stimulus-pop 150ms cubic-bezier(0.23, 1, 0.32, 1) both",
-            }}
-            aria-hidden="true"
-            className="flex flex-wrap justify-center gap-2"
-          >
-            {game.sequence.map((digit, index) => (
-              <div
-                key={`seq-${index}`}
-                className="flex w-10 flex-col items-center justify-center rounded-lg border border-primary/40 bg-primary/10 py-2 sm:w-12"
-              >
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  <bdi className="tabular-nums">{index + 1}</bdi>
-                </span>
-                <span className="text-2xl font-bold leading-snug text-foreground select-none">
-                  <bdi className="tabular-nums">{digit}</bdi>
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div
-            role="group"
-            dir="ltr"
-            aria-label="خانات الإدخال العكسي"
-            className="flex flex-wrap justify-center gap-2"
-          >
-            {game.sequence.map((_, index) => {
-              const enteredDigit = game.input[index];
-              const isNextSlot = index === game.input.length;
-              return (
+          {isDisplayPhase ? (
+            <m.div
+              key={`${sessionId}-${game.attempts}-display`}
+              dir="ltr"
+              initial={
+                reducedMotion
+                  ? { opacity: 0.6 }
+                  : { opacity: 0, transform: "scale(0.96)" }
+              }
+              animate={
+                reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
+              }
+              transition={
+                reducedMotion
+                  ? { duration: 0.1 }
+                  : { duration: 0.15, ease: STIMULUS_EASE }
+              }
+              aria-hidden="true"
+              className="flex flex-wrap justify-center gap-2"
+            >
+              {game.sequence.map((digit, index) => (
                 <div
-                  key={`slot-${index}`}
-                  className={cn(
-                    "flex w-10 flex-col items-center justify-center rounded-lg border py-2 sm:w-12",
-                    enteredDigit !== undefined
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : isNextSlot
-                        ? "border-primary/60 bg-background text-muted-foreground"
-                        : "border-dashed border-border bg-background text-muted-foreground",
-                  )}
+                  key={`seq-${index}`}
+                  className="flex w-12 flex-col items-center justify-center rounded-lg border border-primary/40 bg-primary/10 py-2"
                 >
                   <span className="text-xs leading-relaxed text-muted-foreground">
                     <bdi className="tabular-nums">{index + 1}</bdi>
                   </span>
-                  <span className="text-2xl font-bold leading-snug">
-                    {enteredDigit !== undefined ? (
-                      <bdi className="tabular-nums">{enteredDigit}</bdi>
-                    ) : (
-                      <span aria-hidden="true" className="select-none text-transparent">
-                        0
-                      </span>
-                    )}
+                  <span className="text-2xl font-bold leading-snug text-foreground select-none">
+                    <bdi className="tabular-nums">{digit}</bdi>
                   </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-        {isDisplayPhase && (
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
-          >
+              ))}
+            </m.div>
+          ) : (
             <div
-              key={`timer-${sessionId}-${game.attempts}`}
-              style={{
-                animation: `madarik-countdown-bar ${game.displayDurationMs}ms linear forwards`,
-              }}
-              className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-            />
-            <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-          </div>
-        )}
-      </div>
+              role="group"
+              dir="ltr"
+              aria-label="خانات الإدخال العكسي"
+              className="flex flex-wrap justify-center gap-2"
+            >
+              {game.sequence.map((_, index) => {
+                const enteredDigit = game.input[index];
+                const isNextSlot = index === game.input.length;
+                return (
+                  <div
+                    key={`slot-${index}`}
+                    className={cn(
+                      "flex w-12 flex-col items-center justify-center rounded-lg border py-2",
+                      enteredDigit !== undefined
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : isNextSlot
+                          ? "border-primary/60 bg-background text-muted-foreground"
+                          : "border-dashed border-border bg-background text-muted-foreground",
+                    )}
+                  >
+                    <span className="text-xs leading-relaxed text-muted-foreground">
+                      <bdi className="tabular-nums">{index + 1}</bdi>
+                    </span>
+                    <span className="text-2xl font-bold leading-snug">
+                      {enteredDigit !== undefined ? (
+                        <bdi className="tabular-nums">{enteredDigit}</bdi>
+                      ) : (
+                        <span aria-hidden="true" className="select-none text-transparent">
+                          0
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {isDisplayPhase && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
+            >
+              {reducedMotion ? (
+                <div className="h-full w-full bg-primary/40" />
+              ) : (
+                <>
+                  <m.div
+                    key={`timer-${sessionId}-${game.attempts}`}
+                    initial={{ transform: "scaleX(1)" }}
+                    animate={{ transform: "scaleX(0)" }}
+                    transition={{
+                      duration: game.displayDurationMs / 1000,
+                      ease: "linear",
+                    }}
+                    className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+                  />
+                  <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </LazyMotion>
 
       {/* Screen-reader live region: exposes digits only while visible in display phase. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -367,8 +390,7 @@ export function ReverseRecallPlayStage({
         </Button>
 
         <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
-          يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi>{" "}
-          للإرسال.
+          يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi> للإرسال.
         </p>
       </div>
     </ReverseRecallSurface>

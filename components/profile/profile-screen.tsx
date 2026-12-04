@@ -418,12 +418,12 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
               {state.gameBests.map((item) => (
                 <li
                   key={item.game}
-                  className={cn("flex", item.featured && "sm:col-span-2 lg:col-span-3")}
+                  className={cn(item.featured && "sm:col-span-2 lg:col-span-3")}
                 >
                   <Link
                     href={item.href}
                     className={cn(
-                      "flex min-h-11 flex-1 touch-manipulation flex-col gap-2 rounded-xl border p-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring",
+                      "flex h-full min-h-11 flex-col gap-2 rounded-xl border p-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring",
                       item.featured
                         ? "border-primary/45 bg-primary/5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/10"
                         : "bg-card [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50",

@@ -284,8 +284,41 @@ function SudokuPlayableBoard({
     submitFailureCode !== null && isStaleSudokuChallengeErrorCode(submitFailureCode);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="lg:hidden">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-3">
+        <SudokuBoard
+          board={board}
+          onSelectCell={handleSelectCell}
+          onMoveSelection={handleMoveSelection}
+          onEnterDigit={handleEnterDigit}
+          onClearCell={handleClearCell}
+        />
+
+        {board.conflicts.length > 0 ? (
+          <p
+            role="status"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
+          >
+            يوجد تكرار في صف أو عمود أو منطقة (
+            <bdi className="tabular-nums">{board.conflicts.length}</bdi> خلايا متعارضة).
+          </p>
+        ) : (
+          <p
+            aria-live="polite"
+            className="text-center text-sm leading-relaxed text-muted-foreground"
+          >
+            {isFilled ? (
+              "الشبكة مكتملة — جاهزة للإرسال."
+            ) : (
+              <>
+                متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+              </>
+            )}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4">
         <SudokuSizeSelector
           selectedSize={board.size}
           unlocks={unlocks}
@@ -293,125 +326,68 @@ function SudokuPlayableBoard({
           disabled={submit.isPending}
           onSelectSize={onSelectSize}
         />
-      </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-3">
-          <SudokuBoard
-            board={board}
-            onSelectCell={handleSelectCell}
-            onMoveSelection={handleMoveSelection}
-            onEnterDigit={handleEnterDigit}
-            onClearCell={handleClearCell}
-          />
+        {validationError !== null && (
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>{validationError}</AlertTitle>
+          </Alert>
+        )}
 
-          {board.conflicts.length > 0 ? (
-            <p
-              role="status"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
-            >
-              يوجد تكرار في صف أو عمود أو منطقة (
-              <bdi className="tabular-nums">{board.conflicts.length}</bdi> خلايا
-              متعارضة).
-            </p>
-          ) : (
-            <p
-              aria-live="polite"
-              className="text-center text-sm leading-relaxed text-muted-foreground"
-            >
-              {isFilled ? (
-                "الشبكة مكتملة — جاهزة للإرسال."
-              ) : (
+        {submitFailureCode !== null && (
+          <Alert variant="destructive">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>
+              {getGamePostMessage(submitFailureCode)}
+              {submitFailureCode === "UNAUTHORIZED" && (
                 <>
-                  متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+                  {" "}
+                  <Link href="/signin?next=/sudoku" className="underline">
+                    تسجيل الدخول
+                  </Link>
                 </>
               )}
-            </p>
-          )}
-        </div>
+            </AlertTitle>
+            {isStaleChallenge && (
+              <AlertDescription className="col-start-2 mt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={submit.isPending}
+                  onClick={onNewPuzzle}
+                  className="h-11"
+                >
+                  <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                  لغز جديد
+                </Button>
+              </AlertDescription>
+            )}
+          </Alert>
+        )}
 
-        <div className="flex flex-col gap-4">
-          <div className="hidden lg:block">
-            <SudokuSizeSelector
-              selectedSize={board.size}
-              unlocks={unlocks}
-              signedIn={signedIn}
-              disabled={submit.isPending}
-              onSelectSize={onSelectSize}
-            />
-          </div>
+        <SudokuKeypad
+          size={board.size}
+          canEditSelected={canEditSelected}
+          canClearSelected={canClearSelected}
+          canUndo={board.history.length > 0}
+          canReset={
+            board.history.length > 0 ||
+            board.grid.some((value, index) => value !== board.givens[index])
+          }
+          canSubmit={isFilled && !isStaleChallenge}
+          submitPending={submit.isPending}
+          hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
+          onDigit={handleEnterDigit}
+          onClear={handleClearCell}
+          onUndo={handleUndo}
+          onReset={handleReset}
+          onSubmit={handleSubmit}
+        />
 
-          {board.selectedIndex !== null && !canEditSelected && (
-            <p
-              role="status"
-              className="rounded-lg border bg-muted/50 px-3 py-2 text-center text-xs leading-relaxed text-muted-foreground"
-            >
-              هذه خانة ثابتة — اختر خانة قابلة للتعديل لإدخال رقم.
-            </p>
-          )}
-
-          {validationError !== null && (
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertTitle>{validationError}</AlertTitle>
-            </Alert>
-          )}
-
-          {submitFailureCode !== null && (
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertTitle>
-                {getGamePostMessage(submitFailureCode)}
-                {submitFailureCode === "UNAUTHORIZED" && (
-                  <>
-                    {" "}
-                    <Link href="/signin?next=/sudoku" className="underline">
-                      تسجيل الدخول
-                    </Link>
-                  </>
-                )}
-              </AlertTitle>
-              {isStaleChallenge && (
-                <AlertDescription className="col-start-2 mt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    disabled={submit.isPending}
-                    onClick={onNewPuzzle}
-                    className="h-11"
-                  >
-                    <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                    لغز جديد
-                  </Button>
-                </AlertDescription>
-              )}
-            </Alert>
-          )}
-
-          <SudokuKeypad
-            size={board.size}
-            canEditSelected={canEditSelected}
-            canClearSelected={canClearSelected}
-            canUndo={board.history.length > 0}
-            canReset={
-              board.history.length > 0 ||
-              board.grid.some((value, index) => value !== board.givens[index])
-            }
-            canSubmit={isFilled && !isStaleChallenge}
-            submitPending={submit.isPending}
-            hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
-            onDigit={handleEnterDigit}
-            onClear={handleClearCell}
-            onUndo={handleUndo}
-            onReset={handleReset}
-            onSubmit={handleSubmit}
-          />
-
-          <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
-            يمكنك التنقّل بالأسهم وإدخال الأرقام من لوحة المفاتيح.
-          </p>
-        </div>
+        <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
+          يمكنك التنقّل بالأسهم وإدخال الأرقام من لوحة المفاتيح.
+        </p>
       </div>
     </div>
   );

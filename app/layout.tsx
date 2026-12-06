@@ -8,11 +8,18 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
+import { MobileBottomNav } from "@/components/pwa/mobile-bottom-nav";
+import { OfflineBanner } from "@/components/pwa/offline-banner";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { QueryProvider } from "@/components/query-provider";
 import { DirectionProvider } from "@/components/ui/direction";
 import { MADARIK_DISCLAIMER } from "@/lib/disclaimer";
 import { publicEnv } from "@/lib/env";
 import { pageOpenGraph } from "@/lib/open-graph";
+import {
+  MADARIK_THEME_COLOR_DARK,
+  MADARIK_THEME_COLOR_LIGHT,
+} from "@/lib/pwa/manifest-config";
 import "./globals.css";
 
 const fontSans = IBM_Plex_Sans_Arabic({
@@ -26,11 +33,20 @@ const fontSans = IBM_Plex_Sans_Arabic({
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
+  applicationName: "مدارك",
   title: {
     default: "مدارك",
     template: "%s | مدارك",
   },
   description: MADARIK_DISCLAIMER,
+  appleWebApp: {
+    capable: true,
+    title: "مدارك",
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   openGraph: pageOpenGraph({
     title: "مدارك",
     description: MADARIK_DISCLAIMER,
@@ -47,6 +63,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: MADARIK_THEME_COLOR_LIGHT },
+    { media: "(prefers-color-scheme: dark)", color: MADARIK_THEME_COLOR_DARK },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -71,9 +91,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Suspense>
               }
             />
+            <OfflineBanner />
             <main className="flex flex-1 flex-col">{children}</main>
             <SiteFooter />
+            <MobileBottomNav />
             <FirstVisitTracker />
+            <ServiceWorkerRegister />
           </QueryProvider>
         </DirectionProvider>
       </body>

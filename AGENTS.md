@@ -86,10 +86,13 @@ Implement the following:
 5. Home page: hero + Daily Puzzle (`لغز اليوم` at `/daily`) at the top → account/profile/streak strip in the middle → Weekend Speed Blitz spotlight & Leaderboards (`speed_blitz` weekly + cumulative `xp`) → Brain Challenges (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي`).
 6. Pinned copy replacements (PRD §2, §5.18) and removal of every retired
    string.
+7. Mobile PWA shell (`app/manifest.ts`, `public/sw.js` with `/offline` fallback
+   and strict `NetworkOnly` policy for `/api/*`, mobile bottom navigation, and
+   install prompt).
 
 **Still excluded:** Cognitive Radar, hints/in-game currencies, badges beyond
 the pinned achievement set, ads/subscriptions/payments, English UI, dialect
-support, native apps, PWA/offline mode.
+support, native app-store binaries, and offline gameplay persistence.
 
 Do not implement excluded or later-phase functionality.
 

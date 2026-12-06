@@ -22,7 +22,7 @@ const FOOTER_PLATFORM_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/70 pb-safe">
+    <footer className="border-t border-border/70 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-safe">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:py-8 md:flex-row md:items-start md:justify-between md:gap-10 md:py-10">
         <div className="flex flex-col gap-3 md:max-w-sm">
           <div className="flex items-center gap-2">

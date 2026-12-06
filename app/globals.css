@@ -271,4 +271,10 @@
   ::selection {
     background: color-mix(in oklab, var(--primary) 25%, transparent);
   }
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior-y: contain;
+    }
+  }
 }

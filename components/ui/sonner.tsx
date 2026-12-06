@@ -10,7 +10,7 @@ import {
   Loader2Icon,
 } from "lucide-react";
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
   return (
@@ -18,6 +18,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       dir="rtl"
       className="toaster group"
+      mobileOffset={
+        mobileOffset ?? {
+          bottom: "calc(4.75rem + env(safe-area-inset-bottom))",
+        }
+      }
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

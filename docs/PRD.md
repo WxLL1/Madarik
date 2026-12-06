@@ -71,10 +71,12 @@ iterate on the progression loop before adding content.
   Challenge area.
 - Copy revision per §2 (pinned description, retired disclaimer, no «بلا
   تسجيل»).
+- Mobile PWA shell (`manifest`, Service Worker with `/offline` fallback and
+  `NetworkOnly` APIs, mobile bottom navigation, and install prompt).
 
 **Still excluded:** Cognitive Radar, hints/in-game currencies, badges beyond
 the §5.10 achievement set, ads/subscriptions/payments, English UI, dialect
-support, native apps, PWA/offline mode.
+support, native app-store binaries, and offline gameplay persistence.
 
 ## 5. Functional Requirements
 

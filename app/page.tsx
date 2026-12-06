@@ -15,6 +15,7 @@ import { ProfileStreakStrip } from "@/components/home/profile-streak-strip";
 import { SpeedBlitzSpotlightCard } from "@/components/home/speed-blitz-spotlight-card";
 import { MadarikMark } from "@/components/madarik-mark";
 import { ImportOffer } from "@/components/progress-import/import-offer";
+import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
 import { TodayPuzzleCard } from "@/components/today-puzzle-card";
 
 /** Pinned home hero (PRD §2, §5.18) — verified by the copy audit test. */
@@ -33,6 +34,8 @@ export default function Home() {
           {PINNED_HOME_HERO}
         </p>
       </section>
+
+      <PwaInstallBanner />
 
       <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
         <ImportOffer />
@@ -59,7 +62,10 @@ export default function Home() {
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
           <div className="flex flex-col gap-1">
-            <h2 id="brain-challenge-heading" className="text-2xl font-bold leading-snug">
+            <h2
+              id="brain-challenge-heading"
+              className="text-2xl font-bold leading-snug"
+            >
               تحديات الدماغ
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">

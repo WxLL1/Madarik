@@ -237,6 +237,25 @@ describe("POST /api/games/speed-blitz/start", () => {
     expect(serialized).not.toContain("rule");
   });
 
+  it("rejects starting a second run while an active run exists", async () => {
+    const client = useClient();
+    client.rpc.mockResolvedValue({
+      data: null,
+      error: {
+        message: "ACTIVE_RUN_EXISTS: an active speed blitz run is already in progress",
+      },
+    });
+
+    const response = await blitzStart(
+      post("/api/games/speed-blitz/start", undefined, "203.0.113.21"),
+    );
+
+    expect(response.status).toBe(409);
+    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
+      "ACTIVE_RUN_EXISTS",
+    );
+  });
+
   it("enforces the 12-runs-per-day cap server-side", async () => {
     const client = useClient();
     client.rpc.mockResolvedValue({
@@ -429,6 +448,32 @@ describe("POST /api/games/speed-blitz/finish", () => {
     expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
       "RUN_NOT_OPEN",
     );
+    expect(client.from).not.toHaveBeenCalled();
+  });
+
+  it("marks expired runs cleanly and maps WINDOW_CLOSED to 410", async () => {
+    const client = useClient();
+    client.rpc.mockResolvedValue({
+      data: null,
+      error: { message: "WINDOW_CLOSED: blitz run close window has expired" },
+    });
+    const runUpdate = client.enqueue("blitz_runs", { data: null, error: null });
+
+    const response = await blitzFinish(
+      post("/api/games/speed-blitz/finish", { run_id: RUN_ID }, "203.0.113.60"),
+    );
+
+    expect(response.status).toBe(410);
+    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
+      "WINDOW_CLOSED",
+    );
+    expect(runUpdate.update).toHaveBeenCalledWith({
+      status: "expired",
+      closed_at: expect.any(String),
+    });
+    expect(runUpdate.eq).toHaveBeenCalledWith("id", RUN_ID);
+    expect(runUpdate.eq).toHaveBeenCalledWith("user_id", "user-1");
+    expect(runUpdate.eq).toHaveBeenCalledWith("status", "open");
   });
 
   it("rejects a close summary that does not match the contract", async () => {

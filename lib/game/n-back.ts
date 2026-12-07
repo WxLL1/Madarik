@@ -496,7 +496,7 @@ export function isNBackLevelUnlocked(
   return requestedLevel <= unlockedLevel;
 }
 
-/** Whether a 2-Back session meets the >= 80% accuracy bar toward 3-Back. */
+/** Whether a 2-Back session meets the >= 10 decisions and >= 80% accuracy bar toward 3-Back. */
 export function doesSessionQualifyForPromotion(
   summary: Pick<NBackSessionSummary, "level" | "decisions" | "accuracy">,
 ): boolean {
@@ -513,7 +513,7 @@ export function doesSessionQualifyForPromotion(
 
   return (
     summary.level === NBACK_MIN_LEVEL &&
-    summary.decisions >= 1 &&
+    summary.decisions >= NBACK_MIN_LEADERBOARD_DECISIONS &&
     summary.accuracy >= NBACK_PROMOTION_ACCURACY
   );
 }

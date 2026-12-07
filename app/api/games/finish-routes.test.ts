@@ -168,7 +168,6 @@ describe("POST /api/games/daily/finish", () => {
   it("records the 6-stage result through record_game_result", async () => {
     const client = useClient();
     client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
-    client.enqueue("daily_drafts", { data: null, error: null });
 
     const response = await dailyFinish(
       post("/api/games/daily/finish", {
@@ -184,6 +183,7 @@ describe("POST /api/games/daily/finish", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(SUMMARY);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(client.client.from).not.toHaveBeenCalled();
     expect(client.rpc).toHaveBeenCalledWith("record_game_result", {
       p_user: "user-1",
       p_game: "daily_puzzle",
@@ -200,15 +200,11 @@ describe("POST /api/games/daily/finish", () => {
     });
   });
 
-  it("clears today's draft after a successful record", async () => {
+  it("delegates draft cleanup atomically to record_game_result without an extra delete query", async () => {
     const client = useClient();
     client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
-    const draftQuery = client.enqueue("daily_drafts", {
-      data: null,
-      error: null,
-    });
 
-    await dailyFinish(
+    const response = await dailyFinish(
       post("/api/games/daily/finish", {
         outcome: "loss",
         stages_passed: expectedPassedCount,
@@ -218,9 +214,9 @@ describe("POST /api/games/daily/finish", () => {
       }),
     );
 
-    expect(draftQuery.delete).toHaveBeenCalledTimes(1);
-    expect(draftQuery.eq).toHaveBeenCalledWith("user_id", "user-1");
-    expect(draftQuery.eq).toHaveBeenCalledWith("platform_day", "2026-11-27");
+    expect(response.status).toBe(200);
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(client.client.from).not.toHaveBeenCalled();
   });
 
   it("rejects an internally inconsistent record", async () => {

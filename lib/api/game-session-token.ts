@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { logServerError } from "@/lib/api/server-log";
-import { getServerEnv } from "@/lib/env.server";
+import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 import { civilDateSchema } from "@/lib/game/civil-date-schema";
 import {
   buildDailyStagePlan,
@@ -70,7 +70,7 @@ function getSessionTtlMs(game: ClientScoredGameKey): number {
 }
 
 function getSigningSecret(): string {
-  return getServerEnv().BETTER_AUTH_SECRET;
+  return getGameSigningSecret();
 }
 
 function signEncodedPayload(encodedPayload: string): string {

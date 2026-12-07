@@ -204,6 +204,25 @@ describe("POST /api/import", () => {
     expect(response.status).toBe(400);
   });
 
+  it("rejects absurd matrix play counts above IMPORT_MAX_MATRIX_PLAYS", async () => {
+    const client = createSupabaseClientMock();
+    mocks.createSupabaseServiceRoleClient.mockReturnValue(client.client);
+
+    const response = await importProgress(
+      post(
+        {
+          best_streak: 0,
+          matrix: { best_level: 5, plays: 100_001 },
+          daily_records: [],
+        },
+        "10.0.0.9",
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
   it("answers a database failure with a typed 500", async () => {
     const client = createSupabaseClientMock();
     mocks.createSupabaseServiceRoleClient.mockReturnValue(client.client);

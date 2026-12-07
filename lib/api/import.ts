@@ -14,13 +14,14 @@ import { civilDateSchema } from "@/lib/game/civil-date-schema";
 
 /** Sanity bound for counts carried into SQL integer columns. */
 const SQL_INT_MAX = 2_147_483_647;
+export const IMPORT_MAX_MATRIX_PLAYS = 100_000;
 
 /** PRD §5.6 caps the imported daily history at 90 days. */
 export const IMPORT_DAILY_WINDOW_DAYS = 90;
 
 const progressImportMatrixSchema = z.strictObject({
   best_level: z.number().int().min(1).max(MATRIX_MAX_LEVEL),
-  plays: z.number().int().min(1).max(SQL_INT_MAX),
+  plays: z.number().int().min(1).max(IMPORT_MAX_MATRIX_PLAYS),
 });
 
 const progressImportRecordSchema = z.strictObject({

@@ -380,4 +380,42 @@ describe("Guest Speed Blitz routes", () => {
       "RATE_LIMITED",
     );
   });
+
+  it("signs guest tokens with MADARIK_GAME_SIGNING_SECRET independently of BETTER_AUTH_SECRET", async () => {
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", "game-signing-secret-0123456789abcdef01");
+    const client = useClient();
+    const ip = uniqueIp();
+
+    const { verifyGuestBlitzRunToken } =
+      await import("@/lib/api/speed-blitz-guest-token");
+    const token = signGuestBlitzRunToken({
+      v: 1,
+      issuedIds: [201],
+      answeredIds: [],
+      startedAtMs: Date.now(),
+      score: 6,
+      combo: 3,
+      maxCombo: 3,
+      correct: 3,
+      wrong: 0,
+    });
+
+    // Rotating BETTER_AUTH_SECRET leaves the guest token valid.
+    vi.stubEnv("BETTER_AUTH_SECRET", "rotated-auth-secret-fedcba987654321000");
+    expect(verifyGuestBlitzRunToken(token)).not.toBeNull();
+
+    client.enqueue("blitz_questions", {
+      data: { id: 201, tier: 2, answer: "قطار" },
+      error: null,
+    });
+
+    const response = await blitzGuestAnswer(
+      post(
+        "/api/games/speed-blitz/guest/answer",
+        { guest_token: token, question_id: 201, answer: "قطار" },
+        ip,
+      ),
+    );
+    expect(response.status).toBe(200);
+  });
 });

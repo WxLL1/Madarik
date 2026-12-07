@@ -21,6 +21,12 @@ const serverSchema = z
     // the URI must be the session pooler (PRD §8).
     AUTH_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     BETTER_AUTH_SECRET: z.string().min(32),
+    // Dedicated game-signing / daily-PRNG secret (E1.5); falls back to
+    // BETTER_AUTH_SECRET during rollout when unset or empty.
+    MADARIK_GAME_SIGNING_SECRET: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().min(32).optional(),
+    ),
     // Optional social providers (P1). Empty strings count as absent.
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),

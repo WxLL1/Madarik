@@ -456,6 +456,12 @@ describe("N-Back 2→3 promotion and unlocks", () => {
       doesSessionQualifyForPromotion({ level: 2, decisions: 22, accuracy: 79.99 }),
     ).toBe(false);
     expect(
+      doesSessionQualifyForPromotion({ level: 2, decisions: 9, accuracy: 100 }),
+    ).toBe(false);
+    expect(
+      doesSessionQualifyForPromotion({ level: 2, decisions: 10, accuracy: 80 }),
+    ).toBe(true);
+    expect(
       doesSessionQualifyForPromotion({ level: 2, decisions: 0, accuracy: 0 }),
     ).toBe(false);
     expect(

@@ -71,6 +71,7 @@ const progressionFunctions = [
   "check_rate_limit",
   "claim_session_nonce",
   "release_session_nonce",
+  "upsert_daily_draft",
 ];
 
 for (const fn of progressionFunctions) {

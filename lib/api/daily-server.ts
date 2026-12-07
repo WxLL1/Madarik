@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { sameJsonPayload } from "@/lib/api/canonical-json";
 import type { DailyErrorCode } from "@/lib/api/daily";
-import { getServerEnv } from "@/lib/env.server";
+import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 import {
   buildDailyStagePlan,
   createSeededRandom,
@@ -48,8 +48,7 @@ const logicSolutionRowSchema = z.strictObject({
 });
 
 function deriveDailySecretSeed(puzzleDate: CivilDate, namespace: string): string {
-  const { BETTER_AUTH_SECRET } = getServerEnv();
-  return createHmac("sha256", BETTER_AUTH_SECRET)
+  return createHmac("sha256", getGameSigningSecret())
     .update(`madarik:daily:${puzzleDate}:${namespace}`)
     .digest("hex");
 }

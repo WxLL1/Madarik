@@ -181,4 +181,22 @@ describe("game session tokens", () => {
       p_user_id: "user-1",
     });
   });
+
+  it("uses MADARIK_GAME_SIGNING_SECRET independently from BETTER_AUTH_SECRET rotation", () => {
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", "game-signing-secret-0123456789abcdef01");
+
+    const token = createGameSessionToken({
+      userId: "user-1",
+      game: "matrix",
+    });
+
+    vi.stubEnv("BETTER_AUTH_SECRET", "rotated-auth-secret-fedcba987654321000");
+
+    expect(
+      verifyGameSessionToken(token, {
+        expectedUserId: "user-1",
+        expectedGame: "matrix",
+      }),
+    ).not.toBeNull();
+  });
 });

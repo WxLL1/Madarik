@@ -105,6 +105,12 @@ describe("nBackSessionXp", () => {
     expect(nBackSessionXp(correct)).toBe(expected);
   });
 
+  it("awards 0 XP when fewer than 10 decisions were recorded", () => {
+    expect(nBackSessionXp(0, 9)).toBe(0);
+    expect(nBackSessionXp(9, 9)).toBe(0);
+    expect(nBackSessionXp(0, 10)).toBe(25);
+  });
+
   it("caps the response XP at 150 while keeping the bonus (max 175)", () => {
     expect(nBackSessionXp(30)).toBe(175);
     expect(nBackSessionXp(1000)).toBe(175);
@@ -117,11 +123,12 @@ describe("nBackSessionXp", () => {
 
 describe("reverseRecallSessionXp", () => {
   it.each([
-    [0, 50],
+    [0, 0],
+    [1, 60],
     [3, 80],
     [7, 120],
   ])(
-    "awards 10 XP per completed level plus the bonus (%i → %i)",
+    "awards 10 XP per completed level plus the bonus once >= 1 level finishes (%i → %i)",
     (levels, expected) => {
       expect(reverseRecallSessionXp(levels)).toBe(expected);
     },

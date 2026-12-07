@@ -17,6 +17,7 @@ export const gameErrorCodeSchema = z.enum([
   "ADAPTIVE_LOCKED",
   "DAILY_RUN_LIMIT",
   "DAILY_RESULT_EXISTS",
+  "ACTIVE_RUN_EXISTS",
   "RUN_NOT_FOUND",
   "RUN_NOT_OPEN",
   "ALREADY_ANSWERED",
@@ -88,6 +89,10 @@ const errorDefinitions = {
   RUN_NOT_OPEN: {
     status: 409,
     message: "انتهت هذه التشغيلة بالفعل.",
+  },
+  ACTIVE_RUN_EXISTS: {
+    status: 409,
+    message: "لديك جولة نشطة بالفعل. أكملها أولًا.",
   },
   ALREADY_ANSWERED: {
     status: 409,
@@ -169,6 +174,7 @@ const rpcErrorCodes: Readonly<Record<string, GameErrorCode>> = {
   DAILY_RESULT_EXISTS: "DAILY_RESULT_EXISTS",
   DAILY_RUN_LIMIT: "DAILY_RUN_LIMIT",
   PUZZLE_UNAVAILABLE: "PUZZLE_UNAVAILABLE",
+  ACTIVE_RUN_EXISTS: "ACTIVE_RUN_EXISTS",
   RUN_NOT_FOUND: "RUN_NOT_FOUND",
   RUN_NOT_OPEN: "RUN_NOT_OPEN",
   WINDOW_CLOSED: "WINDOW_CLOSED",

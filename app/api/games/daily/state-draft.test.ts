@@ -112,32 +112,11 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
     expect(parsed.draft).toBeNull();
   });
 
-  it("saves valid sequential stage drafts and rejects mismatched stage plans", async () => {
-    const upsert = vi.fn().mockResolvedValue({ error: null });
-    const client = {
-      from: vi.fn().mockImplementation((table: string) => {
-        if (table === "game_results") {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  eq: () => ({
-                    maybeSingle: vi.fn().mockResolvedValue({
-                      data: null,
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          };
-        }
-        return { upsert };
-      }),
-    };
-    mocks.createSupabaseServiceRoleClient.mockReturnValue(
-      client as unknown as SupabaseClient<Database>,
-    );
+  it("saves valid sequential stage drafts via upsert_daily_draft and rejects mismatched stage plans", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: { saved: true }, error: null });
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc,
+    } as unknown as SupabaseClient<Database>);
 
     const validSessionToken = createGameSessionToken({
       userId: "user-1",
@@ -146,6 +125,17 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
       draftCount: 0,
       nowMs: Date.now() - 60_000,
     });
+
+    const completedStages = [
+      {
+        stageIndex: 0,
+        game: PLAN[0]!.game,
+        difficulty: PLAN[0]!.difficulty,
+        passed: true,
+        mistakes: 0,
+        timeMs: 9_000,
+      },
+    ];
 
     const validResponse = await postDraft(
       new Request("https://madarik.example/api/games/daily/draft", {
@@ -156,16 +146,7 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
         },
         body: JSON.stringify({
           currentStageIndex: 1,
-          completedStages: [
-            {
-              stageIndex: 0,
-              game: PLAN[0]!.game,
-              difficulty: PLAN[0]!.difficulty,
-              passed: true,
-              mistakes: 0,
-              timeMs: 9_000,
-            },
-          ],
+          completedStages,
           session_token: validSessionToken,
         }),
       }),
@@ -175,7 +156,15 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
     expect(dailyDraftResponseSchema.parse(await validResponse.json())).toEqual({
       saved: true,
     });
-    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("upsert_daily_draft", {
+      p_user: "user-1",
+      p_platform_day: TODAY,
+      p_draft: {
+        currentStageIndex: 1,
+        completedStages,
+      },
+    });
 
     const wrongGame = PLAN[1]!.game;
     const mismatchResponse = await postDraft(
@@ -252,6 +241,77 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
     expect(tooFastDraft.status).toBe(400);
     expect(gameErrorResponseSchema.parse(await tooFastDraft.json()).error.code).toBe(
       "INVALID_RESULT",
+    );
+  });
+
+  it("maps DAILY_RESULT_EXISTS and stage regression errors from upsert_daily_draft", async () => {
+    const validSessionToken = createGameSessionToken({
+      userId: "user-1",
+      game: "daily_puzzle",
+      day: TODAY,
+      draftCount: 0,
+      nowMs: Date.now() - 60_000,
+    });
+
+    const body = JSON.stringify({
+      currentStageIndex: 1,
+      completedStages: [
+        {
+          stageIndex: 0,
+          game: PLAN[0]!.game,
+          difficulty: PLAN[0]!.difficulty,
+          passed: true,
+          mistakes: 0,
+          timeMs: 9_000,
+        },
+      ],
+      session_token: validSessionToken,
+    });
+
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: null,
+        error: {
+          message: "DAILY_RESULT_EXISTS: the daily puzzle already has a result",
+        },
+      })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { message: "INVALID_PAYLOAD: draft stage index cannot regress" },
+      });
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc,
+    } as unknown as SupabaseClient<Database>);
+
+    const alreadyFinished = await postDraft(
+      new Request("https://madarik.example/api/games/daily/draft", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.12",
+        },
+        body,
+      }),
+    );
+    expect(alreadyFinished.status).toBe(409);
+    expect(gameErrorResponseSchema.parse(await alreadyFinished.json()).error.code).toBe(
+      "DAILY_RESULT_EXISTS",
+    );
+
+    const regressed = await postDraft(
+      new Request("https://madarik.example/api/games/daily/draft", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.13",
+        },
+        body,
+      }),
+    );
+    expect(regressed.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await regressed.json()).error.code).toBe(
+      "INVALID_PAYLOAD",
     );
   });
 });

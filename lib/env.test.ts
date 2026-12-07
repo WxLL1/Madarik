@@ -69,6 +69,25 @@ describe("getServerEnv", () => {
     expect(() => getServerEnv()).toThrow(/متغيرات بيئة الخادم/);
   });
 
+  it("treats unset or empty MADARIK_GAME_SIGNING_SECRET as undefined and validates >= 32 chars when set", async () => {
+    stubValidServerEnv();
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", "");
+
+    const firstMod = await import("./env.server");
+    expect(firstMod.getServerEnv().MADARIK_GAME_SIGNING_SECRET).toBeUndefined();
+
+    vi.resetModules();
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", "too-short");
+    const secondMod = await import("./env.server");
+    expect(() => secondMod.getServerEnv()).toThrow(/متغيرات بيئة الخادم/);
+
+    vi.resetModules();
+    const dedicated = "dedicated-game-signing-secret-0123456789";
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", dedicated);
+    const thirdMod = await import("./env.server");
+    expect(thirdMod.getServerEnv().MADARIK_GAME_SIGNING_SECRET).toBe(dedicated);
+  });
+
   it("rejects a half-configured google provider pair", async () => {
     stubValidServerEnv();
     vi.stubEnv("GOOGLE_CLIENT_ID", "google-id");

@@ -28,6 +28,7 @@ const GAME_POST_MESSAGES: Record<GamePostErrorCode, string> = {
   ADAPTIVE_LOCKED: "هذا المستوى مقفل بعد. أكمل متطلبات فتحه أولًا.",
   DAILY_RUN_LIMIT: "وصلت إلى حدّ التشغيلات اليومي (12 تشغيلة). عد غدًا.",
   DAILY_RESULT_EXISTS: "سجّلت لغز اليوم بالفعل. عد غدًا للتحدي الجديد.",
+  ACTIVE_RUN_EXISTS: "لديك جولة نشطة بالفعل. أكملها أولًا.",
   RUN_NOT_FOUND: "لم يتم العثور على التشغيلة.",
   RUN_NOT_OPEN: "انتهت هذه التشغيلة بالفعل.",
   ALREADY_ANSWERED: "أجبت عن هذا السؤال بالفعل.",

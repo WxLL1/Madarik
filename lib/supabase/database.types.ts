@@ -92,6 +92,7 @@ export type Database = {
           total_xp: number;
           xp_day: string | null;
           xp_today: number;
+          xp_updated_at: string;
           current_streak: number;
           best_streak: number;
           streak_last_day: string | null;
@@ -102,6 +103,7 @@ export type Database = {
           total_xp?: number;
           xp_day?: string | null;
           xp_today?: number;
+          xp_updated_at?: string;
           current_streak?: number;
           best_streak?: number;
           streak_last_day?: string | null;
@@ -112,6 +114,7 @@ export type Database = {
           total_xp?: number;
           xp_day?: string | null;
           xp_today?: number;
+          xp_updated_at?: string;
           current_streak?: number;
           best_streak?: number;
           streak_last_day?: string | null;
@@ -165,6 +168,7 @@ export type Database = {
           score: number;
           payload: unknown;
           xp_awarded: number;
+          source: "gameplay" | "import";
           created_at: string;
         };
         Insert: {
@@ -176,6 +180,7 @@ export type Database = {
           score?: number;
           payload?: unknown;
           xp_awarded?: number;
+          source?: "gameplay" | "import";
           created_at?: string;
         };
         Update: {
@@ -187,6 +192,7 @@ export type Database = {
           score?: number;
           payload?: unknown;
           xp_awarded?: number;
+          source?: "gameplay" | "import";
           created_at?: string;
         };
         Relationships: [];
@@ -364,7 +370,7 @@ export type Database = {
           question_ids: number[];
           started_at: string;
           closed_at: string | null;
-          status: "open" | "closed";
+          status: "open" | "closed" | "expired";
           score: number;
           max_combo: number;
           correct: number;
@@ -379,7 +385,7 @@ export type Database = {
           question_ids: number[];
           started_at?: string;
           closed_at?: string | null;
-          status?: "open" | "closed";
+          status?: "open" | "closed" | "expired";
           score?: number;
           max_combo?: number;
           correct?: number;
@@ -394,7 +400,7 @@ export type Database = {
           question_ids?: number[];
           started_at?: string;
           closed_at?: string | null;
-          status?: "open" | "closed";
+          status?: "open" | "closed" | "expired";
           score?: number;
           max_combo?: number;
           correct?: number;
@@ -699,6 +705,16 @@ export type Database = {
           p_user_id: string;
         };
         Returns: undefined;
+      };
+      upsert_daily_draft: {
+        Args: {
+          p_user: string;
+          p_platform_day: string;
+          p_draft: unknown;
+        };
+        Returns: {
+          saved: boolean;
+        };
       };
     };
   };

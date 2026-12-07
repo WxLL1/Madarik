@@ -176,11 +176,5 @@ async function handlePOST(request: Request): Promise<Response> {
     return result.response;
   }
 
-  await client
-    .from("daily_drafts")
-    .delete()
-    .eq("user_id", session.userId)
-    .eq("platform_day", today);
-
   return createGameSuccessResponse(result.data);
 }

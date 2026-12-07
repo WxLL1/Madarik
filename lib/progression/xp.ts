@@ -75,18 +75,28 @@ export function logicSolveXp(xpReward: number): number {
 
 /**
  * N-Back session: 5 × correct responses capped at 150, plus the 25 completion
- * bonus (so the session maximum is 175).
+ * bonus (max 175) when at least 10 decisions were recorded; 0 otherwise.
  */
-export function nBackSessionXp(correctResponses: number): number {
+export function nBackSessionXp(correctResponses: number, decisions = 10): number {
   assertNonNegativeInteger(correctResponses, "Correct responses");
+  assertNonNegativeInteger(decisions, "Decisions");
+  if (decisions < 10) {
+    return 0;
+  }
   return (
     Math.min(NBACK_RESPONSE_XP_CAP, 5 * correctResponses) + NBACK_COMPLETION_BONUS_XP
   );
 }
 
-/** Reverse-recall session: 10 × levels completed + the 50 session bonus. */
+/**
+ * Reverse-recall session: 10 × levels completed + the 50 session bonus when at
+ * least one level is completed (0 XP when 0 levels are completed).
+ */
 export function reverseRecallSessionXp(levelsCompleted: number): number {
   assertNonNegativeInteger(levelsCompleted, "Levels completed");
+  if (levelsCompleted === 0) {
+    return 0;
+  }
   return 10 * levelsCompleted + REVERSE_RECALL_SESSION_BONUS_XP;
 }
 

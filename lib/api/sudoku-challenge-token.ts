@@ -4,7 +4,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 import { z } from "zod";
 
 import { canonicalJson } from "@/lib/api/canonical-json";
-import { getServerEnv } from "@/lib/env.server";
+import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 import {
   isCompleteSolution,
   sudokuSizeSchema,
@@ -86,7 +86,7 @@ export function hashSudokuSolution(solution: unknown): string {
  */
 export function signSudokuChallengeToken(
   payload: SudokuChallengeTokenPayload,
-  secret = getServerEnv().BETTER_AUTH_SECRET,
+  secret = getGameSigningSecret(),
 ): string {
   const validated = sudokuChallengeTokenPayloadSchema.parse(payload);
   const encodedPayload = Buffer.from(JSON.stringify(validated), "utf8").toString(
@@ -102,7 +102,7 @@ export function signSudokuChallengeToken(
  */
 export function createSudokuChallengeToken(
   input: CreateSudokuChallengeTokenInput,
-  secret = getServerEnv().BETTER_AUTH_SECRET,
+  secret = getGameSigningSecret(),
 ): string {
   if (!isCompleteSolution(input.solution, input.size)) {
     throw new RangeError(
@@ -151,7 +151,7 @@ export function verifySudokuChallengeToken(
     return null;
   }
 
-  const secret = options.secret ?? getServerEnv().BETTER_AUTH_SECRET;
+  const secret = options.secret ?? getGameSigningSecret();
   const expectedSignature = computeSignature(encodedPayload, secret);
   if (!constantTimeEqualUtf8(signature, expectedSignature)) {
     return null;

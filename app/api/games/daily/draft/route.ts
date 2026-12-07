@@ -5,6 +5,7 @@ import {
   createGameSuccessResponse,
   createRateLimitErrorResponse,
   gameSession,
+  mapRpcErrorResponse,
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
@@ -71,34 +72,20 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const client = createSupabaseServiceRoleClient();
 
-  const { data: existing, error: existsError } = await client
-    .from("game_results")
-    .select("id")
-    .eq("user_id", session.userId)
-    .eq("game", "daily_puzzle")
-    .eq("platform_day", today)
-    .maybeSingle();
-
-  if (existsError) {
-    return createGameErrorResponse("INTERNAL_ERROR");
-  }
-  if (existing !== null) {
-    return createGameErrorResponse("DAILY_RESULT_EXISTS");
-  }
-
-  const { error } = await client.from("daily_drafts").upsert(
-    {
-      user_id: session.userId,
-      platform_day: today,
-      draft: draftPayload,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
-  );
+  const { data, error } = await client.rpc("upsert_daily_draft", {
+    p_user: session.userId,
+    p_platform_day: today,
+    p_draft: draftPayload,
+  });
 
   if (error) {
+    return mapRpcErrorResponse(error);
+  }
+
+  const parsed = dailyDraftResponseSchema.safeParse(data);
+  if (!parsed.success) {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 
-  return createGameSuccessResponse(dailyDraftResponseSchema.parse({ saved: true }));
+  return createGameSuccessResponse(parsed.data);
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { resolveRpcErrorCode } from "@/lib/api/game-errors";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
@@ -51,15 +52,26 @@ async function handlePOST(request: Request): Promise<Response> {
     return body.response;
   }
 
-  const { data, error } = await createSupabaseServiceRoleClient().rpc(
-    "close_blitz_run",
-    {
-      p_user: session.userId,
-      p_run_id: body.data.run_id,
-    },
-  );
+  const client = createSupabaseServiceRoleClient();
+  const { data, error } = await client.rpc("close_blitz_run", {
+    p_user: session.userId,
+    p_run_id: body.data.run_id,
+  });
 
   if (error) {
+    if (resolveRpcErrorCode(error.message) === "WINDOW_CLOSED") {
+      // Mark timed-out runs expired outside the rolled-back RPC so the user can
+      // immediately start a new run without waiting on stale open state cleanup.
+      await client
+        .from("blitz_runs")
+        .update({
+          status: "expired",
+          closed_at: new Date().toISOString(),
+        })
+        .eq("id", body.data.run_id)
+        .eq("user_id", session.userId)
+        .eq("status", "open");
+    }
     return mapRpcErrorResponse(error);
   }
 

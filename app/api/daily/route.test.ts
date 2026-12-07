@@ -224,4 +224,25 @@ describe("GET /api/daily", () => {
     const logicStage = parsed.stages.find((stage) => stage.game === "logic_grid");
     expect(logicStage?.game === "logic_grid" && logicStage.puzzleId).toBe(101);
   });
+
+  it("keeps today's daily bundle deterministic across BETTER_AUTH_SECRET rotation when MADARIK_GAME_SIGNING_SECRET is set", async () => {
+    createReadClientMock();
+    mocks.getServerEnv.mockReturnValue({
+      MADARIK_LAUNCH_DATE: "2026-11-23",
+      BETTER_AUTH_SECRET: "auth-secret-alpha-0123456789012345678901",
+      MADARIK_GAME_SIGNING_SECRET: "game-signing-secret-0123456789abcdef01",
+    });
+
+    const first = dailyBundlePayloadSchema.parse(await (await GET()).json());
+
+    createReadClientMock();
+    mocks.getServerEnv.mockReturnValue({
+      MADARIK_LAUNCH_DATE: "2026-11-23",
+      BETTER_AUTH_SECRET: "auth-secret-beta-rotated-98765432109876",
+      MADARIK_GAME_SIGNING_SECRET: "game-signing-secret-0123456789abcdef01",
+    });
+
+    const second = dailyBundlePayloadSchema.parse(await (await GET()).json());
+    expect(second).toEqual(first);
+  });
 });

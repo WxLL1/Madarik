@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { buildGlobalSecurityHeaders } from "./lib/security-headers";
+
 const nextConfig: NextConfig = {
   /* config options here */
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
@@ -20,20 +22,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: [
-          {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
-          },
-          {
-            key: "X-Frame-Options",
-            value: "DENY",
-          },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-        ],
+        headers: buildGlobalSecurityHeaders(),
       },
       {
         source: "/sw.js",

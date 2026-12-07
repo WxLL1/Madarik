@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
-import { getServerEnv } from "@/lib/env.server";
+import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 
 const guestBlitzTokenPayloadSchema = z
   .strictObject({
@@ -34,7 +34,7 @@ function computeSignature(encodedPayload: string, secret: string): string {
  */
 export function signGuestBlitzRunToken(
   payload: GuestBlitzRunTokenPayload,
-  secret = getServerEnv().BETTER_AUTH_SECRET,
+  secret = getGameSigningSecret(),
 ): string {
   const validated = guestBlitzTokenPayloadSchema.parse(payload);
   const encodedPayload = Buffer.from(JSON.stringify(validated), "utf8").toString(
@@ -50,7 +50,7 @@ export function signGuestBlitzRunToken(
  */
 export function verifyGuestBlitzRunToken(
   token: string,
-  secret = getServerEnv().BETTER_AUTH_SECRET,
+  secret = getGameSigningSecret(),
 ): GuestBlitzRunTokenPayload | null {
   const parts = token.split(".");
   if (parts.length !== 2) {

@@ -90,10 +90,10 @@ Highest-priority production hardening. Closes confirmed security leaks, prevents
 - [x] **E1.4** Restore reproducible Git database migrations `[SEC-02]`:
   - Export the exact schema DDL for the 10 uncommitted Phase 2 tables (`user_stats`, `game_progress`, `game_results`, `daily_challenge_completions`, `user_milestones`, `achievements`, `user_achievements`, `sudoku_puzzles`, `logic_puzzles`, `blitz_questions`, `blitz_runs`, `profiles`, Better Auth tables as needed) into an idempotent baseline migration (`supabase/migrations/20261126000000_baseline_phase2_tables.sql` using `CREATE TABLE IF NOT EXISTS`).
   - Verify a full clean rebuild (`supabase db reset` or disposable branch) applies all migrations end-to-end without error and passes `npm run verify:rls`.
-- [ ] **E1.5** Add HTTP security headers and separate signing secrets (`security-and-hardening`) `[SEC-01]`:
+- [x] **E1.5** Add HTTP security headers and separate signing secrets (`security-and-hardening`) `[SEC-01]`:
   - Add `Content-Security-Policy` (scoped to `'self'`, Next.js inline/script requirements, and local Google fonts), `Strict-Transport-Security`, `Permissions-Policy` (`camera=(), microphone=(), geolocation=()`), and `Cross-Origin-Opener-Policy: same-origin-allow-popups` to `next.config.ts` `headers()`.
   - Add `MADARIK_GAME_SIGNING_SECRET` to `lib/env.server.ts` and `.env.example` (falling back to `BETTER_AUTH_SECRET` if unset during rollout) for Sudoku challenge tokens, Speed Blitz guest tokens, and Daily bundle PRNG seeds so rotating auth secrets never alters today's daily puzzle.
-- [ ] **E1.6** SQL migration to close concurrency races, XP exploits, and RPC bugs (`supabase-postgres-best-practices`) `[SEC-03]`:
+- [x] **E1.6** SQL migration to close concurrency races, XP exploits, and RPC bugs (`supabase-postgres-best-practices`) `[SEC-03]`:
   - **`record_game_result`:**
     - Move `INSERT/SELECT ... FROM public.user_stats WHERE user_id = p_user FOR UPDATE` to the **top** of the function before reading Sudoku solve counts, N-Back unlock level, or daily existence (fixes concurrent unlock re-locking / N-Back demotion).
     - Add duplicate-solve guards (or first-solve-only XP) for `logic_grid` and `word_connections` keyed on `(user_id, payload->>'puzzle_id')`.

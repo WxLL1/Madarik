@@ -314,4 +314,23 @@ describe("sudoku challenge token", () => {
     });
     expect(() => verifySudokuChallengeToken(validToken, { secret: "" })).toThrow();
   });
+
+  it("uses MADARIK_GAME_SIGNING_SECRET when set so BETTER_AUTH_SECRET rotation does not invalidate tokens", () => {
+    vi.stubEnv("MADARIK_GAME_SIGNING_SECRET", "game-signing-secret-0123456789abcdef01");
+
+    const token = createSudokuChallengeToken({
+      userId: "user-1",
+      size: 4,
+      solution: SIZE_4_SOLUTION,
+    });
+
+    // Rotating BETTER_AUTH_SECRET does not affect Sudoku challenge token verification.
+    vi.stubEnv("BETTER_AUTH_SECRET", "rotated-auth-secret-fedcba987654321000");
+
+    const verified = verifySudokuChallengeToken(token, { expectedUserId: "user-1" });
+    expect(verified).not.toBeNull();
+    expect(
+      verifySudokuChallengeToken(token, { secret: process.env.BETTER_AUTH_SECRET }),
+    ).toBeNull();
+  });
 });

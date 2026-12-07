@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-import {
-  DAILY_STAGE_COUNT,
-  dailyStageSummarySchema,
-} from "@/lib/game/daily-bundle";
+import { DAILY_STAGE_COUNT, dailyStageSummarySchema } from "@/lib/game/daily-bundle";
 import { civilDateSchema } from "@/lib/game/civil-date-schema";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 
@@ -26,6 +23,7 @@ export const dailyStateResponseSchema = z.strictObject({
     })
     .nullable(),
   draft: dailyDraftSchema.nullable(),
+  session_token: z.string().min(1).nullable().optional(),
 });
 export type DailyStateResponse = z.infer<typeof dailyStateResponseSchema>;
 
@@ -88,6 +86,7 @@ export function buildDailyStateResponse(input: {
   today: CivilDate;
   resultRow: { payload: unknown } | null;
   draftRow: { platform_day: string; draft: unknown } | null;
+  sessionToken?: string | null;
 }): DailyStateResponse {
   return dailyStateResponseSchema.parse({
     day: input.today,
@@ -96,5 +95,6 @@ export function buildDailyStateResponse(input: {
       input.draftRow !== null && input.draftRow.platform_day === input.today
         ? parseDailyDraftPayload(input.draftRow.draft)
         : null,
+    ...(input.sessionToken !== undefined ? { session_token: input.sessionToken } : {}),
   });
 }

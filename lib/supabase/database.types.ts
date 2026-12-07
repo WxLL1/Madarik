@@ -425,6 +425,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      daily_bundles: {
+        Row: {
+          platform_day: string;
+          logic_puzzle_id: number;
+          created_at: string;
+        };
+        Insert: {
+          platform_day: string;
+          logic_puzzle_id: number;
+          created_at?: string;
+        };
+        Update: {
+          platform_day?: string;
+          logic_puzzle_id?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      api_rate_limits: {
+        Row: {
+          rate_key: string;
+          window_start_ms: number;
+          request_count: number;
+          expires_at: string;
+        };
+        Insert: {
+          rate_key: string;
+          window_start_ms: number;
+          request_count?: number;
+          expires_at: string;
+        };
+        Update: {
+          rate_key?: string;
+          window_start_ms?: number;
+          request_count?: number;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
+      consumed_session_nonces: {
+        Row: {
+          nonce: string;
+          user_id: string;
+          game: string;
+          consumed_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          nonce: string;
+          user_id: string;
+          game: string;
+          consumed_at?: string;
+          expires_at: string;
+        };
+        Update: {
+          nonce?: string;
+          user_id?: string;
+          game?: string;
+          consumed_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -594,6 +657,48 @@ export type Database = {
           p_t3?: number;
         };
         Returns: unknown;
+      };
+      get_or_pin_daily_logic: {
+        Args: {
+          p_platform_day: string;
+          p_size: number;
+          p_difficulty: string;
+          p_rand: number;
+        };
+        Returns: Array<{
+          id: number;
+          size: number;
+          payload: unknown;
+        }>;
+      };
+      check_rate_limit: {
+        Args: {
+          p_key: string;
+          p_max_requests: number;
+          p_window_ms: number;
+        };
+        Returns: {
+          allowed: boolean;
+          remaining: number;
+          reset_at_ms: number;
+          retry_after_seconds: number;
+        };
+      };
+      claim_session_nonce: {
+        Args: {
+          p_nonce: string;
+          p_user_id: string;
+          p_game: string;
+          p_expires_at: string;
+        };
+        Returns: boolean;
+      };
+      release_session_nonce: {
+        Args: {
+          p_nonce: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
     };
   };

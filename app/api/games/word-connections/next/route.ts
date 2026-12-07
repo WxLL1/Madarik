@@ -4,9 +4,11 @@ import { z } from "zod";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { createGameSessionToken } from "@/lib/api/game-session-token";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { fetchCachedWordConnectionsNextForUser } from "@/lib/api/user-state-server";
 import { wordConnectionsNextResponseSchema } from "@/lib/api/word-connections";
 import { getSession } from "@/lib/auth-session";
@@ -16,8 +18,14 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const WORD_CONNECTIONS_GUEST_RATE_LIMIT_MAX_REQUESTS = 30;
 const GUEST_RATE_LIMIT_WINDOW_MS = 60_000;
-const guestNextRateLimiter = new FixedWindowRateLimiter(
+const guestNextRateLimiter = new DistributedRateLimiter(
+  "word_connections_next_guest",
   WORD_CONNECTIONS_GUEST_RATE_LIMIT_MAX_REQUESTS,
+  GUEST_RATE_LIMIT_WINDOW_MS,
+);
+const userNextRateLimiter = new DistributedRateLimiter(
+  "word_connections_next_user",
+  60,
   GUEST_RATE_LIMIT_WINDOW_MS,
 );
 
@@ -57,11 +65,11 @@ async function handleGET(request: Request): Promise<Response> {
   }
 
   const session = await getSession();
-  if (session === null) {
-    const rateLimit = guestNextRateLimiter.consume(getRateLimitKey(request.headers));
-    if (!rateLimit.allowed) {
-      return createGameErrorResponse("RATE_LIMITED");
-    }
+  const rateLimit = session
+    ? await userNextRateLimiter.consume(`user:${session.user.id}`)
+    : await guestNextRateLimiter.consume(`ip:${getRateLimitKey(request.headers)}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const today = getRiyadhToday(new Date());
@@ -103,12 +111,21 @@ async function handleGET(request: Request): Promise<Response> {
     return createGameErrorResponse("PUZZLE_UNAVAILABLE");
   }
 
+  const userId = session?.user.id ?? null;
   return createGameSuccessResponse(
     wordConnectionsNextResponseSchema.parse({
       puzzle: parsed.data.puzzle,
       repeat: parsed.data.repeat,
       solvedCount: parsed.data.solved_count,
       totalCount: parsed.data.total_count,
+      session_token:
+        userId !== null
+          ? createGameSessionToken({
+              userId,
+              game: "word_connections",
+              puzzleId: parsed.data.puzzle.id,
+            })
+          : null,
     }),
   );
 }

@@ -1,18 +1,24 @@
 import { dailyDraftResponseSchema } from "@/lib/api/daily-state";
-import { dailyDraftSchema } from "@/lib/api/game-payloads";
+import { dailyDraftRequestSchema } from "@/lib/api/game-payloads";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import {
+  getDailyStagesMinimumDurationMs,
+  hasElapsedMinimumDuration,
+  verifyGameSessionToken,
+} from "@/lib/api/game-session-token";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { isValidDailyBundleDraft } from "@/lib/game/daily-bundle";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-const draftRateLimiter = new FixedWindowRateLimiter(20, 60_000);
+const draftRateLimiter = new DistributedRateLimiter("daily_draft", 20, 60_000);
 
 /**
  * POST /api/games/daily/draft: upserts the signed-in user's stage-by-stage
@@ -20,7 +26,7 @@ const draftRateLimiter = new FixedWindowRateLimiter(20, 60_000);
  * localStorage.
  */
 export async function POST(request: Request): Promise<Response> {
-  return withGameRoute(() => handlePOST(request));
+  return withGameRoute(() => handlePOST(request), "/api/games/daily/draft");
 }
 
 async function handlePOST(request: Request): Promise<Response> {
@@ -29,19 +35,38 @@ async function handlePOST(request: Request): Promise<Response> {
     return session.response;
   }
 
-  const rateLimit = draftRateLimiter.consume(getRateLimitKey(request.headers));
+  const rateLimit = await draftRateLimiter.consume(`user:${session.userId}`);
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
-  const body = await parseGameBody(dailyDraftSchema, request);
+  const body = await parseGameBody(dailyDraftRequestSchema, request);
   if (!body.ok) {
     return body.response;
   }
 
   const today = getRiyadhToday(new Date());
-  if (!isValidDailyBundleDraft(body.data, today)) {
+  const { session_token: sessionToken, ...draftPayload } = body.data;
+  const verifiedToken = verifyGameSessionToken(sessionToken, {
+    expectedUserId: session.userId,
+    expectedGame: "daily_puzzle",
+    expectedDay: today,
+  });
+  if (verifiedToken === null) {
     return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
+  if (!isValidDailyBundleDraft(draftPayload, today)) {
+    return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
+  const minimumMs = getDailyStagesMinimumDurationMs(
+    today,
+    verifiedToken.draftCount ?? 0,
+    draftPayload.completedStages.length,
+  );
+  if (!hasElapsedMinimumDuration(verifiedToken, minimumMs)) {
+    return createGameErrorResponse("INVALID_RESULT");
   }
 
   const client = createSupabaseServiceRoleClient();
@@ -65,7 +90,7 @@ async function handlePOST(request: Request): Promise<Response> {
     {
       user_id: session.userId,
       platform_day: today,
-      draft: body.data,
+      draft: draftPayload,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" },

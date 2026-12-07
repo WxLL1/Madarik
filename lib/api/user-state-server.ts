@@ -8,6 +8,7 @@ import {
   buildDailyStateResponse,
   type DailyStateResponse,
 } from "@/lib/api/daily-state";
+import { createGameSessionToken } from "@/lib/api/game-session-token";
 import {
   logicCatalogItemSchema,
   logicNextPuzzleSchema,
@@ -33,6 +34,7 @@ import {
   getCachedLogicPuzzleById,
   getCachedWordConnectionsPool,
 } from "@/lib/api/public-cache";
+import { logServerError } from "@/lib/api/server-log";
 import type { WordConnectionsNextResponse } from "@/lib/api/word-connections";
 import { getRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
@@ -55,7 +57,15 @@ export const getCachedRequestMeSummary = cache(
         userId,
         today,
       );
-    } catch {
+    } catch (error) {
+      logServerError(
+        {
+          event: "ssr_me_summary_fallback",
+          code: "ME_SUMMARY_FAILED",
+          details: { today },
+        },
+        error,
+      );
       return null;
     }
   },
@@ -132,7 +142,7 @@ export async function fetchDailyStateForUser(
     return null;
   }
 
-  return buildDailyStateResponse({
+  const initialState = buildDailyStateResponse({
     today,
     resultRow:
       parsed.data.result_payload === null
@@ -142,6 +152,27 @@ export async function fetchDailyStateForUser(
       parsed.data.draft_day === null
         ? null
         : { platform_day: parsed.data.draft_day, draft: parsed.data.draft },
+  });
+
+  if (initialState.result !== null) {
+    return initialState;
+  }
+
+  const sessionToken = createGameSessionToken({
+    userId,
+    game: "daily_puzzle",
+    day: today,
+    draftCount: initialState.draft?.completedStages.length ?? 0,
+  });
+
+  return buildDailyStateResponse({
+    today,
+    resultRow: null,
+    draftRow:
+      parsed.data.draft_day === null
+        ? null
+        : { platform_day: parsed.data.draft_day, draft: parsed.data.draft },
+    sessionToken,
   });
 }
 
@@ -204,7 +235,10 @@ async function fetchLogicCatalog(
 async function fetchApprovedLogicPuzzleById(
   client: SupabaseClient<Database>,
   puzzleId: number,
-): Promise<{ readonly ok: true; readonly puzzle: LogicNextPuzzle | null } | { readonly ok: false }> {
+): Promise<
+  | { readonly ok: true; readonly puzzle: LogicNextPuzzle | null }
+  | { readonly ok: false }
+> {
   const { data, error } = await client
     .from("logic_puzzles")
     .select("id, size, payload")
@@ -284,8 +318,7 @@ export async function fetchCachedLogicNextForUser(options: {
     return { ok: false, code: "PUZZLE_UNAVAILABLE" };
   }
 
-  const solvedSet =
-    userId !== null ? await fetchSolvedLogicIds(client, userId) : null;
+  const solvedSet = userId !== null ? await fetchSolvedLogicIds(client, userId) : null;
 
   if (userId !== null && solvedSet === null) {
     return { ok: false, code: "PUZZLE_UNAVAILABLE" };
@@ -423,6 +456,14 @@ export async function fetchCachedWordConnectionsNextForUser(options: {
     repeat,
     solvedCount: solvedIds.size,
     totalCount: pool.length,
+    session_token:
+      userId !== null
+        ? createGameSessionToken({
+            userId,
+            game: "word_connections",
+            puzzleId: chosen.id,
+          })
+        : null,
   };
 }
 

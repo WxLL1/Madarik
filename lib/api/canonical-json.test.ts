@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { canonicalJson, sameJsonPayload } from "@/lib/api/canonical-json";
+import {
+  CANONICAL_JSON_MAX_BYTES,
+  CANONICAL_JSON_MAX_DEPTH,
+  CANONICAL_JSON_MAX_KEYS,
+  CanonicalJsonLimitError,
+  canonicalJson,
+  sameJsonPayload,
+} from "@/lib/api/canonical-json";
 
 describe("canonicalJson", () => {
   it("serializes object keys in a stable order", () => {
@@ -40,5 +47,25 @@ describe("sameJsonPayload", () => {
     expect(sameJsonPayload({ a: 1 }, { a: 2 })).toBe(false);
     expect(sameJsonPayload([1, 2], [2, 1])).toBe(false);
     expect(sameJsonPayload({ a: 1 }, [1])).toBe(false);
+  });
+
+  it("enforces depth, key-count, and byte-size limits without throwing in sameJsonPayload", () => {
+    let deep: unknown = { leaf: 1 };
+    for (let i = 0; i < CANONICAL_JSON_MAX_DEPTH; i++) {
+      deep = { child: deep };
+    }
+    expect(() => canonicalJson(deep)).toThrow(CanonicalJsonLimitError);
+    expect(sameJsonPayload(deep, deep)).toBe(false);
+
+    const manyKeys: Record<string, number> = {};
+    for (let i = 0; i <= CANONICAL_JSON_MAX_KEYS; i++) {
+      manyKeys[`k${i}`] = 1;
+    }
+    expect(() => canonicalJson(manyKeys)).toThrow(CanonicalJsonLimitError);
+    expect(sameJsonPayload(manyKeys, manyKeys)).toBe(false);
+
+    const huge = { s: "a".repeat(CANONICAL_JSON_MAX_BYTES) };
+    expect(() => canonicalJson(huge)).toThrow(CanonicalJsonLimitError);
+    expect(sameJsonPayload(huge, huge)).toBe(false);
   });
 });

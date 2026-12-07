@@ -72,17 +72,26 @@ run, combo, and a weekly DB leaderboard); every game on the home page as an
 individual card; a leaderboard section in the Brain Challenge area; and the
 pinned copy replacements of PRD §2/§5.18.
 
-Founder decisions (locked 2026-11-26):
+Founder decisions (locked 2026-11-26; reconciled 2026-12-07 in `tasks3.md` `E0`):
 
 - Guests play every game without an account; saving, XP, streaks, and
   leaderboards require sign-in.
-- Sign-in = email + password plus Google and GitHub social providers, each
-  enabled only when its credentials exist in the environment.
+- Sign-in = OAuth-only via Google and GitHub social providers, each enabled
+  only when its credentials exist in the environment (`emailAndPassword`
+  disabled in `lib/auth.ts`; superseded earlier `email + password` draft).
+- Daily Puzzle (`/daily`) = shared 6-stage gauntlet (`daily_puzzle`) combining
+  all 6 games, alongside always-available standalone Word Connections
+  (`/word-connections`); leaderboards are restricted to `speed_blitz` (weekly)
+  and `xp` (cumulative `total_xp`), per-game leaderboards removed.
 - Weekend Speed Blitz is always playable; its weekly window is Sunday 00:00 →
   Saturday 24:00 Asia/Riyadh (the week ends with the Fri–Sat weekend; the
   reset is implicit via `week_start`, and personal bests are preserved
   forever).
 - Mini Sudoku: 4×4 → 6×6 → 9×9, classic rectangular regions.
+
+> Note: Phase 2 (`P0–P8`) and the `tasks2.md` expansion (`C0–C5`) are
+> implemented. Remaining Phase 2 launch gates (`P9.1–P9.5`) are formally
+> verified and closed at the end of Phase 3 in `tasks3.md` (`E10.4`).
 
 Canonical rules live in the PRD (§5.6–§5.11 systems, §5.12–§5.18 games and
 surfaces). Dependency order: P0 → P1 → P2 → (P3 ∥ P4) → P5 → P6 → P7 → P8 →

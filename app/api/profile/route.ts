@@ -3,14 +3,18 @@ import { connection } from "next/server";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   isGameRouteFailure,
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { meProfileRowSchema } from "@/lib/api/me";
 import { profileUpdateSchema } from "@/lib/auth-forms";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const profileRateLimiter = new DistributedRateLimiter("profile", 15, 60_000);
 
 /**
  * POST /api/profile (PRD §5.6): saves the signed-in user's chosen MSA display
@@ -27,6 +31,11 @@ async function handlePOST(request: Request): Promise<Response> {
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
+  }
+
+  const rateLimit = await profileRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(profileUpdateSchema, request);

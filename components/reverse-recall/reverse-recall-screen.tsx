@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { GamePostError } from "@/lib/api/game-post";
+import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { getReverseRecallProgress } from "@/lib/api/me";
+import { startClientGameSession } from "@/lib/api/start-game-session";
 import {
   appendReverseRecallDigit,
   backspaceReverseRecallDigit,
@@ -27,6 +29,7 @@ import { ReverseRecallStartState } from "./reverse-recall-start-state";
 interface ActiveReverseRecallRun {
   readonly id: number;
   readonly state: ReverseRecallGameState;
+  readonly sessionToken: string | null;
   readonly preSessionBestLength: number | null;
 }
 
@@ -56,6 +59,9 @@ export function ReverseRecallScreen() {
       : null;
 
   const [activeRun, setActiveRun] = useState<ActiveReverseRecallRun | null>(null);
+  const [startingSession, setStartingSession] = useState(false);
+  const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
+  const startingRef = useRef(false);
   const nextRunIdRef = useRef(1);
   const submittedRunIdRef = useRef<number | null>(null);
 
@@ -63,7 +69,35 @@ export function ReverseRecallScreen() {
   const finishMutate = finish.mutate;
 
   const startSession = useCallback(
-    (baselineBestLength?: number | null) => {
+    async (baselineBestLength?: number | null, isReplay = false) => {
+      if (startingRef.current) {
+        return;
+      }
+
+      setStartErrorMessage(null);
+      let sessionToken: string | null = null;
+      if (signedIn) {
+        startingRef.current = true;
+        setStartingSession(true);
+        try {
+          sessionToken = await startClientGameSession("reverse_recall");
+        } catch (error) {
+          const message =
+            error instanceof GamePostError
+              ? getGamePostMessage(error.code)
+              : getGamePostMessage("INTERNAL_ERROR");
+          if (isReplay) {
+            toast.error(message);
+          } else {
+            setStartErrorMessage(message);
+          }
+          return;
+        } finally {
+          startingRef.current = false;
+          setStartingSession(false);
+        }
+      }
+
       const runId = nextRunIdRef.current;
       nextRunIdRef.current += 1;
 
@@ -72,6 +106,7 @@ export function ReverseRecallScreen() {
       setActiveRun({
         id: runId,
         state: createReverseRecallSession(),
+        sessionToken,
         preSessionBestLength:
           baselineBestLength !== undefined
             ? baselineBestLength
@@ -132,6 +167,7 @@ export function ReverseRecallScreen() {
     if (
       !signedIn ||
       activeRun === null ||
+      activeRun.sessionToken === null ||
       activeRun.state.status !== "game_over" ||
       submittedRunIdRef.current === activeRun.id
     ) {
@@ -145,7 +181,7 @@ export function ReverseRecallScreen() {
     }
 
     submittedRunIdRef.current = activeRun.id;
-    finishMutate(payload);
+    finishMutate({ ...payload, session_token: activeRun.sessionToken });
   }, [activeRun, finishMutate, signedIn]);
 
   if (activeRun === null) {
@@ -157,8 +193,10 @@ export function ReverseRecallScreen() {
         statsPending={statsPending}
         statsErrorCode={statsErrorCode}
         isRetryingStats={me.isFetching}
+        starting={startingSession}
+        startErrorMessage={startErrorMessage}
         onRetryStats={() => void me.refetch()}
-        onStart={() => startSession()}
+        onStart={() => void startSession()}
       />
     );
   }
@@ -191,12 +229,19 @@ export function ReverseRecallScreen() {
         resultSummary={finish.data ?? null}
         achievementCatalog={me.data?.achievements}
         onRetryFinish={
-          finishFailure === undefined || finish.isPending || finishPayload === null
+          finishFailure === undefined ||
+          finish.isPending ||
+          finishPayload === null ||
+          activeRun.sessionToken === null
             ? undefined
-            : () => finish.mutate(finishPayload)
+            : () =>
+                finish.mutate({
+                  ...finishPayload,
+                  session_token: activeRun.sessionToken!,
+                })
         }
         onReplay={() =>
-          startSession(
+          void startSession(
             signedIn
               ? Math.max(
                   activeRun.preSessionBestLength ?? 0,
@@ -204,6 +249,7 @@ export function ReverseRecallScreen() {
                   bestLength,
                 )
               : null,
+            true,
           )
         }
         onBackToStart={handleExitToStart}

@@ -9,17 +9,20 @@ import { dailyVerifySchema } from "@/lib/api/game-payloads";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
+import { getSession } from "@/lib/auth-session";
 import { getServerEnv } from "@/lib/env.server";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const DAILY_VERIFY_RATE_LIMIT_MAX_REQUESTS = 30;
-const verifyRateLimiter = new FixedWindowRateLimiter(
+const verifyRateLimiter = new DistributedRateLimiter(
+  "daily_verify",
   DAILY_VERIFY_RATE_LIMIT_MAX_REQUESTS,
   60_000,
 );
@@ -38,9 +41,13 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function handlePOST(request: Request): Promise<Response> {
-  const rateLimit = verifyRateLimiter.consume(getRateLimitKey(request.headers));
+  const session = await getSession();
+  const userId = session?.user?.id ?? null;
+  const rateLimit = await verifyRateLimiter.consume(
+    userId ? `user:${userId}` : `ip:${getRateLimitKey(request.headers)}`,
+  );
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(dailyVerifySchema, request);
@@ -67,10 +74,7 @@ async function handlePOST(request: Request): Promise<Response> {
     const number = getPuzzleNumber(MADARIK_LAUNCH_DATE, today);
     const bundle = await getCachedDailyBundle(today, number);
     const stage = bundle.stages[body.data.stageIndex];
-    if (
-      stage?.game === "logic_grid" &&
-      stage.difficulty === body.data.difficulty
-    ) {
+    if (stage?.game === "logic_grid" && stage.difficulty === body.data.difficulty) {
       cachedPuzzleId = stage.puzzleId;
     }
   } catch {

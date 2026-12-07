@@ -64,6 +64,9 @@ npm run puzzles:review -- --approve <uuid> --confirm-msa --confirm-grouping --co
 
 ```bash
 npm run puzzles:publish
+npm run puzzles:check-buffer
 ```
 
-يجدول ألغاز `word_connections` ذات `usage = 'daily'` وحالة `approved` وموعد `NULL` فقط بالتتابع من `MADARIK_LAUNCH_DATE`. ألغاز البنك (`usage = 'bank'`) لا تُجدول بموعد نشر وتبقى متاحةً دائمًا عبر `/api/games/word-connections/next`.
+يجدول `puzzles:publish` ألغاز `word_connections` ذات `usage = 'daily'` وحالة `approved` وموعد `NULL` فقط بالتتابع من `MADARIK_LAUNCH_DATE`. ألغاز البنك (`usage = 'bank'`) لا تُجدول بموعد نشر وتبقى متاحةً دائمًا عبر `/api/games/word-connections/next`.
+
+ويفحص `puzzles:check-buffer` تغطية اليوم الحالي والأيام المستقبلية المتصلة بتوقيت الرياض (`Asia/Riyadh`) للتأكّد من وجود مخزون يومي معتمد يكفي 14 يومًا على الأقل وفق PRD §6.

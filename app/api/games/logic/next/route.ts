@@ -5,9 +5,10 @@ import { logicSizeSchema } from "@/lib/api/game-payloads";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import {
   fetchCachedLogicNextForUser,
   fetchLogicNextForUser,
@@ -17,8 +18,14 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const LOGIC_GUEST_RATE_LIMIT_MAX_REQUESTS = 30;
 const GUEST_RATE_LIMIT_WINDOW_MS = 60_000;
-const guestNextRateLimiter = new FixedWindowRateLimiter(
+const guestNextRateLimiter = new DistributedRateLimiter(
+  "logic_next_guest",
   LOGIC_GUEST_RATE_LIMIT_MAX_REQUESTS,
+  GUEST_RATE_LIMIT_WINDOW_MS,
+);
+const userNextRateLimiter = new DistributedRateLimiter(
+  "logic_next_user",
+  60,
   GUEST_RATE_LIMIT_WINDOW_MS,
 );
 
@@ -58,16 +65,16 @@ async function handleGET(request: Request): Promise<Response> {
   const requestedId = parsedId === null ? null : parsedId.data;
 
   const session = await getSession();
+  const userId = session?.user?.id ?? null;
 
-  if (session === null) {
-    const rateLimit = guestNextRateLimiter.consume(getRateLimitKey(request.headers));
-    if (!rateLimit.allowed) {
-      return createGameErrorResponse("RATE_LIMITED");
-    }
+  const rateLimit = userId
+    ? await userNextRateLimiter.consume(`user:${userId}`)
+    : await guestNextRateLimiter.consume(`ip:${getRateLimitKey(request.headers)}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const client = createSupabaseServiceRoleClient();
-  const userId = session?.user.id ?? null;
 
   let result;
   try {

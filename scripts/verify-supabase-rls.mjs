@@ -33,6 +33,9 @@ const tables = [
   "blitz_questions",
   "blitz_runs",
   "daily_drafts",
+  "daily_bundles",
+  "api_rate_limits",
+  "consumed_session_nonces",
 ];
 
 for (const table of tables) {
@@ -64,6 +67,10 @@ const progressionFunctions = [
   "get_daily_logic_candidates",
   "get_nback_state",
   "start_blitz_run",
+  "get_or_pin_daily_logic",
+  "check_rate_limit",
+  "claim_session_nonce",
+  "release_session_nonce",
 ];
 
 for (const fn of progressionFunctions) {

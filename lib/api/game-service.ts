@@ -1,15 +1,29 @@
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
 import { UnauthorizedError, requireUser } from "@/lib/auth-session";
 import type { GameKey } from "@/lib/progression/daily-challenges";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import {
+  assertJsonPayloadBounds,
+  CANONICAL_JSON_MAX_BYTES,
+  CanonicalJsonLimitError,
+} from "@/lib/api/canonical-json";
+import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   mapRpcErrorResponse,
 } from "@/lib/api/game-errors";
 import { gameResultSummarySchema, type GameResultSummary } from "@/lib/api/game-result";
+import {
+  claimSessionNonce,
+  releaseSessionNonce,
+  type ClientScoredGameKey,
+  type GameSessionTokenPayload,
+} from "@/lib/api/game-session-token";
 import { safeRevalidateLeaderboard } from "@/lib/api/public-cache";
+import { logServerError } from "@/lib/api/server-log";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 /**
@@ -43,6 +57,60 @@ export function isGameRouteFailure<T>(
   return !result.ok;
 }
 
+class PayloadTooLargeError extends RangeError {
+  constructor() {
+    super(`Request body exceeds ${CANONICAL_JSON_MAX_BYTES} bytes`);
+  }
+}
+
+async function readBoundedRequestText(request: Request): Promise<string> {
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (Number.isFinite(parsedLength) && parsedLength > CANONICAL_JSON_MAX_BYTES) {
+      throw new PayloadTooLargeError();
+    }
+  }
+
+  if (request.body === null) {
+    const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > CANONICAL_JSON_MAX_BYTES) {
+      throw new PayloadTooLargeError();
+    }
+    return text;
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > CANONICAL_JSON_MAX_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder("utf-8", { fatal: true }).decode(merged);
+}
+
 /**
  * Runs a route body so an unexpected failure (configuration, network) still
  * answers with the typed Arabic 500 instead of an HTML error page — the same
@@ -50,15 +118,21 @@ export function isGameRouteFailure<T>(
  */
 export async function withGameRoute(
   handler: () => Promise<Response>,
+  route?: string,
 ): Promise<Response> {
   try {
     return await handler();
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
+    logServerError(
+      { event: "game_route_unhandled_error", route, code: "INTERNAL_ERROR" },
+      error,
+    );
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 }
 
-/** Parses and validates a JSON request body against the route's contract. */
+/** Parses and validates a JSON request body against the route's contract and payload bounds. */
 export async function parseGameBody<T>(
   schema: z.ZodType<T>,
   request: Request,
@@ -66,8 +140,21 @@ export async function parseGameBody<T>(
   let json: unknown;
 
   try {
-    json = await request.json();
-  } catch {
+    const rawText = await readBoundedRequestText(request);
+    json = JSON.parse(rawText);
+    assertJsonPayloadBounds(json);
+  } catch (error) {
+    if (
+      !(error instanceof SyntaxError) &&
+      !(error instanceof PayloadTooLargeError) &&
+      !(error instanceof CanonicalJsonLimitError) &&
+      !(error instanceof TypeError)
+    ) {
+      logServerError(
+        { event: "game_body_read_failed", code: "INVALID_PAYLOAD" },
+        error,
+      );
+    }
     return { ok: false, response: createGameErrorResponse("INVALID_PAYLOAD") };
   }
 
@@ -122,24 +209,86 @@ export async function recordGameResult(options: {
   );
 
   if (error) {
-    return { ok: false, response: mapRpcErrorResponse(error) };
+    const mapped = mapRpcErrorResponse(error);
+    if (mapped.status >= 500) {
+      logServerError(
+        {
+          event: "record_game_result_rpc_failed",
+          details: { game: options.game },
+        },
+        error,
+      );
+    }
+    return { ok: false, response: mapped };
   }
 
   const parsed = gameResultSummarySchema.safeParse(data);
 
   if (!parsed.success) {
+    logServerError(
+      {
+        event: "record_game_result_invalid_summary",
+        code: "INTERNAL_ERROR",
+        details: { game: options.game },
+      },
+      parsed.error,
+    );
     return { ok: false, response: createGameErrorResponse("INTERNAL_ERROR") };
   }
 
-  safeRevalidateLeaderboard(
-    options.game === "speed_blitz" ? "speed_blitz" : "xp",
-  );
+  safeRevalidateLeaderboard(options.game === "speed_blitz" ? "speed_blitz" : "xp");
   return { ok: true, data: parsed.data };
+}
+
+/**
+ * Claims the server-issued session nonce atomically before calling
+ * `record_game_result`, releasing the nonce only if recording failed due to
+ * a retryable 5xx error so transient retry flows work without permitting replay.
+ */
+export async function recordGameResultWithSessionToken(options: {
+  userId: string;
+  game: ClientScoredGameKey;
+  mode: string | null;
+  payload: unknown;
+  score: number;
+  sessionToken: GameSessionTokenPayload;
+  client?: ReturnType<typeof createSupabaseServiceRoleClient>;
+}): Promise<GameRouteResult<GameResultSummary>> {
+  const client = options.client ?? createSupabaseServiceRoleClient();
+  const claimStatus = await claimSessionNonce({
+    client,
+    token: options.sessionToken,
+  });
+
+  if (claimStatus === "replayed") {
+    return { ok: false, response: createGameErrorResponse("INVALID_PAYLOAD") };
+  }
+  if (claimStatus === "error") {
+    return { ok: false, response: createGameErrorResponse("INTERNAL_ERROR") };
+  }
+
+  const result = await recordGameResult({
+    userId: options.userId,
+    game: options.game,
+    mode: options.mode,
+    payload: options.payload,
+    score: options.score,
+  });
+
+  if (!result.ok && result.response.status >= 500) {
+    await releaseSessionNonce({
+      client,
+      token: options.sessionToken,
+    });
+  }
+
+  return result;
 }
 
 export {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   mapRpcErrorResponse,
   gameResultSummarySchema,
 };

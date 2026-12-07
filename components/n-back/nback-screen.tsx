@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { GamePostError } from "@/lib/api/game-post";
+import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
+import { startClientGameSession } from "@/lib/api/start-game-session";
 import {
   advanceNBackStep,
   createNBackSession,
@@ -28,6 +30,7 @@ import { NBackStartState } from "./nback-start-state";
 interface ActiveNBackRun {
   readonly id: number;
   readonly state: NBackSessionState;
+  readonly sessionToken: string | null;
   readonly preSessionUnlockedLevel: NBackLevel;
   readonly preSessionQualifyingSessions: number | null;
 }
@@ -64,6 +67,9 @@ export function NBackScreen() {
 
   const [selectedLevel, setSelectedLevel] = useState<NBackLevel>(2);
   const [activeRun, setActiveRun] = useState<ActiveNBackRun | null>(null);
+  const [startingSession, setStartingSession] = useState(false);
+  const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
+  const startingRef = useRef(false);
   const nextRunIdRef = useRef(1);
   const submittedRunIdRef = useRef<number | null>(null);
 
@@ -78,8 +84,46 @@ export function NBackScreen() {
   const finishMutate = finish.mutate;
 
   const startSession = useCallback(
-    (level: NBackLevel) => {
-      const targetLevel = isNBackLevelUnlocked(level, unlockedLevel) ? level : 2;
+    async (
+      level: NBackLevel,
+      baselineUnlockedLevel: NBackLevel = unlockedLevel,
+      baselineQualifyingSessions: number | null = signedIn &&
+      nBackState.data !== undefined
+        ? nBackState.data.qualifyingTwoBackSessions
+        : null,
+      isReplay = false,
+    ) => {
+      if (startingRef.current) {
+        return;
+      }
+
+      setStartErrorMessage(null);
+      let sessionToken: string | null = null;
+      if (signedIn) {
+        startingRef.current = true;
+        setStartingSession(true);
+        try {
+          sessionToken = await startClientGameSession("n_back");
+        } catch (error) {
+          const message =
+            error instanceof GamePostError
+              ? getGamePostMessage(error.code)
+              : getGamePostMessage("INTERNAL_ERROR");
+          if (isReplay) {
+            toast.error(message);
+          } else {
+            setStartErrorMessage(message);
+          }
+          return;
+        } finally {
+          startingRef.current = false;
+          setStartingSession(false);
+        }
+      }
+
+      const targetLevel = isNBackLevelUnlocked(level, baselineUnlockedLevel)
+        ? level
+        : 2;
       const runId = nextRunIdRef.current;
       nextRunIdRef.current += 1;
 
@@ -89,11 +133,9 @@ export function NBackScreen() {
       setActiveRun({
         id: runId,
         state: createNBackSession(targetLevel),
-        preSessionUnlockedLevel: unlockedLevel,
-        preSessionQualifyingSessions:
-          signedIn && nBackState.data !== undefined
-            ? nBackState.data.qualifyingTwoBackSessions
-            : null,
+        sessionToken,
+        preSessionUnlockedLevel: baselineUnlockedLevel,
+        preSessionQualifyingSessions: baselineQualifyingSessions,
       });
     },
     [finishReset, nBackState.data, signedIn, unlockedLevel],
@@ -123,6 +165,7 @@ export function NBackScreen() {
     if (
       !signedIn ||
       activeRun === null ||
+      activeRun.sessionToken === null ||
       activeRun.state.status !== "finished" ||
       submittedRunIdRef.current === activeRun.id
     ) {
@@ -136,7 +179,7 @@ export function NBackScreen() {
     }
 
     submittedRunIdRef.current = activeRun.id;
-    finishMutate(payload);
+    finishMutate({ ...payload, session_token: activeRun.sessionToken });
   }, [activeRun, finishMutate, signedIn]);
 
   if (activeRun === null) {
@@ -151,9 +194,11 @@ export function NBackScreen() {
         statsPending={statsPending}
         stateErrorCode={stateErrorCode}
         isRetryingState={nBackState.isFetching}
+        starting={startingSession}
+        startErrorMessage={startErrorMessage}
         onRetryState={() => void nBackState.refetch()}
         onSelectLevel={setSelectedLevel}
-        onStart={() => startSession(effectiveSelectedLevel)}
+        onStart={() => void startSession(effectiveSelectedLevel)}
       />
     );
   }
@@ -190,30 +235,26 @@ export function NBackScreen() {
         promotion={promotion}
         achievementCatalog={me.data?.achievements}
         onRetryFinish={
-          finishFailure === undefined || finish.isPending || finishPayload === null
+          finishFailure === undefined ||
+          finish.isPending ||
+          finishPayload === null ||
+          activeRun.sessionToken === null
             ? undefined
-            : () => finish.mutate(finishPayload)
+            : () =>
+                finish.mutate({
+                  ...finishPayload,
+                  session_token: activeRun.sessionToken!,
+                })
         }
         onReplay={(level) => {
           const nextUnlocked = promotion?.unlockedLevel ?? unlockedLevel;
-          const target = isNBackLevelUnlocked(level, nextUnlocked) ? level : 2;
-          const runId = nextRunIdRef.current;
-          nextRunIdRef.current += 1;
-
-          finish.reset();
-          submittedRunIdRef.current = null;
-          setSelectedLevel(target);
-          setActiveRun({
-            id: runId,
-            state: createNBackSession(target),
-            preSessionUnlockedLevel: nextUnlocked,
-            preSessionQualifyingSessions:
-              signedIn && promotion !== null
-                ? promotion.qualifyingSessions
-                : signedIn && nBackState.data !== undefined
-                  ? qualifyingSessions
-                  : null,
-          });
+          const nextQualifying =
+            signedIn && promotion !== null
+              ? promotion.qualifyingSessions
+              : signedIn && nBackState.data !== undefined
+                ? qualifyingSessions
+                : null;
+          void startSession(level, nextUnlocked, nextQualifying, true);
         }}
         onBackToStart={handleExitToStart}
       />

@@ -6,6 +6,7 @@ import { LogicSurface } from "@/components/logic-grid/logic-surface";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchCachedLogicNextForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
+import { toClientSessionUser } from "@/lib/auth-user";
 import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { createQueryClient } from "@/lib/query-client";
 import { LOGIC_NEXT_QUERY_KEY } from "@/lib/query-keys";
@@ -23,7 +24,10 @@ export function LogicPrefetchFallback() {
           اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.
         </p>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center" aria-hidden="true">
+      <div
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+        aria-hidden="true"
+      >
         <div className="grid grid-cols-3 gap-1.5 sm:min-w-52 sm:flex-1">
           <Skeleton className="h-11 rounded-lg" />
           <Skeleton className="h-11 rounded-lg" />
@@ -50,11 +54,7 @@ export function LogicPrefetchFallback() {
   );
 }
 
-export async function LogicPrefetch({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+export async function LogicPrefetch({ children }: { readonly children: ReactNode }) {
   await connection();
   const queryClient = createQueryClient();
 
@@ -84,7 +84,7 @@ export async function LogicPrefetch({
   }
 
   return (
-    <ServerSessionProvider user={session?.user ?? null}>
+    <ServerSessionProvider user={toClientSessionUser(session?.user)}>
       <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
     </ServerSessionProvider>
   );

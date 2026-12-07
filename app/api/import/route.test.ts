@@ -25,6 +25,7 @@ vi.mock("@/lib/supabase.server", () => ({
 import { POST as importProgress } from "@/app/api/import/route";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { progressImportSummarySchema } from "@/lib/api/import";
+import { clearDistributedRateLimitFallbacksForTests } from "@/lib/api/ip-rate-limit";
 import { createSupabaseClientMock } from "@/lib/testing/supabase-mock";
 
 const SUMMARY = {
@@ -62,6 +63,7 @@ function post(body: unknown, ip = "10.0.0.1"): Request {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  clearDistributedRateLimitFallbacksForTests();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-29T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);

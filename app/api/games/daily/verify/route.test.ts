@@ -6,8 +6,12 @@ import {
   dailyVerifyResponseSchema,
   POST as postVerify,
 } from "@/app/api/games/daily/verify/route";
-import { verifyDailySudokuSolution } from "@/lib/api/daily-server";
+import {
+  clearDailySudokuCacheForTests,
+  verifyDailySudokuSolution,
+} from "@/lib/api/daily-server";
 import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
+import * as sudokuGenerator from "@/lib/game/sudoku-generator";
 import { createTestPuzzle } from "@/lib/game/test-fixtures";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -177,7 +181,10 @@ describe("POST /api/games/daily/verify", () => {
     const validRes = await postVerify(
       new Request("https://madarik.example/api/games/daily/verify", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.31" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.31",
+        },
         body: JSON.stringify({
           game: "sudoku",
           stageIndex: sudokuSlot.stageIndex,
@@ -195,7 +202,10 @@ describe("POST /api/games/daily/verify", () => {
     const wrongRes = await postVerify(
       new Request("https://madarik.example/api/games/daily/verify", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.32" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.32",
+        },
         body: JSON.stringify({
           game: "sudoku",
           stageIndex: sudokuSlot.stageIndex,
@@ -233,7 +243,10 @@ describe("POST /api/games/daily/verify", () => {
     const res = await postVerify(
       new Request("https://madarik.example/api/games/daily/verify", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.33" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.33",
+        },
         body: JSON.stringify({
           game: "logic_grid",
           stageIndex: logicSlot.stageIndex,
@@ -247,5 +260,54 @@ describe("POST /api/games/daily/verify", () => {
     expect(dailyVerifyResponseSchema.parse(await res.json())).toEqual({
       valid: true,
     });
+  });
+
+  it("caches derived daily Sudoku solutions across repeated verifications", async () => {
+    clearDailySudokuCacheForTests();
+    const generateSpy = vi.spyOn(sudokuGenerator, "generateUniqueSudoku");
+    const plan = buildDailyStagePlan("2026-12-01");
+    const sudokuSlot = plan.find((slot) => slot.game === "sudoku")!;
+
+    mockLogicDb([
+      {
+        id: 10,
+        size: 3,
+        payload: {
+          title: "لغز",
+          categories: [
+            { label: "أ", items: ["1", "2", "3"] },
+            { label: "ب", items: ["س", "ص", "ع"] },
+            { label: "ج", items: ["ق", "ك", "ل"] },
+          ],
+          clues: [],
+        },
+      },
+    ]);
+    const dailyRes = await GET();
+    const dailyJson = (await dailyRes.json()) as {
+      stages: Array<{ game: string; givens?: number[]; size?: 4 | 6 }>;
+    };
+    const stage = dailyJson.stages[sudokuSlot.stageIndex];
+    const solved = solveSudokuForTest(stage.givens!, stage.size!);
+
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+
+    expect(
+      verifyDailySudokuSolution(
+        "2026-12-01",
+        sudokuSlot.stageIndex,
+        sudokuSlot.difficulty,
+        solved,
+      ),
+    ).toBe(true);
+    expect(
+      verifyDailySudokuSolution(
+        "2026-12-01",
+        sudokuSlot.stageIndex,
+        sudokuSlot.difficulty,
+        [[0]],
+      ),
+    ).toBe(false);
+    expect(generateSpy).toHaveBeenCalledTimes(1);
   });
 });

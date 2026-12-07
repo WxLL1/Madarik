@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
 import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
+import { toClientSessionUser } from "@/lib/auth-user";
 import { DAILY_PUZZLE_QUERY_KEY, DAILY_STATE_QUERY_KEY } from "@/lib/query-keys";
 import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
@@ -24,8 +25,8 @@ export function DailyPrefetchFallback() {
         <Skeleton className="h-5 w-14 rounded-full" aria-hidden="true" />
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة
-        الست بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
+        جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة الست
+        بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
       </p>
       <div
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
@@ -36,7 +37,10 @@ export function DailyPrefetchFallback() {
         ))}
       </div>
       <div className="flex min-h-80 flex-col gap-4 rounded-xl border bg-card/60 p-3.5 sm:min-h-144 sm:p-6">
-        <div className="flex items-center justify-between border-b pb-3" aria-hidden="true">
+        <div
+          className="flex items-center justify-between border-b pb-3"
+          aria-hidden="true"
+        >
           <Skeleton className="h-7 w-44" />
           <Skeleton className="h-6 w-20 rounded-full" />
         </div>
@@ -46,11 +50,7 @@ export function DailyPrefetchFallback() {
   );
 }
 
-export async function DailyPrefetch({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+export async function DailyPrefetch({ children }: { readonly children: ReactNode }) {
   await connection();
   const today = getRiyadhToday(new Date());
   const { MADARIK_LAUNCH_DATE } = getServerEnv();
@@ -68,8 +68,7 @@ export async function DailyPrefetch({
     queryClient.setQueryData([DAILY_PUZZLE_QUERY_KEY, today], bundleResult.value);
   }
 
-  const session =
-    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   const userId = session?.user.id ?? null;
   if (userId !== null) {
     try {
@@ -87,7 +86,7 @@ export async function DailyPrefetch({
   }
 
   return (
-    <ServerSessionProvider user={session?.user ?? null}>
+    <ServerSessionProvider user={toClientSessionUser(session?.user)}>
       <RiyadhTodayProvider value={today}>
         <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
       </RiyadhTodayProvider>

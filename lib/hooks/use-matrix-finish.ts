@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { MatrixFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { LEADERBOARDS_QUERY_KEY } from "./use-leaderboard";
@@ -19,7 +20,7 @@ export function useMatrixFinish() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { best_level: number }) =>
+    mutationFn: (input: MatrixFinishRequestInput) =>
       postGameJson("/api/games/matrix/finish", input, gameResultSummarySchema),
     retry: false,
     onSuccess: () => {

@@ -1,7 +1,8 @@
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
 import { drawApprovedBlitzQuestions } from "@/lib/api/speed-blitz-bank";
@@ -9,7 +10,8 @@ import { signGuestBlitzRunToken } from "@/lib/api/speed-blitz-guest-token";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const BLITZ_GUEST_START_LIMIT = 10;
-const guestStartRateLimiter = new FixedWindowRateLimiter(
+const guestStartRateLimiter = new DistributedRateLimiter(
+  "blitz_guest_start",
   BLITZ_GUEST_START_LIMIT,
   60_000,
 );
@@ -24,9 +26,11 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function handlePOST(request: Request): Promise<Response> {
-  const rateLimit = guestStartRateLimiter.consume(getRateLimitKey(request.headers));
+  const rateLimit = await guestStartRateLimiter.consume(
+    `ip:${getRateLimitKey(request.headers)}`,
+  );
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const client = createSupabaseServiceRoleClient();

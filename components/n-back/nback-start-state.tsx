@@ -35,6 +35,8 @@ interface NBackStartStateProps {
   readonly statsPending: boolean;
   readonly stateErrorCode: NBackStateFetchErrorCode | null;
   readonly isRetryingState: boolean;
+  readonly starting?: boolean;
+  readonly startErrorMessage?: string | null;
   readonly onRetryState: () => void;
   readonly onSelectLevel: (level: NBackLevel) => void;
   readonly onStart: () => void;
@@ -58,6 +60,8 @@ export function NBackStartState({
   statsPending,
   stateErrorCode,
   isRetryingState,
+  starting = false,
+  startErrorMessage = null,
   onRetryState,
   onSelectLevel,
   onStart,
@@ -112,7 +116,9 @@ export function NBackStartState({
             ) : plays > 0 ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 عدد الجلسات المكتملة:{" "}
-                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {plays}
+                </bdi>
                 ، وأفضل دقة سُجّلت لك:{" "}
                 <bdi className="tabular-nums font-semibold text-foreground">
                   {bestScore}%
@@ -159,25 +165,37 @@ export function NBackStartState({
             </li>
             <li>
               بعد التهيئة، اختر «متطابق» أو «غير متطابق» قبل انتهاء الوقت (أو اضغط{" "}
-              <bdi className="tabular-nums">1</bdi> و<bdi className="tabular-nums">2</bdi>{" "}
-              من لوحة المفاتيح).
+              <bdi className="tabular-nums">1</bdi> و
+              <bdi className="tabular-nums">2</bdi> من لوحة المفاتيح).
             </li>
             <li>
-              تحقيق دقة <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو
-              أعلى في <bdi className="tabular-nums">{NBACK_PROMOTION_SESSIONS}</bdi> جلسات
-              من <bdi className="tabular-nums">2-Back</bdi> يفتح مستوى{" "}
+              تحقيق دقة <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi>{" "}
+              أو أعلى في <bdi className="tabular-nums">{NBACK_PROMOTION_SESSIONS}</bdi>{" "}
+              جلسات من <bdi className="tabular-nums">2-Back</bdi> يفتح مستوى{" "}
               <bdi className="tabular-nums">3-Back</bdi> عند تسجيل الدخول.
             </li>
           </ol>
+
+          {startErrorMessage && (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertTitle>{startErrorMessage}</AlertTitle>
+            </Alert>
+          )}
 
           <Button
             type="button"
             size="lg"
             className="h-11 min-w-36 self-start"
+            disabled={starting}
             onClick={onStart}
           >
-            <PlayIcon data-icon="inline-start" aria-hidden="true" />
-            ابدأ الجلسة
+            {starting ? (
+              <Spinner aria-hidden="true" data-icon="inline-start" />
+            ) : (
+              <PlayIcon data-icon="inline-start" aria-hidden="true" />
+            )}
+            {starting ? "جارٍ البدء…" : "ابدأ الجلسة"}
           </Button>
         </div>
 
@@ -211,8 +229,8 @@ export function NBackStartState({
           </div>
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
             مثال توضيحي: في الخطوة{" "}
-            <bdi className="tabular-nums">{demoSequence.length}</bdi> يظهر الحرف نفسه الذي
-            ظهر قبل{" "}
+            <bdi className="tabular-nums">{demoSequence.length}</bdi> يظهر الحرف نفسه
+            الذي ظهر قبل{" "}
             {selectedLevel === 2 ? (
               "خطوتين"
             ) : (

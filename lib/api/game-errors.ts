@@ -122,6 +122,7 @@ const noStoreHeaders = {
 export function createGameErrorResponse(
   code: GameErrorCode,
   details?: Record<string, number>,
+  additionalHeaders?: HeadersInit,
 ): Response {
   const definition = errorDefinitions[code];
   const body: GameErrorResponse = {
@@ -132,9 +133,22 @@ export function createGameErrorResponse(
     },
   };
 
+  const headers = new Headers(additionalHeaders);
+  headers.set("Cache-Control", noStoreHeaders["Cache-Control"]);
+  if (code === "RATE_LIMITED" && !headers.has("Retry-After")) {
+    headers.set("Retry-After", "60");
+  }
+
   return Response.json(body, {
     status: definition.status,
-    headers: noStoreHeaders,
+    headers,
+  });
+}
+
+export function createRateLimitErrorResponse(retryAfterSeconds: number): Response {
+  const clamped = Math.max(1, Math.ceil(retryAfterSeconds));
+  return createGameErrorResponse("RATE_LIMITED", undefined, {
+    "Retry-After": String(clamped),
   });
 }
 

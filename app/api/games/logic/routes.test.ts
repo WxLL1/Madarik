@@ -415,6 +415,7 @@ describe("POST /api/games/logic/submit", () => {
 
   it("records the solve when the mapping equals the stored solution", async () => {
     const client = useClient();
+    const fromSpy = vi.spyOn(client.client, "from");
     client.enqueue("logic_puzzles", {
       data: { size: 3, solution: { علي: "أحمر", سارة: "أزرق" } },
       error: null,
@@ -429,6 +430,11 @@ describe("POST /api/games/logic/submit", () => {
     );
 
     expect(response.status).toBe(200);
+    const query = fromSpy.mock.results[0]?.value as {
+      eq: ReturnType<typeof vi.fn>;
+    };
+    expect(query.eq).toHaveBeenCalledWith("id", 2);
+    expect(query.eq).toHaveBeenCalledWith("status", "approved");
     expect(client.rpc).toHaveBeenCalledWith("record_game_result", {
       p_user: "user-1",
       p_game: "logic_grid",
@@ -437,5 +443,31 @@ describe("POST /api/games/logic/submit", () => {
       p_payload: { puzzle_id: 2 },
       p_score: 0,
     });
+  });
+
+  it("rejects draft or unapproved logic puzzles with INVALID_RESULT", async () => {
+    const client = useClient();
+    const fromSpy = vi.spyOn(client.client, "from");
+    client.enqueue("logic_puzzles", {
+      data: null,
+      error: null,
+    });
+
+    const response = await logicSubmit(
+      submit({
+        puzzle_id: 77,
+        mapping: { علي: "أحمر", سارة: "أزرق" },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await response.json()).error.code).toBe(
+      "INVALID_RESULT",
+    );
+    const query = fromSpy.mock.results[0]?.value as {
+      eq: ReturnType<typeof vi.fn>;
+    };
+    expect(query.eq).toHaveBeenCalledWith("status", "approved");
+    expect(client.rpc).not.toHaveBeenCalled();
   });
 });

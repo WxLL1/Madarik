@@ -64,6 +64,9 @@ export function createEventErrorResponse(
   const definition = errorDefinitions[code];
   const headers = new Headers(additionalHeaders);
   headers.set("Cache-Control", noStoreHeaders["Cache-Control"]);
+  if (code === "RATE_LIMITED" && !headers.has("Retry-After")) {
+    headers.set("Retry-After", "60");
+  }
 
   const body: EventErrorResponse = {
     error: { code, message: definition.message },
@@ -72,6 +75,12 @@ export function createEventErrorResponse(
   return Response.json(body, {
     status: definition.status,
     headers,
+  });
+}
+
+export function createEventRateLimitResponse(retryAfterSeconds: number): Response {
+  return createEventErrorResponse("RATE_LIMITED", {
+    "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
   });
 }
 

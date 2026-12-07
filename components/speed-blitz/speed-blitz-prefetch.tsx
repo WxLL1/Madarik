@@ -10,6 +10,7 @@ import {
   getCachedRequestMeSummary,
 } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
+import { toClientSessionUser } from "@/lib/auth-user";
 import { RiyadhTodayProvider } from "@/lib/daily/use-riyadh-today";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
@@ -39,7 +40,10 @@ export function SpeedBlitzPrefetchFallback() {
           <Skeleton className="h-14 w-full rounded-xl" />
           <Skeleton className="h-11 w-40" />
         </div>
-        <div className="flex flex-col gap-2 rounded-xl border bg-card p-4" aria-hidden="true">
+        <div
+          className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+          aria-hidden="true"
+        >
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />
@@ -72,8 +76,7 @@ export async function SpeedBlitzPrefetch({
     );
   }
 
-  const session =
-    sessionResult.status === "fulfilled" ? sessionResult.value : null;
+  const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   const userId = session?.user.id ?? null;
   if (userId !== null) {
     const [blitzStateResult, meResult] = await Promise.allSettled([
@@ -92,7 +95,7 @@ export async function SpeedBlitzPrefetch({
   }
 
   return (
-    <ServerSessionProvider user={session?.user ?? null}>
+    <ServerSessionProvider user={toClientSessionUser(session?.user)}>
       <RiyadhTodayProvider value={today}>
         <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>
       </RiyadhTodayProvider>

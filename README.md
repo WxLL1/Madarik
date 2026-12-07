@@ -9,7 +9,8 @@ leaderboard entries in the database — localStorage never holds progress data.
 
 Phase 2 (accounts, progression systems, and the five new games from
 [`tasks.md`](tasks.md)) and the content-bank & scalability expansion
-(`C0`–`C5` in [`tasks2.md`](tasks2.md)) are implemented.
+(`C0`–`C5` in [`tasks2.md`](tasks2.md)) are implemented. Phase 3 hardening,
+growth, and launch-gate closure live in [`tasks3.md`](tasks3.md).
 
 The full product requirements live in [`docs/PRD.md`](docs/PRD.md). The
 aesthetic direction and token conventions live in
@@ -76,11 +77,12 @@ See [`.env.example`](.env.example):
 - `AUTH_DATABASE_URL` — Better Auth's direct Postgres connection
   (the Supabase connection pooler URI), required from milestone P1.
 - `BETTER_AUTH_SECRET` — Better Auth signing secret, also used for HMAC-signed
-  stateless game tokens (Speed Blitz guest run tokens and, in `C1`, Sudoku
-  `challenge_token`s).
+  stateless game tokens (Speed Blitz guest run tokens, Sudoku
+  `challenge_token`s, and deterministic daily bundle seeds).
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`,
-  `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — optional social providers;
-  each is enabled only when both of its values exist.
+  `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — optional OAuth social providers
+  (authentication is OAuth-only with `emailAndPassword` disabled); each is
+  enabled only when both of its values exist.
 - `MADARIK_LAUNCH_DATE` — the date of puzzle #1, `YYYY-MM-DD` in
   Asia/Riyadh.
 
@@ -92,11 +94,15 @@ not a confirmed product launch date; set the real puzzle #1 date before launch.
 
 Each game follows the content rules locked in [`docs/PRD.md`](docs/PRD.md) §5–§6:
 
-- **Word Connections (`word_connections` / `daily_connections`):** offline
-  curated MSA group bank + manual scaffolding (no AI API), Zod +
-  `normalizeArabic` checks, 5-point founder review, `approved`-only serving
-  for both the always-available `bank` (`/word-connections`) and the `daily`
-  schedule ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
+- **Daily Puzzle & Word Connections (`daily_puzzle` / `word_connections`):**
+  [`/daily`](app/daily/page.tsx) serves the shared 6-stage daily gauntlet
+  combining all 6 games (`word_connections`, `matrix`, `sudoku`, `logic_grid`,
+  `n_back`, `reverse_recall`), while [`/word-connections`](app/word-connections/page.tsx)
+  serves standalone approved bank/past-daily puzzles. Both draw from the offline
+  curated MSA `puzzles` bank (no AI API), Zod + `normalizeArabic` checks,
+  5-point founder review, and `approved`-only serving partitioned across
+  `usage = 'bank'` and scheduled `usage = 'daily'`
+  ([`scripts/puzzles/README.md`](scripts/puzzles/README.md)).
 - **Mini Sudoku (`sudoku`):** sole bounded exception to *"never generated during
   gameplay"*. Generates unique numeric puzzles on demand on the server
   (`lib/game/sudoku-generator.ts`, `countSolutions === 1`) with HMAC-signed
@@ -121,7 +127,7 @@ Measured against the live Supabase Postgres project (`madarik`):
 
 | Surface / Table | Approved count | Storage (`pg_total_relation_size`) |
 | --- | --- | --- |
-| `puzzles` (`daily_connections`) | `60` | `176 kB` |
+| `puzzles` (`word_connections`: `daily` + `bank`) | `60` | `176 kB` |
 | `sudoku_puzzles` (legacy only; active play generates on demand) | `63` (`21` per size) | `176 kB` |
 | `blitz_questions` | `3,180` (`1,060` per tier) | `3,488 kB` |
 | `logic_puzzles` | `60` (`30` × 3×3, `30` × 4×4) | `240 kB` |
@@ -131,12 +137,15 @@ Total database size (`pg_database_size`): **`17 MB`** (`17,430,195` bytes of the
 
 ## Daily puzzle API
 
-`GET /api/daily` resolves the current date in Asia/Riyadh and serves only the
-approved `word_connections` puzzle whose `publish_date` exactly matches that
-date. It does not accept a caller-supplied date and never falls back to a future
-puzzle. Its `{ "number", "payload" }` response is validated by
-`dailyPayloadSchema`; `payload` has the complete four-group puzzle shape from
-PRD §6.
+`GET /api/daily` resolves the current date in Asia/Riyadh and builds today's
+deterministic 6-stage daily bundle (`{ number, date, stages }`) using today's
+approved `word_connections` puzzle (`usage = 'daily'`, exact `publish_date`
+match) alongside the day's deterministic `matrix`, `sudoku`, `logic_grid`,
+`n_back`, and `reverse_recall` stages. It does not accept a caller-supplied
+date, never falls back to a future puzzle, and keeps `sudoku` and `logic_grid`
+solutions strictly server-side (verified via `POST /api/games/daily/verify` and
+`finish`). Its `{ "number", "date", "stages" }` response is validated by
+`dailyBundlePayloadSchema`.
 
 Errors have a stable `{ "error": { "code", "message" } }` shape:
 
@@ -202,7 +211,8 @@ npm run verify:rls
 
 The check passes only when anonymous reads and inserts on all 20 tables are
 rejected with PostgreSQL permission error `42501` (HTTP 401 or 403), and
-all 7 server-only RPCs (including `draw_blitz_questions` and `get_logic_catalog`)
+all 15 server-only RPCs (including `draw_blitz_questions`, `get_logic_catalog`,
+`get_me_summary`, `get_daily_state`, `get_blitz_state`, and `start_blitz_run`)
 are hidden (`PGRST202`) or denied (`42501`). Invalid keys and service-role keys are
 rejected before or during the check; the script never intentionally uses the
 service-role key.

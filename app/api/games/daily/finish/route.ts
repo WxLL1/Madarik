@@ -3,23 +3,33 @@ import {
   verifyDailyLogicSolutionById,
   verifyDailySudokuSolution,
 } from "@/lib/api/daily-server";
-import { dailyFinishSchema } from "@/lib/api/game-payloads";
+import { dailyFinishRequestSchema } from "@/lib/api/game-payloads";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   parseGameBody,
-  recordGameResult,
+  recordGameResultWithSessionToken,
   withGameRoute,
 } from "@/lib/api/game-service";
+import {
+  getDailyStagesMinimumDurationMs,
+  hasElapsedMinimumDuration,
+  verifyGameSessionToken,
+} from "@/lib/api/game-session-token";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { getCachedDailyBundle } from "@/lib/api/public-cache";
 import { getServerEnv } from "@/lib/env.server";
 import {
+  DAILY_STAGE_COUNT,
   isValidDailyBundleFinish,
   stripDailyStageProofs,
 } from "@/lib/game/daily-bundle";
 import { getPuzzleNumber, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const dailyFinishRateLimiter = new DistributedRateLimiter("daily_finish", 6, 60_000);
 
 /**
  * POST /api/games/daily/finish: validates the completed 6-stage bundle against
@@ -28,7 +38,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
  * the draft row.
  */
 export async function POST(request: Request): Promise<Response> {
-  return withGameRoute(() => handlePOST(request));
+  return withGameRoute(() => handlePOST(request), "/api/games/daily/finish");
 }
 
 async function handlePOST(request: Request): Promise<Response> {
@@ -37,12 +47,26 @@ async function handlePOST(request: Request): Promise<Response> {
     return session.response;
   }
 
-  const body = await parseGameBody(dailyFinishSchema, request);
+  const rateLimit = await dailyFinishRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
+  }
+
+  const body = await parseGameBody(dailyFinishRequestSchema, request);
   if (!body.ok) {
     return body.response;
   }
 
   const today = getRiyadhToday(new Date());
+  const verifiedToken = verifyGameSessionToken(body.data.session_token, {
+    expectedUserId: session.userId,
+    expectedGame: "daily_puzzle",
+    expectedDay: today,
+  });
+  if (verifiedToken === null) {
+    return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
   const strippedStages = stripDailyStageProofs(body.data.stages);
 
   if (
@@ -57,6 +81,15 @@ async function handlePOST(request: Request): Promise<Response> {
     )
   ) {
     return createGameErrorResponse("INVALID_PAYLOAD");
+  }
+
+  const minimumMs = getDailyStagesMinimumDurationMs(
+    today,
+    verifiedToken.draftCount ?? 0,
+    DAILY_STAGE_COUNT,
+  );
+  if (!hasElapsedMinimumDuration(verifiedToken, minimumMs)) {
+    return createGameErrorResponse("INVALID_RESULT");
   }
 
   const client = createSupabaseServiceRoleClient();
@@ -100,7 +133,11 @@ async function handlePOST(request: Request): Promise<Response> {
 
       const logicCheck =
         cachedPuzzleId !== null
-          ? await verifyDailyLogicSolutionById(client, cachedPuzzleId, stage.logicSolution)
+          ? await verifyDailyLogicSolutionById(
+              client,
+              cachedPuzzleId,
+              stage.logicSolution,
+            )
           : await verifyDailyLogicSolution(
               client,
               today,
@@ -117,7 +154,7 @@ async function handlePOST(request: Request): Promise<Response> {
     }
   }
 
-  const result = await recordGameResult({
+  const result = await recordGameResultWithSessionToken({
     userId: session.userId,
     game: "daily_puzzle",
     mode: null,
@@ -131,6 +168,8 @@ async function handlePOST(request: Request): Promise<Response> {
       stages: strippedStages,
     },
     score: body.data.stages_passed,
+    sessionToken: verifiedToken,
+    client,
   });
 
   if (!result.ok) {

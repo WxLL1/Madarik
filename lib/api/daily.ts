@@ -6,6 +6,7 @@ import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
 export const dailyErrorCodeSchema = z.enum([
   "DAILY_PUZZLE_NOT_FOUND",
   "DAILY_PUZZLE_UNAVAILABLE",
+  "RATE_LIMITED",
   "INTERNAL_ERROR",
 ]);
 
@@ -28,6 +29,10 @@ const errorDefinitions = {
     status: 502,
     message: "تعذر تحميل لغز اليوم. حاول مرة أخرى لاحقًا.",
   },
+  RATE_LIMITED: {
+    status: 429,
+    message: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+  },
   INTERNAL_ERROR: {
     status: 500,
     message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
@@ -38,15 +43,30 @@ const noStoreHeaders = {
   "Cache-Control": "no-store",
 } as const;
 
-export function createDailyErrorResponse(code: DailyErrorCode): Response {
+export function createDailyErrorResponse(
+  code: DailyErrorCode,
+  additionalHeaders?: HeadersInit,
+): Response {
   const definition = errorDefinitions[code];
   const body: DailyErrorResponse = {
     error: { code, message: definition.message },
   };
 
+  const headers = new Headers(additionalHeaders);
+  headers.set("Cache-Control", noStoreHeaders["Cache-Control"]);
+  if (code === "RATE_LIMITED" && !headers.has("Retry-After")) {
+    headers.set("Retry-After", "60");
+  }
+
   return Response.json(body, {
     status: definition.status,
-    headers: noStoreHeaders,
+    headers,
+  });
+}
+
+export function createDailyRateLimitResponse(retryAfterSeconds: number): Response {
+  return createDailyErrorResponse("RATE_LIMITED", {
+    "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
   });
 }
 

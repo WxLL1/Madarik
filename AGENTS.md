@@ -11,7 +11,8 @@ short daily games, with accounts and a progression loop.
 - Arabic-first, Modern Standard Arabic, RTL everywhere.
 - Mobile-first, fast, accessible, and lightweight.
 - Guests may play every game instantly; saving progress requires sign-in
-  (Better Auth: email + password, plus Google/GitHub when configured).
+  (Better Auth: OAuth-only via Google and GitHub when configured; email +
+  password disabled).
 - The database and authenticated accounts are the primary source of truth for
   user progress; localStorage holds only the analytics anon ID and
   non-essential UI preferences.
@@ -83,7 +84,7 @@ Implement the following:
    (2-Back → 3-Back), Reverse Sequence Recall, Weekend Speed Blitz (90 s,
    combo, weekly DB leaderboard with automatic weekly reset and preserved
    personal bests).
-5. Home page: hero + Daily Puzzle (`لغز اليوم` at `/daily`) at the top → account/profile/streak strip in the middle → Weekend Speed Blitz spotlight & Leaderboards (`speed_blitz` weekly + cumulative `xp`) → Brain Challenges (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي`).
+5. Home page: hero + Featured Challenges (`لغز اليوم` at `/daily` and Weekend Speed Blitz spotlight) → account/profile/streak strip → Brain Challenges (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي`) → Leaderboards (`speed_blitz` weekly + cumulative `xp`).
 6. Pinned copy replacements (PRD §2, §5.18) and removal of every retired
    string.
 7. Mobile PWA shell (`app/manifest.ts`, `public/sw.js` with `/offline` fallback
@@ -245,7 +246,8 @@ and Supabase.
   Postgres dialect; remember transaction-mode pooling disables prepared
   statements — use the session pooler or disable prepared statements.
 - Social providers (Google, GitHub) are configured only when their
-  credentials exist in the environment.
+  credentials exist in the environment; auth is OAuth-only (`emailAndPassword`
+  is disabled, with `accountLinking` enabled for trusted providers).
 - Every user-data route verifies the session server-side before touching the
   database.
 
@@ -290,9 +292,12 @@ User-data routes (`/api/me`, `/api/leaderboards`, `/api/games/*`):
   public policies (deny-by-default).
 - Every server-only RPC (`record_game_result`, `record_blitz_answer`,
   `close_blitz_run`, `get_leaderboard`, `import_local_progress`,
-  `draw_blitz_questions`, and any lightweight logic catalog RPC) must use
-  `SECURITY DEFINER`, pinned `search_path = ''`, and `service_role`-only
-  `EXECUTE` privileges.
+  `draw_blitz_questions`, `get_logic_catalog`, `get_me_summary`,
+  `get_word_connections_next`, `get_sudoku_solves`, `get_daily_state`,
+  `get_blitz_state`, `get_daily_logic_candidates`, `get_nback_state`,
+  `start_blitz_run`, `get_or_pin_daily_logic`, `check_rate_limit`,
+  `claim_session_nonce`, and `release_session_nonce`) must use `SECURITY DEFINER`, pinned `search_path = ''`,
+  and `service_role`-only `EXECUTE` privileges.
 - Extend and pass the RLS verification script (`scripts/verify-supabase-rls.mjs`)
   whenever tables or RPC functions are added.
 

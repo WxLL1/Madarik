@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { ReverseRecallFinishInput } from "@/lib/api/game-payloads";
+import type { ReverseRecallFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { LEADERBOARDS_QUERY_KEY } from "./use-leaderboard";
@@ -18,7 +18,7 @@ export function useReverseRecallFinish() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: ReverseRecallFinishInput) =>
+    mutationFn: (input: ReverseRecallFinishRequestInput) =>
       postGameJson("/api/games/reverse-recall/finish", input, gameResultSummarySchema),
     retry: false,
     onSuccess: () => {

@@ -179,4 +179,49 @@ describe("GET /api/daily", () => {
     const response = await GET();
     expect(response.status).toBe(502);
   });
+
+  it("pins the daily Logic Grid puzzle via get_or_pin_daily_logic RPC when supported", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [sampleLogic3],
+      error: null,
+    });
+    const from = vi.fn().mockImplementation((table: string) => {
+      if (table === "puzzles") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  eq: () => ({
+                    maybeSingle: vi.fn().mockResolvedValue({
+                      data: { payload: createTestPuzzle(), publish_date: "2026-12-01" },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    });
+
+    mocks.createSupabaseReadClient.mockReturnValue({
+      from,
+      rpc,
+    } as unknown as SupabaseClient<Database>);
+
+    const response = await GET();
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith(
+      "get_or_pin_daily_logic",
+      expect.objectContaining({
+        p_platform_day: "2026-12-01",
+      }),
+    );
+    const parsed = dailyBundlePayloadSchema.parse(await response.json());
+    const logicStage = parsed.stages.find((stage) => stage.game === "logic_grid");
+    expect(logicStage?.game === "logic_grid" && logicStage.puzzleId).toBe(101);
+  });
 });

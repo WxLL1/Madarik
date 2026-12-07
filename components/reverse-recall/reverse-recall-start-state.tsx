@@ -26,6 +26,8 @@ interface ReverseRecallStartStateProps {
   readonly statsPending: boolean;
   readonly statsErrorCode: MeFetchErrorCode | null;
   readonly isRetryingStats: boolean;
+  readonly starting?: boolean;
+  readonly startErrorMessage?: string | null;
   readonly onRetryStats: () => void;
   readonly onStart: () => void;
 }
@@ -45,6 +47,8 @@ export function ReverseRecallStartState({
   statsPending,
   statsErrorCode,
   isRetryingStats,
+  starting = false,
+  startErrorMessage = null,
   onRetryStats,
   onStart,
 }: ReverseRecallStartStateProps) {
@@ -91,7 +95,9 @@ export function ReverseRecallStartState({
             ) : plays > 0 ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 عدد الجلسات المكتملة:{" "}
-                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {plays}
+                </bdi>
                 ، وأفضل طول سُجّل لك:{" "}
                 <bdi className="tabular-nums font-semibold text-foreground">
                   {bestLength}
@@ -115,13 +121,13 @@ export function ReverseRecallStartState({
               رقم بحدّ أدنى <bdi className="tabular-nums">1.5</bdi> ثانية) ثم يُخفى.
             </li>
             <li>
-              أعد إدخال الأرقام بالترتيب العكسي عبر لوحة الأرقام أو مفاتيح الأرقام في لوحة
-              المفاتيح.
+              أعد إدخال الأرقام بالترتيب العكسي عبر لوحة الأرقام أو مفاتيح الأرقام في
+              لوحة المفاتيح.
             </li>
             <li>
               الإجابة الخاطئة تخصم روحًا من أصل{" "}
-              <bdi className="tabular-nums">{REVERSE_RECALL_LIVES}</bdi> أرواح، ويعاد الطول
-              نفسه بتسلسل جديد.
+              <bdi className="tabular-nums">{REVERSE_RECALL_LIVES}</bdi> أرواح، ويعاد
+              الطول نفسه بتسلسل جديد.
             </li>
             <li>
               عند نفاد الأرواح تنتهي الجلسة، ويُحفظ أعلى طول وصلتَ إليه في حسابك عند تسجيل
@@ -129,14 +135,26 @@ export function ReverseRecallStartState({
             </li>
           </ol>
 
+          {startErrorMessage && (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertTitle>{startErrorMessage}</AlertTitle>
+            </Alert>
+          )}
+
           <Button
             type="button"
             size="lg"
             className="h-11 min-w-36 self-start"
+            disabled={starting}
             onClick={onStart}
           >
-            <PlayIcon data-icon="inline-start" aria-hidden="true" />
-            ابدأ الجلسة
+            {starting ? (
+              <Spinner aria-hidden="true" data-icon="inline-start" />
+            ) : (
+              <PlayIcon data-icon="inline-start" aria-hidden="true" />
+            )}
+            {starting ? "جارٍ البدء…" : "ابدأ الجلسة"}
           </Button>
         </div>
 

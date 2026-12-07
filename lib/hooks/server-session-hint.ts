@@ -9,15 +9,10 @@ import {
   type ReactNode,
 } from "react";
 
-export interface SessionHintUser {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly emailVerified: boolean;
-  readonly image?: string | null;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
+import type { ClientSessionUser } from "@/lib/auth-user";
+
+export type { ClientSessionUser };
+export type SessionHintUser = ClientSessionUser;
 
 export interface ServerSessionHint {
   readonly resolved: boolean;
@@ -38,10 +33,7 @@ export function ServerSessionProvider({
   readonly user: SessionHintUser | null;
   readonly children: ReactNode;
 }) {
-  const value = useMemo<ServerSessionHint>(
-    () => ({ resolved: true, user }),
-    [user],
-  );
+  const value = useMemo<ServerSessionHint>(() => ({ resolved: true, user }), [user]);
   return createElement(ServerSessionContext.Provider, { value }, children);
 }
 

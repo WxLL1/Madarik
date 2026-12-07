@@ -1,9 +1,10 @@
 import { z } from "zod";
 
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   parseGameBody,
   withGameRoute,
 } from "@/lib/api/game-service";
@@ -24,7 +25,11 @@ import {
 } from "@/lib/progression/speed-blitz";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-const guestAnswerRateLimiter = new FixedWindowRateLimiter(120, 60_000);
+const guestAnswerRateLimiter = new DistributedRateLimiter(
+  "blitz_guest_answer",
+  120,
+  60_000,
+);
 
 const answerRowSchema = z.strictObject({
   id: z.number().int().positive(),
@@ -42,9 +47,11 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function handlePOST(request: Request): Promise<Response> {
-  const rateLimit = guestAnswerRateLimiter.consume(getRateLimitKey(request.headers));
+  const rateLimit = await guestAnswerRateLimiter.consume(
+    `ip:${getRateLimitKey(request.headers)}`,
+  );
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(blitzGuestAnswerRequestSchema, request);

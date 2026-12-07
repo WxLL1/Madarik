@@ -4,7 +4,7 @@ import { normalizeArabic } from "../../lib/game/normalize";
 import type { Difficulty } from "../../lib/game/schemas";
 import { getBankGroupsByDifficulty, WORD_CONNECTIONS_GROUP_BANK } from "./bank";
 import { readExistingDrafts } from "./generation";
-import { getNormalizedPuzzleWords } from "./validation";
+import { createPuzzleValidationReport, getNormalizedPuzzleWords } from "./validation";
 
 const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3, 4];
 
@@ -66,5 +66,25 @@ describe("WORD_CONNECTIONS_GROUP_BANK", () => {
     }
 
     expect(collisions).toEqual([]);
+  });
+
+  it("keeps scripts/puzzles/drafts-2027-q1 valid and collision-free against scripts/puzzles/drafts", async () => {
+    const baseDrafts = await readExistingDrafts("scripts/puzzles/drafts");
+    const q1Drafts = await readExistingDrafts("scripts/puzzles/drafts-2027-q1");
+
+    expect(q1Drafts.length).toBeGreaterThanOrEqual(90);
+
+    const combinedReport = createPuzzleValidationReport([
+      ...baseDrafts.map((puzzle) => ({
+        filePath: `drafts/${puzzle.id}.json`,
+        input: puzzle,
+      })),
+      ...q1Drafts.map((puzzle) => ({
+        filePath: `drafts-2027-q1/${puzzle.id}.json`,
+        input: puzzle,
+      })),
+    ]);
+
+    expect(combinedReport.issues).toEqual([]);
   });
 });

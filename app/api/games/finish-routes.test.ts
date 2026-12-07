@@ -35,6 +35,12 @@ import { POST as matrixFinish } from "@/app/api/games/matrix/finish/route";
 import { POST as nBackFinish } from "@/app/api/games/n-back/finish/route";
 import { POST as reverseRecallFinish } from "@/app/api/games/reverse-recall/finish/route";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import {
+  clearSessionNoncesForTests,
+  createGameSessionToken,
+  type ClientScoredGameKey,
+} from "@/lib/api/game-session-token";
+import { clearDistributedRateLimitFallbacksForTests } from "@/lib/api/ip-rate-limit";
 import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
 import {
   createSupabaseClientMock,
@@ -66,8 +72,28 @@ function useClient(): SupabaseClientMock {
   return mock;
 }
 
+function mintToken(
+  game: ClientScoredGameKey,
+  options?: {
+    userId?: string;
+    day?: "2026-11-27";
+    ageMs?: number;
+    draftCount?: number;
+  },
+): string {
+  return createGameSessionToken({
+    userId: options?.userId ?? "user-1",
+    game,
+    ...(options?.day !== undefined ? { day: options.day } : {}),
+    ...(options?.draftCount !== undefined ? { draftCount: options.draftCount } : {}),
+    nowMs: Date.now() - (options?.ageMs ?? 120_000),
+  });
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
+  clearDistributedRateLimitFallbacksForTests();
+  clearSessionNoncesForTests();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
@@ -151,6 +177,7 @@ describe("POST /api/games/daily/finish", () => {
         total_mistakes: 1,
         elapsed_ms: 65_000,
         stages: fivePassedStages,
+        session_token: mintToken("daily_puzzle", { day: "2026-11-27" }),
       }),
     );
 
@@ -187,6 +214,7 @@ describe("POST /api/games/daily/finish", () => {
         stages_passed: expectedPassedCount,
         total_mistakes: 1,
         stages: fivePassedStages,
+        session_token: mintToken("daily_puzzle", { day: "2026-11-27" }),
       }),
     );
 
@@ -204,6 +232,7 @@ describe("POST /api/games/daily/finish", () => {
         stages_passed: expectedPassedCount,
         total_mistakes: 1,
         stages: fivePassedStages,
+        session_token: mintToken("daily_puzzle", { day: "2026-11-27" }),
       }),
     );
 
@@ -226,6 +255,7 @@ describe("POST /api/games/daily/finish", () => {
         stages_passed: expectedPassedCount,
         total_mistakes: 1,
         stages: fivePassedStages,
+        session_token: mintToken("daily_puzzle", { day: "2026-11-27" }),
       }),
     );
 
@@ -242,7 +272,10 @@ describe("POST /api/games/matrix/finish", () => {
     client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
 
     const response = await matrixFinish(
-      post("/api/games/matrix/finish", { best_level: 7 }),
+      post("/api/games/matrix/finish", {
+        best_level: 7,
+        session_token: mintToken("matrix"),
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -254,6 +287,68 @@ describe("POST /api/games/matrix/finish", () => {
       p_payload: { best_level: 7 },
       p_score: 0,
     });
+  });
+
+  it("rejects sub-minimum elapsed durations, replayed nonces, and burst submissions", async () => {
+    const client = useClient();
+    client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
+
+    const tooFast = await matrixFinish(
+      post("/api/games/matrix/finish", {
+        best_level: 8,
+        session_token: mintToken("matrix", { ageMs: 500 }),
+      }),
+    );
+    expect(tooFast.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await tooFast.json()).error.code).toBe(
+      "INVALID_RESULT",
+    );
+    expect(client.rpc).not.toHaveBeenCalled();
+
+    const replayToken = mintToken("matrix");
+    const first = await matrixFinish(
+      post("/api/games/matrix/finish", {
+        best_level: 4,
+        session_token: replayToken,
+      }),
+    );
+    expect(first.status).toBe(200);
+
+    const replay = await matrixFinish(
+      post("/api/games/matrix/finish", {
+        best_level: 4,
+        session_token: replayToken,
+      }),
+    );
+    expect(replay.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await replay.json()).error.code).toBe(
+      "INVALID_PAYLOAD",
+    );
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases the claimed nonce when recording fails with a retryable 500 error", async () => {
+    const client = useClient();
+    const token = mintToken("matrix");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    client.rpc
+      .mockResolvedValueOnce({
+        data: null,
+        error: { message: "transient connection reset" },
+      })
+      .mockResolvedValueOnce({ data: SUMMARY, error: null });
+
+    const failed = await matrixFinish(
+      post("/api/games/matrix/finish", { best_level: 3, session_token: token }),
+    );
+    expect(failed.status).toBe(500);
+
+    const retried = await matrixFinish(
+      post("/api/games/matrix/finish", { best_level: 3, session_token: token }),
+    );
+    expect(retried.status).toBe(200);
+    vi.restoreAllMocks();
   });
 });
 
@@ -267,6 +362,7 @@ describe("POST /api/games/n-back/finish", () => {
         level: 3,
         correct: 20,
         decisions: 24,
+        session_token: mintToken("n_back"),
       }),
     );
 
@@ -293,10 +389,42 @@ describe("POST /api/games/n-back/finish", () => {
         level: 3,
         correct: 20,
         decisions: 24,
+        session_token: mintToken("n_back"),
       }),
     );
 
     expect(response.status).toBe(403);
+  });
+
+  it("rate limits excessive n-back finish posts per user with Retry-After", async () => {
+    const client = useClient();
+    client.rpc.mockResolvedValue({ data: SUMMARY, error: null });
+
+    for (let i = 0; i < 6; i += 1) {
+      const okRes = await nBackFinish(
+        post("/api/games/n-back/finish", {
+          level: 2,
+          correct: 20,
+          decisions: 24,
+          session_token: mintToken("n_back"),
+        }),
+      );
+      expect(okRes.status).toBe(200);
+    }
+
+    const blocked = await nBackFinish(
+      post("/api/games/n-back/finish", {
+        level: 2,
+        correct: 20,
+        decisions: 24,
+        session_token: mintToken("n_back"),
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
+    expect(gameErrorResponseSchema.parse(await blocked.json()).error.code).toBe(
+      "RATE_LIMITED",
+    );
   });
 });
 
@@ -309,6 +437,7 @@ describe("POST /api/games/reverse-recall/finish", () => {
       post("/api/games/reverse-recall/finish", {
         levels_completed: 0,
         best_length: 3,
+        session_token: mintToken("reverse_recall"),
       }),
     );
 
@@ -322,6 +451,33 @@ describe("POST /api/games/reverse-recall/finish", () => {
       p_score: 0,
     });
   });
+
+  it("rejects tampered tokens and sub-minimum durations", async () => {
+    useClient();
+    const tooFast = await reverseRecallFinish(
+      post("/api/games/reverse-recall/finish", {
+        levels_completed: 5,
+        best_length: 8,
+        session_token: mintToken("reverse_recall", { ageMs: 2_000 }),
+      }),
+    );
+    expect(tooFast.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await tooFast.json()).error.code).toBe(
+      "INVALID_RESULT",
+    );
+
+    const wrongUser = await reverseRecallFinish(
+      post("/api/games/reverse-recall/finish", {
+        levels_completed: 0,
+        best_length: 3,
+        session_token: mintToken("reverse_recall", { userId: "user-other" }),
+      }),
+    );
+    expect(wrongUser.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await wrongUser.json()).error.code).toBe(
+      "INVALID_PAYLOAD",
+    );
+  });
 });
 
 describe("failure handling", () => {
@@ -331,7 +487,10 @@ describe("failure handling", () => {
     });
 
     const response = await matrixFinish(
-      post("/api/games/matrix/finish", { best_level: 2 }),
+      post("/api/games/matrix/finish", {
+        best_level: 2,
+        session_token: mintToken("matrix"),
+      }),
     );
 
     expect(response.status).toBe(500);
@@ -345,7 +504,10 @@ describe("failure handling", () => {
     client.rpc.mockResolvedValue({ data: { total_xp: "lots" }, error: null });
 
     const response = await matrixFinish(
-      post("/api/games/matrix/finish", { best_level: 2 }),
+      post("/api/games/matrix/finish", {
+        best_level: 2,
+        session_token: mintToken("matrix"),
+      }),
     );
 
     expect(response.status).toBe(500);

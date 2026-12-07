@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   gameResultSummarySchema,
   mapRpcErrorResponse,
@@ -10,8 +11,11 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { blitzFinishSchema } from "@/lib/api/game-payloads";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { safeRevalidateLeaderboard } from "@/lib/api/public-cache";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const finishRateLimiter = new DistributedRateLimiter("blitz_finish", 20, 60_000);
 
 const blitzRunSummarySchema = z.strictObject({
   run_id: z.string().uuid(),
@@ -35,6 +39,11 @@ async function handlePOST(request: Request): Promise<Response> {
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
+  }
+
+  const rateLimit = await finishRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(blitzFinishSchema, request);

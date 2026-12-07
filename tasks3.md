@@ -32,13 +32,13 @@ Do not start a dependent milestone until the **Exit** criteria of its prerequisi
 | `arabic-rtl` | Mandatory on top of every UI, copy, style, or share-text change (`E2`, `E3`, `E4`, `E5`, `E6`, `E8`, `E9`). |
 | `impeccable` | Refining all existing screens (`E2`, `E3`, `E5`, `E6`, `E8`). Never load `hallmark` on existing surfaces. |
 | `hallmark` | Brand-new surfaces only (`app/not-found.tsx`, `app/error.tsx`, `/c/[code]`, `/logic-grid/[id]`, `/leagues`, `/roots`). |
-| `shadcn` | UI component/primitive updates (`E2`, `E8.2`, `E9`, `E10.1`). |
+| `shadcn` | UI component/primitive updates (`E2`, `E8.2`, `E8.4`, `E9`, `E10.1`). |
 | `review-animations` | Any motion-bearing or reduced-motion change (`E8.1`, `E8.3`). |
 | `supabase-postgres-best-practices` | Every migration, index, table, and RPC (`E1.3`, `E1.4`, `E1.6`, `E3.2`, `E3.4`, `E5.2`–`E5.4`, `E7.1`, `E9.1`–`E9.6`). |
-| `better-auth-best-practices` + `better-auth-security-best-practices` | Auth hardening & upgrades (`E1.1`, `E1.3`, `E1.5`, `E6.1`–`E6.3`). |
+| `better-auth-best-practices` + `better-auth-security-best-practices` | Auth hardening & lifecycle upgrades (`E1.1`, `E1.3`, `E1.5`, `E6.1`–`E6.3`). |
 | `security-and-hardening` | App/API/HTTP security headers, payload bounds & anti-abuse (`E1.1`, `E1.5`, `E1.7`). |
 | `upstash-ratelimit-js` | Distributed rate limiting across all API routes (`E1.7`). |
-| `signup` | Guest-to-account conversion & onboarding flow simplification (`E3.1`, `E3.2`, `E6.1`, `E6.2`). |
+| `signup` | Guest-to-account conversion & OAuth onboarding flow simplification (`E3.1`, `E3.2`, `E6.1`, `E6.2`). |
 | `analytics` | Phase 2 event taxonomy & PRD §3 KPI instrumentation (`E3.4`). |
 | `seo` + `schema` | Technical SEO, canonicals, OG metadata & JSON-LD structured data (`E4.1`–`E4.4`). |
 | `vercel-react-best-practices` + `tanstack-query-best-practices` + `core-web-vitals` | Client rendering, prefetching, cache invalidation & CWV (`E3.1`, `E7.2`). |
@@ -46,7 +46,7 @@ Do not start a dependent milestone until the **Exit** criteria of its prerequisi
 | `pwa-development` | Service Worker cache versioning, offline fallback & Web Push (`E7.3`, `E9.3`). |
 | `vercel-composition-patterns` | Shared component composition & God-component decomposition (`E2.2`, `E8.3`, `E10.1`). |
 | `accessibility` | WCAG 2.2 AA, roving focus, screen readers, reduced motion (`E2`, `E8.1`, `E8.2`). |
-| `vitest` + `react-testing` | Unit, route, and React Testing Library (`jsdom`) component/hook tests (`E1`–`E10`, `E10.2`). |
+| `vitest` + `react-testing` | Unit, route, and React Testing Library (`jsdom`) component/hook tests (`E1`–`E10`, `E8.4`, `E10.2`). |
 | `systematic-debugging` | Root-cause isolation when fixing QA script failures or flaky tests (`E10.3`). |
 | `code-review` | Final dual-axis Standards & Spec review (`E10.4`). |
 
@@ -56,19 +56,19 @@ Do not start a dependent milestone until the **Exit** criteria of its prerequisi
 
 Resolve the 5 open product decisions and eliminate every factual contradiction across `docs/PRD.md`, `AGENTS.md`, `README.md`, and `tasks.md` before feature milestones begin.
 
-- [ ] **E0.1** Lock the 5 open founder product decisions and record them in `docs/PRD.md` §12:
-  1. **XP Leaderboard trust model (`E1.7` / `E5.4`):** Restrict the public XP leaderboard to server-verified games (`sudoku`, `logic_grid`, `speed_blitz`) **OR** issue signed server session tokens with minimum plausible durations and per-user throttles across all games + add a Weekly XP board.
-  2. **Authentication mix (`E6.1`):** Confirm target login methods (Recommended: passwordless **Email OTP** + **Google** + **Sign in with Apple**, with GitHub optional/secondary).
-  3. **Daily Puzzle cadence (`E5.1`):** Keep the 6-stage gauntlet with tiered completion medals (Bronze/Silver/Gold/Flawless) **OR** pair it with a 3-minute Quick Daily mode.
-  4. **Dark mode (`E2.1`):** Officially wire `[data-scheme="dark"]` via `ThemeProvider` + header toggle **OR** commit to light-only and remove `next-themes` + dark `themeColor` media query.
-  5. **Phase 3 growth bets (`E9`):** Confirm rollout priority across Async Friend Duels, Private Leagues, Web Push reminders, Personal Activity Dashboard, Offline AI Editorial Assist, and the Arabic Roots game.
-- [ ] **E0.2** Reconcile `docs/PRD.md`, `AGENTS.md`, and `README.md` with actual Phase 2 behavior and locked `E0.1` decisions `[TECH-01]`:
-  - Remove legacy per-game leaderboard contradictions in `docs/PRD.md` (§5.2, §5.11 lines 283–291, §5.12, §5.14, §5.15, §5.17).
-  - Align `docs/PRD.md` §5.1, §5.3, §5.7, §5.9, §5.17 with the 6-stage `daily_puzzle` + standalone `word_connections` architecture and its real XP formula (`20 + 25 * stages + 30`).
-  - Fix `docs/PRD.md` §7 data model inaccuracies (`profiles.id` is `text`, `blitz_runs.question_ids` is `bigint[]`, document `user_stats`, `daily_drafts`, `rateLimit`) and §8 complete route inventory (all 27 endpoints).
-  - Align auth wording across `docs/PRD.md`, `AGENTS.md`, and `README.md` with the locked `E0.1` auth strategy.
+- [x] **E0.1** Lock the 5 open founder product decisions and record them in `docs/PRD.md` §12:
+  1. **XP Leaderboard trust model (`E1.7` / `E5.4`):** Issue signed server session tokens with minimum plausible durations and per-user throttles across client-scored games (`matrix`, `n_back`, `reverse_recall`, `word_connections`, and daily stages) so all 8 games stay eligible, and add a Weekly XP board alongside Cumulative XP.
+  2. **Authentication mix (`E6.1`):** **OAuth-only (`Google` + `GitHub`)** — keep the current `lib/auth.ts` OAuth-only setup (`emailAndPassword: { enabled: false }`, without Email OTP, Apple Sign-In, or password accounts).
+  3. **Daily Puzzle cadence (`E5.1`):** Keep the **6-stage gauntlet** as the single canonical `/daily` mode with tiered completion medals (`3–4/6` Bronze, `5/6` Silver, `6/6` Gold, `6/6` zero mistakes Flawless) and confirmed stage skipping across all 6 stages (no separate 3-minute Quick Daily mode).
+  4. **Dark mode (`E2.1`):** Officially wire `[data-scheme="dark"]` via `ThemeProvider` (`next-themes`, `attribute="data-scheme"`, `defaultTheme="system"`, `enableSystem`) + accessible RTL header toggle.
+  5. **Phase 3 growth bets (`E9`):** Keep the roadmap ROI priority order (`E9.1` Async Friend Duels → `E9.2` Private Leagues → `E9.3` Web Push Reminders → `E9.4` Personal Activity Dashboard → `E9.5` Offline AI Editorial Assist → `E9.6` Arabic Roots Game).
+- [x] **E0.2** Reconcile `docs/PRD.md`, `AGENTS.md`, `README.md`, and `tasks.md` with actual Phase 2 behavior and locked `E0.1` decisions `[TECH-01]`:
+  - Removed legacy per-game leaderboard contradictions in `docs/PRD.md` (§5.2, §5.11, §5.12, §5.14, §5.15, §5.17).
+  - Aligned `docs/PRD.md` §4, §5.1, §5.3, §5.4, §5.7, §5.9, §5.10, §5.16, §5.17 with the 6-stage `daily_puzzle` + standalone `word_connections` architecture, actual Home page order (`app/page.tsx`), real XP formula (`20 + 25 * stages + 30`), and `daily_puzzle` Saturday challenge / `daily_perfect` criteria.
+  - Fixed `docs/PRD.md` §7 data model (`profiles.id` is `text`, `blitz_runs.question_ids` & `answered_ids` are `bigint[]`, added `user_stats`, `daily_drafts`, `rateLimit`, and all 15 server-only RPCs) and §8 complete inventory of all 27 endpoints.
+  - Aligned auth wording (`OAuth-only: Google + GitHub`), Home layout order, `GET /api/daily` bundle contract, and `15` server-only RPCs across `docs/PRD.md`, `AGENTS.md`, `README.md`, and `tasks.md`.
 
-**Exit:** All 5 founder decisions documented; zero internal contradictions in `docs/PRD.md`, `AGENTS.md`, or `README.md`; zero code changes in `E0`.
+**Exit:** All 5 founder decisions documented; zero internal contradictions in `docs/PRD.md`, `AGENTS.md`, `README.md`, or `tasks.md`; zero code changes in `E0`. ✅ (2026-12-07)
 
 ---
 
@@ -76,18 +76,18 @@ Resolve the 5 open product decisions and eliminate every factual contradiction a
 
 Highest-priority production hardening. Closes confirmed security leaks, prevents the `2027-01-01` Daily Puzzle outage, fixes SQL concurrency races and XP exploits, and restores reproducible migrations.
 
-- [ ] **E1.1** Eliminate HttpOnly session token leak in RSC HTML (`security-and-hardening` + `better-auth-security-best-practices`) `[SEC-01]`:
+- [x] **E1.1** Eliminate HttpOnly session token leak in RSC HTML (`security-and-hardening` + `better-auth-security-best-practices`) `[SEC-01]`:
   - Update `components/auth/server-session-bridge.tsx` and `components/auth/client-session-hydrator.tsx` to pass a minimal `ClientSessionUser` (`{ id, name }`) instead of the full `MadarikSession` object (stripping `session.session.token`, `id`, `ipAddress`, `userAgent` completely from client props).
   - Add a unit test asserting `ClientSessionHydrator` props never accept or receive `session.token`.
-- [ ] **E1.2** Prevent the `2027-01-01` Daily Puzzle cliff `[GR-02a]`:
+- [x] **E1.2** Prevent the `2027-01-01` Daily Puzzle cliff `[GR-02a]`:
   - Generate, validate (`npm run puzzles:validate`), human-review (`npm run puzzles:review`), and publish (`npm run puzzles:publish`) at least **90 days** of `usage = 'daily'` `word_connections` puzzles starting `2027-01-01` (through at least `2027-03-31`).
   - Add a CLI/health buffer check script (`scripts/puzzles/check-buffer.ts`) that exits non-zero when scheduled future daily puzzles drop below 14 days (PRD §6) and wire it into scheduled CI monitoring.
-- [ ] **E1.3** Fix `pg` packaging, harden Postgres `Pool`, and fix Better Auth IP rate limiting on Vercel `[SEC-02]`:
+- [x] **E1.3** Fix `pg` packaging, harden Postgres `Pool`, and fix Better Auth IP rate limiting on Vercel `[SEC-02]`:
   - Move `"pg"` from `devDependencies` to `dependencies` in `package.json`.
   - Refactor `lib/auth.ts` to lazily initialize a serverless-safe `pg.Pool` (`max: 2`, `idleTimeoutMillis: 5_000`, `connectionTimeoutMillis: 5_000`, `allowExitOnIdle: true`), attach `pool.on("error", ...)`, and guard the instance via `globalThis` in development to prevent HMR leaks.
   - Configure `advanced: { ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-real-ip"] } }` in `lib/auth.ts` so Vercel traffic never collapses into Better Auth's single `no-trusted-ip` 3-req/10s DoS bucket.
   - Add migration index `create index if not exists rate_limit_last_request_idx on public."rateLimit" ("lastRequest")`.
-- [ ] **E1.4** Restore reproducible Git database migrations `[SEC-02]`:
+- [x] **E1.4** Restore reproducible Git database migrations `[SEC-02]`:
   - Export the exact schema DDL for the 10 uncommitted Phase 2 tables (`user_stats`, `game_progress`, `game_results`, `daily_challenge_completions`, `user_milestones`, `achievements`, `user_achievements`, `sudoku_puzzles`, `logic_puzzles`, `blitz_questions`, `blitz_runs`, `profiles`, Better Auth tables as needed) into an idempotent baseline migration (`supabase/migrations/20261126000000_baseline_phase2_tables.sql` using `CREATE TABLE IF NOT EXISTS`).
   - Verify a full clean rebuild (`supabase db reset` or disposable branch) applies all migrations end-to-end without error and passes `npm run verify:rls`.
 - [ ] **E1.5** Add HTTP security headers and separate signing secrets (`security-and-hardening`) `[SEC-01]`:
@@ -104,13 +104,13 @@ Highest-priority production hardening. Closes confirmed security leaks, prevents
   - **`import_local_progress`:** Acquire per-user transaction lock before eligibility checks, cap `best_streak` strictly to imported `daily_records` length (≤ 90) and `plays` to sane bounds, and mark imported rows (`source = 'import'`) so the next game cannot farm +375 free milestone XP.
   - **`upsert_daily_draft` RPC:** Replace non-atomic `POST /api/games/daily/draft` check+upsert with an atomic `SECURITY DEFINER` RPC that verifies no `daily_puzzle` result exists and rejects non-monotonic `currentStageIndex` overwrites; delete `daily_drafts` atomically inside `record_game_result` when `p_game = 'daily_puzzle'`.
   - Update `scripts/verify-supabase-rls.mjs` with any new RPCs and verify `npm run verify:rls`.
-- [ ] **E1.7** API anti-abuse, payload bounds, daily Logic consistency & structured error logging (`security-and-hardening` + `upstash-ratelimit-js`) `[SEC-03]`:
+- [x] **E1.7** API anti-abuse, payload bounds, daily Logic consistency & structured error logging (`security-and-hardening` + `upstash-ratelimit-js`) `[SEC-03]`:
   - Add `.eq("status", "approved")` to `app/api/games/logic/submit/route.ts` (closes draft-solution oracle).
   - Add strict depth (`maxDepth = 8`), key-count, and byte-size bounds to `lib/api/canonical-json.ts` and `parseGameBody`, and switch `sameJsonPayload` to constant-time comparison where appropriate.
   - Cache today's derived daily Sudoku solution server-side (keyed by `puzzleDate`) so unauthenticated `POST /api/games/daily/verify` never runs backtracking per request.
   - Pin daily Logic Grid selection (`daily_bundles` snapshot table or `created_at < platform_day` invariant) so approving a new Logic Grid puzzle mid-day never causes `SOLUTION_MISMATCH` against CDN-cached `/api/daily` responses.
   - Replace process-local `FixedWindowRateLimiter` with a distributed limiter (Upstash Redis or Postgres/Vercel Firewall-backed) covering **all 27 API routes** (keyed by `userId` for authenticated routes, `x-vercel-forwarded-for` for guests), emit `Retry-After` on every `429` response, and enforce `maxEntries` safeguard on any in-memory fallback.
-  - Enforce the locked `E0.1` XP Leaderboard verification model (either restrict `xp` board to verified games or add signed session tokens with minimum plausible durations for `matrix`, `n_back`, `reverse_recall`, and `word_connections`).
+  - Enforce the locked `E0.1` XP Leaderboard verification model: issue signed server session tokens with minimum plausible durations and per-user throttles across all client-scored games (`matrix`, `n_back`, `reverse_recall`, `word_connections`, and daily stages).
   - Replace bare `catch {}` blocks in `lib/api/game-service.ts`, `app/api/daily/route.ts`, `app/api/events/route.ts`, and `lib/api/user-state-server.ts` with structured server-side error logging (no secrets or PII logged).
 
 **Exit:** RSC HTML contains zero `session.token`; daily puzzles scheduled ≥ 90 days into 2027; `supabase db reset` + `verify:rls` pass; all SQL races, replay exploits, and unthrottled routes closed; `npm test`, `typecheck`, `lint`, `build` green.
@@ -125,7 +125,7 @@ High-impact, low-effort quality sweep closing visible polish defects, English fa
   - Create Arabic RTL `app/not-found.tsx`, `app/error.tsx`, and `app/global-error.tsx` matching Madarik's moon-sand/indigo identity with clear recovery actions (`العودة إلى الرئيسية` / `إعادة المحاولة`).
   - Remove the `.env.local` developer alert from `components/auth/social-buttons.tsx`; render only enabled providers cleanly (and a user-facing Arabic maintenance notice if zero providers are enabled).
   - Fix the invisible avatar fallback in `components/profile/profile-screen.tsx` (`MadarikMark` rendered in `text-primary-foreground` instead of `text-primary`).
-  - Execute the `E0.1` Dark Mode decision: either wire `<ThemeProvider attribute="data-scheme" defaultTheme="system" enableSystem>` with an accessible toggle, **or** hardcode `<Toaster theme="light" />`, remove dark `themeColor` media query from `app/layout.tsx`, and uninstall `next-themes`.
+  - Execute the locked `E0.1` Dark Mode decision: wire `<ThemeProvider attribute="data-scheme" defaultTheme="system" enableSystem>` in `app/layout.tsx` and add an accessible RTL theme toggle (`light` / `dark` / `system`) in the header.
 - [ ] **E2.2** Pure Arabic grammar formatters & unified `<GameProgressionSummary />` (`vercel-composition-patterns` + `arabic-rtl`) `[UX-02]`:
   - Create `lib/arabic-format.ts` (+ comprehensive unit tests) for Arabic pluralization (`تَمييز العدد`: `يوم واحد`, `يومان`, `3 أيام`, `14 يومًا`, `30 يومًا`; conflicting cells, empty cells, remaining matches, N-Back dual `قبل خطوتين`).
   - Extract a single `<GameProgressionSummary />` component and replace the copy-pasted XP/cap/streak/challenge/milestone/achievement blocks across all 8 game result screens (`daily`, `word-connections`, `matrix`, `sudoku`, `logic-grid`, `n-back`, `reverse-recall`, `speed-blitz`), fixing in one place:
@@ -204,7 +204,7 @@ Strengthens the core daily habit loop to hit D7 ≥ 20%, Daily Challenge ≥ 60%
 - [ ] **E5.1** Daily Puzzle tiered medals & low-friction completion `[GR-02b]`:
   - Replace the binary red "lost" state on `/daily` with tiered completion medals (`3–4/6` Bronze, `5/6` Silver, `6/6` Gold, `6/6` zero mistakes Flawless) in `lib/game/daily-bundle.ts` and `components/daily/daily-result-state.tsx`.
   - Allow confirmed stage skipping across all 6 stages (not just Sudoku/Logic) so players never get permanently soft-locked.
-  - If chosen in `E0.1`, add the optional 3-minute Quick Daily entry mode without breaking canonical 1/day server accounting.
+  - Keep the 6-stage gauntlet as the single canonical `/daily` mode (per locked `E0.1` decision — no separate Quick Daily mode).
 - [ ] **E5.2** XP rebalance, flexible Daily Challenges & expanded Achievements (`supabase-postgres-best-practices`) `[GR-03]`:
   - Rebalance Speed Blitz XP (`15 + round(score / 3)` + `+25` when max combo ≥ 10) in both `lib/progression/xp.ts` and `record_game_result`.
   - Upgrade Daily Challenges (`lib/progression/daily-challenges.ts` + SQL) from 1 rigid weekday game to **2 daily choices** (including standalone `word_connections`), auto-credited once per Riyadh day when either target lands.
@@ -221,14 +221,14 @@ Strengthens the core daily habit loop to hit D7 ≥ 20%, Daily Challenge ≥ 60%
 
 ---
 
-## E6 — Auth Modernization & Privacy Compliance
+## E6 — Auth UX Consolidation & Privacy Compliance
 
-Reduces MENA/iOS signup friction and brings Madarik into full PDPL/GDPR account-lifecycle compliance (`better-auth-best-practices` + `better-auth-security-best-practices` + `arabic-rtl`).
+Streamlines Madarik's locked OAuth-only (`Google` + `GitHub`) sign-in flow and brings accounts into full PDPL/GDPR lifecycle compliance (`better-auth-best-practices` + `better-auth-security-best-practices` + `arabic-rtl`).
 
-- [ ] **E6.1** Passwordless Email OTP + Apple Sign-In & unified Auth UX (`signup` + `better-auth-best-practices`) `[GR-06]`:
-  - Enable Better Auth's `emailOTP` plugin in `lib/auth.ts` with a transactional email adapter (env-gated) and clean Arabic RTL OTP email templates (6-digit Western numerals, 10-min expiry, strict rate limits).
-  - Add env-gated `Sign in with Apple` (`APPLE_CLIENT_ID`/`APPLE_CLIENT_SECRET`) to `resolveSocialProviders` for GCC/Saudi iOS Safari users; keep Google prominent and GitHub secondary.
-  - Consolidate `/signin` and `/signup` into a unified flow (eliminating two near-identical OAuth pages while keeping `/signup` redirecting cleanly with `?next=` preserved).
+- [ ] **E6.1** Unified OAuth-only Auth UX (`Google` + `GitHub`) (`signup` + `better-auth-best-practices`) `[GR-06]`:
+  - Keep `lib/auth.ts` OAuth-only (`Google` + `GitHub`, `emailAndPassword: { enabled: false }` per locked `E0.1` — no Email OTP or Apple Sign-In).
+  - Consolidate `/signin` and `/signup` into a single unified OAuth entry screen at `/signin` (eliminating two near-identical OAuth pages while keeping `/signup` redirecting cleanly to `/signin` with `?next=` preserved).
+  - Polish OAuth error recovery and trusted account-linking UX (`Google` ↔ `GitHub`) with clear Arabic messages.
 - [ ] **E6.2** Frictionless profile creation & strict MSA display-name validation `[GR-06]`:
   - Auto-provision a `profiles` row in Better Auth's `databaseHooks.user.create.after` (with safe fallback Arabic alias or editable prompt) so OAuth users are never abandoned on a mandatory blocking `/complete-profile` step while keeping public leaderboards clean.
   - Harden `displayNameSchema` (`lib/auth-forms.ts`) to allow only valid Arabic letters/spaces/digits (rejecting Bidi override characters such as `U+202E`, invisible zero-width characters, and spoofed strings).
@@ -237,7 +237,7 @@ Reduces MENA/iOS signup friction and brings Madarik into full PDPL/GDPR account-
   - Add `GET /api/me/export` (rate-limited, session-guarded) returning a downloadable JSON archive of the user's profile, stats, game progress, game results, blitz runs, and achievements.
   - Wire Better Auth's `nextCookies()` plugin, explicitly pin `session.expiresIn` / `updateAge`, add "Sign out all devices" (`revokeOtherSessions`), and verify `cookieCache` revocation behavior.
 
-**Exit:** Email OTP + Apple + Google flows verified end-to-end; Bidi-spoofing names rejected; self-service account deletion cascades cleanly with zero orphaned rows; JSON export works live.
+**Exit:** Unified OAuth (`Google` + `GitHub`) flow verified end-to-end; Bidi-spoofing names rejected; self-service account deletion cascades cleanly with zero orphaned rows; JSON export works live.
 
 ---
 
@@ -287,9 +287,14 @@ Raises usability, accessibility, and tactile polish across all 8 game surfaces (
   - Unify Daily stages with standalone UX (`DailyNBackStageView` gets letter transition pulse + 2s step bar; `DailyReverseRecallStageView` gets display countdown bar; `DailyLogicStageView` gets conflict summary banner & keeps first clue visible on mobile).
   - Add lightweight confirmation before destructive actions (Daily Skip Stage, Speed Blitz early End, and New Puzzle after progress has started); explain disabled `جولة جديدة` when 12/day Blitz cap is reached.
   - Eliminate `<GuestSavePrompt />` flash for signed-in users on all 4 start screens (`sessionPending` check first) and align loading skeletons (`DailyLoadingState`, `ProfileLoadingSkeleton`, `SpeedBlitzPrefetch`, `MatrixGameOverState` pending spinner).
-  - Add **Pencil Marks / Notes mode** to Mini Sudoku (6×6 & 9×9), celebratory reduced-motion-aware confetti on standalone wins & personal bests, and optional **Web Audio + haptic (`navigator.vibrate`) feedback** stored in Zustand `prefs` (`v2`, muted/toggleable from header/profile).
+  - Add **Pencil Marks / Notes mode** to Mini Sudoku (6×6 & 9×9) and celebratory reduced-motion-aware confetti on standalone wins & personal bests.
+- [ ] **E8.4** Interactive puzzle audio & haptic feedback (`الأصوات التفاعلية`) (`impeccable` + `arabic-rtl` + `shadcn` + `vitest`) `[UX-04]`:
+  - Extend `madarikStateSchema` (`v: 2` in `lib/store/schema.ts` & `lib/store/madarik-store.ts`) with backward-compatible non-essential `prefs: { soundEnabled, hapticsEnabled }` (PRD §6/§8 compliant — strictly UI prefs, never progress) + unit tests for migration/corrupt-storage recovery.
+  - Build a zero-asset Web Audio synthesizer (`lib/audio/puzzle-sound.ts` + `puzzle-sound.test.ts`) using `AudioContext` / `OscillatorNode` (< 2 KB, no MP3 fetches, lazy unlock on first user gesture, safe no-op in SSR/unsupported browsers) paired with optional `navigator.vibrate` haptics.
+  - Wire distinct, calm, non-fatiguing sound cues across all 8 games: tile/cell tap, deselect/undo, Word Connections group reveal (pitch-scaled by difficulty `1–4`) & mistake/one-away, Sudoku/Logic cell conflict & puzzle solve chord, Matrix/Reverse Recall step & life-loss cues, N-Back decision feedback, Speed Blitz correct/combo escalation (`>= 3`, `>= 10`) & timer-end tone, plus win/achievement unlock chord.
+  - Add an accessible `>= 44px` Arabic audio toggle (`كتم الأصوات` / `تفعيل الأصوات`, `aria-pressed`, `Volume2Icon`/`VolumeXIcon`) in `SiteHeader` / game HUDs and haptics toggle in `/profile`, honoring `prefers-reduced-motion` and zero audio before user interaction.
 
-**Exit:** Zero WCAG 2.2 A/AA audit failures; all touch targets ≥ 44px with zero horizontal overflow at 320px/360px; keyboard-only & reduced-motion passes green; `review-animations` approved.
+**Exit:** Zero WCAG 2.2 A/AA audit failures; all touch targets ≥ 44px with zero horizontal overflow at 320px/360px; keyboard-only & reduced-motion passes green; interactive puzzle audio/haptics mute/unmute & unit tests pass; `review-animations` approved.
 
 ---
 

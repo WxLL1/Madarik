@@ -57,8 +57,9 @@ iterate on the progression loop before adding content.
 ## 4. Scope (Phase 2 — current)
 
 **In scope now:**
-- Accounts & authentication via Better Auth (email + password, Google + GitHub
-  social when credentials exist); guest play without saving.
+- Accounts & authentication via Better Auth (OAuth-only: Google and GitHub
+  social providers when credentials exist; email + password disabled); guest
+  play without saving.
 - Database as the source of truth for all progress; localStorage reduced to
   the analytics anon ID + non-essential UI preferences.
 - XP system, cognitive ranks, server streaks, adaptive difficulty, daily
@@ -67,8 +68,10 @@ iterate on the progression loop before adding content.
   (2-Back → 3-Back), Reverse Sequence Recall, Weekend Speed Blitz (90s, combo,
   weekly DB leaderboard with automatic weekly reset and preserved personal
   bests).
-- Home page: all games as individual cards + leaderboard section in the Brain
-  Challenge area.
+- Home page: hero + Featured Challenges (`لغز اليوم` and Weekend Speed Blitz
+  spotlight) → Profile/Streak strip → Brain Challenges (`تحديات الدماغ`: 6
+  individual game cards starting with `الربط اللغوي`) → Leaderboards section
+  (Weekend Speed Blitz weekly + cumulative XP).
 - Copy revision per §2 (pinned description, retired disclaimer, no «بلا
   تسجيل»).
 - Mobile PWA shell (`manifest`, Service Worker with `/offline` fallback and
@@ -81,66 +84,115 @@ support, native app-store binaries, and offline gameplay persistence.
 ## 5. Functional Requirements
 
 ### 5.1 Daily Puzzle (`لغز اليوم` — `/daily`) & Word Connections (`الربط اللغوي` — `/word-connections`)
-- **`لغز اليوم` (`daily_puzzle`):** 6-stage sequential daily gauntlet combining all 6 platform games (`word_connections`, `matrix`, `sudoku`, `logic_grid`, `n_back`, `reverse_recall`) in one shared daily run with balanced alternating difficulty (2 easy, 2 medium, 2 hard). Progress is saved stage by stage in `daily_drafts` for signed-in users and in memory for guests; 1 final result per Riyadh day. Sudoku and Logic Grid stages verify answers server-side without exposing solutions.
-- **`الربط اللغوي` (`word_connections`):** Standalone, always-available 16-word connections game (4 groups of 4, max 4 mistakes) drawing approved puzzles (`usage = 'bank'` or past `publish_date < today`) with no daily attempt cap.
-- 16 shuffled word tiles, 4 hidden groups of 4. Groups have difficulty 1–4
-  (easy → hard), color-coded.
-- Player selects 4 tiles → Submit. Correct: group reveals, tiles removed.
-  Wrong: mistake +1.
-- Max 4 mistakes. Fail → reveal all groups.
-- If 3 of 4 selected tiles belong to the same group, show "قريب جدًا"
-  (one away).
-- Controls: Shuffle, Deselect all. Selected tiles cannot exceed 4.
-- Color is never the only difference: each difficulty also has a distinct
-  icon/shape.
-- One attempt per day. After finishing: result screen, share button,
-  countdown to next puzzle.
-- Puzzle day boundary: midnight Asia/Riyadh (UTC+3), same for all users.
-- Puzzle number = days since launch date (`#N`).
-- **Signed-in users:** the result (status, guesses, mistakes, time) is stored
-  server-side; "already played" state, streak, and restore-after-reload come
-  from the database, never from localStorage. One attempt per day is enforced
-  server-side (`UNIQUE (user_id, platform_day)`).
-- **Guests:** the attempt lives in memory only; reloading restarts it; nothing
-  is persisted.
+- **`لغز اليوم` (`daily_puzzle` — `/daily`):**
+  - Shared 6-stage sequential daily gauntlet combining all 6 platform games
+    (`word_connections`, `matrix`, `sudoku`, `logic_grid`, `n_back`,
+    `reverse_recall`) in one deterministic daily order per Riyadh day, balanced
+    across alternating difficulties (`2` easy, `2` medium, `2` hard: `easy`,
+    `hard`, `medium`, `easy`, `hard`, `medium`).
+  - Stage configurations:
+    - `word_connections`: today's scheduled approved `puzzles` row
+      (`usage = 'daily'`, `publish_date = today`), `maxMistakes` = `5` (easy) /
+      `4` (medium) / `3` (hard).
+    - `matrix`: `3×3` / `4` lit / `3` attempts (easy), `4×4` / `6` lit / `3`
+      attempts (medium), `5×5` / `8` lit / `2` attempts (hard).
+    - `sudoku`: `4×4` difficulty 1 (easy), `6×6` difficulty 1 (medium), `6×6`
+      difficulty 3 (hard). Solution stays server-side (`POST /api/games/daily/verify`
+      and `POST /api/games/daily/finish`).
+    - `logic_grid`: `3×3` (easy/medium, partitioned by direct-clue count) or
+      `4×4` (hard) from approved `logic_puzzles`. Solution stays server-side
+      (`POST /api/games/daily/verify` and `POST /api/games/daily/finish`).
+    - `n_back`: `2-Back` `12` steps / `3` targets / `70%` pass (easy), `2-Back`
+      `16` steps / `4` targets / `75%` pass (medium), `3-Back` `18` steps / `4`
+      targets / `75%` pass (hard).
+    - `reverse_recall`: length `4` / `3` attempts (easy), length `5` / `3`
+      attempts (medium), length `6` / `2` attempts (hard).
+  - Puzzle day boundary: midnight Asia/Riyadh (UTC+3), same for all users.
+    Puzzle number = days since launch date (`#N`).
+  - One finished attempt per Riyadh day (`UNIQUE (user_id, platform_day) WHERE
+    game = 'daily_puzzle'`). After finishing: result screen, spoiler-free
+    share button, and countdown to next puzzle.
+  - **Signed-in users:** stage-by-stage progress (`currentStageIndex`,
+    `completedStages`) is synced server-side in `daily_drafts` and restored via
+    `GET /api/games/daily/state`, never from `localStorage`. Final results
+    (`outcome`, `stages_passed`, `total_mistakes`, `elapsed_ms`, `stages`) are
+    persisted in `game_results` and delete the day's draft.
+  - **Guests:** the attempt lives in memory only; reloading restarts it;
+    nothing is persisted.
+  - **Phase 3 target (`E5.1`, locked `E0.1`):** keep the 6-stage gauntlet as
+    the single canonical `/daily` mode and replace the binary win/loss end
+    state with tiered completion medals (`3–4/6` Bronze, `5/6` Silver, `6/6`
+    Gold, `6/6` zero mistakes Flawless) plus confirmed stage skipping across all
+    6 stages.
+- **`الربط اللغوي` (`word_connections` — `/word-connections`):**
+  - Standalone, always-available 16-word connections game drawing approved
+    puzzles (`usage = 'bank'` or past daily puzzles with `usage = 'daily' AND
+    publish_date < today`), never exposing today's or future scheduled daily
+    puzzles; no daily attempt cap.
+  - 16 shuffled word tiles, 4 hidden groups of 4. Groups have difficulty `1–4`
+    (easy → expert), color-coded (`--d1..--d4`). Color is never the only cue:
+    each difficulty also carries a distinct icon/shape.
+  - Player selects 4 tiles → Submit. Correct: group reveals, tiles removed.
+    Wrong: mistake `+1`. Max `4` mistakes; fail reveals all groups. If 3 of 4
+    selected tiles belong to the same group, show «قريب جدًا» (one away).
+  - Controls: Shuffle, Deselect all. Selected tiles cannot exceed 4.
+  - **Signed-in users:** solved puzzle IDs are read from `game_results` to
+    prefer unsolved bank puzzles before repeating; results award XP (§5.7) and
+    count toward streaks (§5.4). **Guests:** play in memory only; nothing is
+    persisted.
 
 ### 5.2 Visual Matrix Memory (practice)
 - Start 3×3 grid, 3 tiles lit. Lit for 2s, then hidden. Player taps remembered
   tiles.
 - Success: next level (+1 tile; grid grows 3×3 → 4×4 → 5×5 → 6×6 at levels
-  4/9/14 — the pinned founder thresholds). Wrong tap: lose 1 of 3 lives; level
-  repeats with new pattern.
+  4/9/14 — the pinned founder thresholds; max playable level `34` on 6×6).
+  Wrong tap: lose 1 of 3 lives; level repeats with new pattern.
 - Game over at 0 lives. Score = highest level reached. Patterns generated
   client-side, random, no content review needed.
 - **Signed-in users:** best level and play count are stored server-side and
-  count toward XP (§5.7), daily challenge (§5.9), achievements (§5.10), and
-  the Matrix leaderboard category (§5.11). **Guests:** shown in-session only.
+  count toward XP (§5.7), daily challenge (§5.9), and achievements (§5.10).
+  **Guests:** shown in-session only.
 
 ### 5.3 Emoji Share
-Generated client-side, no solution spoiled.
+Generated client-side, no solution spoiled. Uses Web Share API; fallback: copy to
+clipboard + Arabic toast. Prefix text with U+200F (RLM) so line order is
+correct in mixed chat apps.
 
-```
-مدارك #12
-🟨🟨🟩🟦
-🟨🟨🟨🟨
-🟩🟩🟩🟩
-🟦🟦🟦🟦
-🟪🟪🟪🟪
-❌ 1 | ⏱ 2:14
-madarik.example
-```
-
-- One row per guess, each square = the difficulty color of the tile picked.
-- Uses Web Share API; fallback: copy to clipboard + toast.
-- Prefix text with U+200F (RLM) so line order is correct in mixed chat apps.
+- **Daily Puzzle (`buildDailyShareText`):**
+  ```
+  ‏مدارك #12 — 5/6
+  🟩 الربط اللغوي ✅
+  🟥 سودوكو ❌
+  ...
+  ⏱ 4:18
+  madarik.example
+  ```
+  Six stage rows showing difficulty square (`🟩` easy / `🟨` medium / `🟥` hard),
+  Arabic game label, and pass/fail (`✅`/`❌`), followed by elapsed time `m:ss`
+  and site URL.
+- **Word Connections (`buildWordConnectionsShareText`):**
+  ```
+  ‏مدارك — الربط اللغوي
+  🟨🟨🟩🟦
+  🟨🟨🟨🟨
+  🟩🟩🟩🟩
+  🟦🟦🟦🟦
+  🟪🟪🟪🟪
+  ❌ 1 | ⏱ 2:14
+  madarik.example
+  ```
+  One row per guess, each square matching the difficulty color of the picked
+  tile (`🟨🟩🟦🟪`), followed by mistakes and `m:ss` time.
+- *(Phase 3 `E3.3`: expand spoiler-free share builders to all 8 games, add
+  RLM on every line, and attribute clean deep links.)*
 
 ### 5.4 Streak
 - The canonical platform day is Asia/Riyadh (UTC+3, no DST) — the same day
   that rotates the daily puzzle and the daily challenge. A day counts toward
   the streak when at least one qualifying result is recorded that day:
-  any finished game or session (daily puzzle win **or loss**, matrix run,
-  sudoku solve, logic solve, N-Back session, reverse-recall session, blitz
-  run).
+  any finished game or session (`daily_puzzle` win **or loss**, standalone
+  `word_connections` win **or loss**, `matrix` run, `sudoku` solve, `logic_grid`
+  solve, `n_back` session, `reverse_recall` session, `speed_blitz` run).
 - The streak is **recomputed from the results table on every submission**
   (consecutive Riyadh days ending today or yesterday). It can never
   double-count a day, never trusts client clocks, and self-heals if a
@@ -160,29 +212,34 @@ Disclose on About page. Accounts do not change the anonymous analytics model.
 
 ### 5.6 Accounts, Identity & Data Ownership
 - Authentication: **Better Auth** on the project's own Postgres
-  (`user`, `session`, `account`, `verification` tables). Methods: email +
-  password; Google and GitHub social providers are configured only when their
-  credentials exist in the environment (the app boots without them).
+  (`user`, `session`, `account`, `verification` tables). **OAuth-only** via
+  Google and GitHub social providers, each configured only when both its client
+  ID and secret exist in the environment (the app boots without them;
+  `emailAndPassword` is disabled, with `accountLinking` enabled for trusted
+  providers).
 - **Guests can play every game instantly.** Nothing is recorded for a guest.
   Every save-relevant surface (result screens, home stats, leaderboard cards)
   shows a sign-in prompt: «سجّل الدخول لحفظ تقدّمك ونقاطك والمشاركة في لوحة
   الصدارة.»
-- Profiles: stable `user_id`, display name (from provider or a chosen MSA
-  name), email (auth table), and a stored IANA timezone captured at signup and
-  validated with Zod. The timezone is used only for local display; it never
-  determines the platform day.
+- Profiles: `profiles` row (`id text pk`, `display_name`, `timezone` defaulting
+  to `Asia/Riyadh`) created/updated via `/complete-profile` (`POST /api/profile`)
+  with a chosen MSA display name and Zod-validated IANA timezone; email stays
+  in Better Auth's `user` table. The timezone is used only for local display; it
+  never determines the platform day.
 - **Database is the primary source of truth** for progress, achievements,
   scores, streaks, XP, ranks, and leaderboard entries.
 - **localStorage may hold only:** the anonymous analytics `anonId`, and
-  non-essential UI preferences. Schema key stays `madarik:v1` but version 2
-  contains no progress data (§8). Streaks, daily progress, matrix bests, game
-  scores, achievements, and account data must never be written to
+  non-essential UI preferences. Schema key stays `madarik:v1` at version 2
+  (`{ v: 2, anonId }` currently; `prefs` is additive when UI preferences such
+  as `E8.4` sound/haptics land; §8). Streaks, daily progress, matrix bests,
+  game scores, achievements, and account data must never be written to
   localStorage.
 - **One-time import:** at first sign-in, when the server has no progress for
   the account and the device holds Phase 1 local data, offer to import it
-  (best streak, matrix best level/plays, daily records ≤ 90 days). Zod
-  validates everything; the import runs once per device and never fabricates
-  data.
+  (best streak, matrix best level/plays, daily records ≤ 90 days recorded under
+  `game = 'daily_connections'` with `xp_awarded = 0`). Zod validates
+  everything; the import runs once per device (`madarik:v1:progress-import`
+  marker) and never fabricates data.
 - Sessions are httpOnly cookies; every user-data route verifies the session
   server-side before touching the database.
 
@@ -192,16 +249,17 @@ XP is computed **server-side only**, inside one atomic SQL function
 
 | Event | XP |
 |---|---|
-| Daily puzzle win | 100 − 10 × mistakes (floor 40) |
-| Daily puzzle loss | 20 |
-| Visual Matrix run | 10 × best level reached in the run |
-| Mini Sudoku solve | 40 (4×4) / 80 (6×6) / 150 (9×9) |
+| Daily puzzle (`daily_puzzle`, 6 stages) | `20 + 25 × stages_passed` (+`30` bonus if `stages_passed = 6`; range 20–200) |
+| Word Connections (`word_connections`) win | `100 − 10 × mistakes` (floor 40) |
+| Word Connections (`word_connections`) loss | `20` |
+| Visual Matrix run | `10 × best level reached in the run` |
+| Mini Sudoku solve | `40` (4×4) / `80` (6×6) / `150` (9×9) |
 | Logic Grid solve | per-puzzle `xp_reward` (3×3 = 50, 4×4 = 90) |
-| N-Back session | 5 × correct responses (cap 150) + 25 completion bonus |
-| Reverse Recall session | 10 × levels completed + 50 session bonus |
-| Speed Blitz run | round(score / 10) + 25 when max combo ≥ 10 |
-| Daily challenge completion | +50 |
-| Streak milestones (3/7/14/30 days) | +25 / +50 / +100 / +200, once each |
+| N-Back session | `min(150, 5 × correct responses) + 25` completion bonus (max 175) |
+| Reverse Recall session | `10 × levels completed + 50` session bonus |
+| Speed Blitz run | `round(score / 10) + 25` when `max_combo ≥ 10` *(Phase 3 `E5.2` target: `15 + round(score / 3)` + `25`)* |
+| Daily challenge completion | `+50` |
+| Streak milestones (3/7/14/30 days) | `+25 / +50 / +100 / +200`, once each |
 
 - **Daily cap:** 1,000 XP per user per platform day. The cap is enforced in
   the same atomic function; results always record what was actually awarded
@@ -241,7 +299,7 @@ A pure ladder over total XP — no multipliers, no seasonality.
 | Wednesday | Reverse Recall — complete a length-5 sequence |
 | Thursday | Logic Grid — solve one approved puzzle |
 | Friday | Speed Blitz — score ≥ 30 points in one run |
-| Saturday | Daily Word Connections — finish the daily puzzle (win or loss) |
+| Saturday | Daily Puzzle (`daily_puzzle`) — finish today's 6-stage daily puzzle (win or loss) |
 
 - Completion is **detected server-side automatically** when a qualifying game
   result lands on that day. There is no separate "claim" step.
@@ -262,7 +320,7 @@ Initial set, unlocked server-side exactly once, shown on the profile:
 | سلسلة 7 | Streak reaches 7 days |
 | سلسلة 30 | Streak reaches 30 days |
 | ذاكرة حادة | Matrix best level ≥ 5 |
-| حلّي متكامل | Daily puzzle finished with 0 mistakes |
+| حلّي متكامل | Daily puzzle (`daily_puzzle`) finished with all 6 stages passed and 0 mistakes |
 | سودوكو 6×6 | First 6×6 solve |
 | سودوكو 9×9 | First 9×9 solve |
 | منطقي بارع | First 4-category logic solve |
@@ -272,32 +330,36 @@ Initial set, unlocked server-side exactly once, shown on the profile:
 Unlocks are evaluated inside the same atomic result function; `user_achievements`
 guarantees one row per achievement per user.
 
-### 5.11 Leaderboards & fairness (Speed Blitz Weekly & Cumulative XP Only)
-- Leaderboards are strictly limited to two database-backed boards: **Weekend Speed Blitz** (weekly Sunday 00:00 → Saturday 24:00 Asia/Riyadh, top 20) and **XP** (cumulative `total_xp` top 20). Per-game leaderboards on Matrix, Sudoku, Logic Grid, N-Back, and Reverse Sequence Recall are removed.
+### 5.11 Leaderboards & fairness (Speed Blitz Weekly & XP)
+- Leaderboards are strictly limited to database-backed global boards — no
+  per-game leaderboards on Matrix, Sudoku, Logic Grid, N-Back, Reverse Sequence
+  Recall, or Word Connections:
+  - **Weekend Speed Blitz (`speed_blitz`):** weekly window (Sunday 00:00 →
+    Saturday 24:00 `Asia/Riyadh`, keyed by `week_start`), top 20 players by
+    best closed-run `score` in the current week, ties broken by earliest
+    `closed_at ASC`.
+  - **XP (`xp`):** cumulative `user_stats.total_xp` (> 0) top 20 players, ties
+    broken by earliest `updated_at ASC` (`xp_updated_at ASC` in `E1.6`).
 - **All leaderboard data comes from the database.** No hardcoded, mock, or
   static entries anywhere — ever.
-- Fairness rule: adaptive difficulty only changes what a user faces in their
-  own flow. Leaderboard categories use **fixed conditions**, so a player's
-  personal adaptive level never skews rankings:
-
-| Game | Category (fixed condition) | Metric |
-|---|---|---|
-| Weekend Speed Blitz | Weekly run (90s, same pool rules) | Best score this week |
-| Visual Matrix | Standard run (3 lives from level 1) | Best level |
-| N-Back | 2-Back and 3-Back, separate | Best session accuracy (≥ 10 decisions) |
-| Reverse Recall | Standard session | Best sequence length |
-| Mini Sudoku | Per grid size (4×4 / 6×6 / 9×9) | Most puzzles solved |
-| Logic Grid | Per size (3×3 / 4-category) | Most puzzles solved |
-
-- **Weekly reset (Speed Blitz):** the weekly window is Sunday 00:00 → Saturday
-  24:00 Asia/Riyadh, so the week ends with the Fri–Sat weekend. Each result
-  row carries `week_start` (the Riyadh Sunday date); the current leaderboard
-  queries the current `week_start`, which makes the reset automatic — no
-  scheduled job deletes anything, and past weeks remain queryable history.
+- **Fairness & trust model (`E1.7` / `E5.4`, locked `E0.1`):** adaptive
+  difficulty only changes what a user faces in their own flow. To keep all 8
+  games eligible for XP leaderboards without script-farming exploits, Phase 3
+  (`E1.7`) adds signed server session tokens with minimum plausible durations
+  and per-user throttles across client-scored games (`matrix`, `n_back`,
+  `reverse_recall`, `word_connections`, and daily stages), and `E5.4` adds a
+  **Weekly XP** board (Sunday 00:00 → Saturday 24:00 `Asia/Riyadh`) alongside
+  Cumulative XP plus `GET /api/leaderboards/me` for collision-free self-row
+  highlighting and personal rank below Top 20.
+- **Weekly reset (Speed Blitz & Weekly XP):** the weekly window is Sunday 00:00
+  → Saturday 24:00 Asia/Riyadh, so the week ends with the Fri–Sat weekend. Each
+  blitz run carries `week_start` (the Riyadh Sunday date); the current
+  leaderboard queries the current `week_start`, which makes the reset automatic
+  — no scheduled job deletes anything, and past weeks remain queryable history.
   Personal best scores are preserved forever in `game_progress`.
-- Leaderboards show the top 20 with display names; ties break to the earliest
-  score time. Guests see the board with a sign-in prompt; they never appear
-  on it.
+- Leaderboards show the top 20 with display names only (`userId` never exposed
+  in public responses); ties break to the earliest score time. Guests see the
+  board with a sign-in prompt; they never appear on it.
 
 ### 5.12 Mini Sudoku
 - Grids: 4×4 (2×2 boxes) → 6×6 (2×3 boxes) → 9×9 (3×3 boxes). Classic
@@ -314,10 +376,10 @@ guarantees one row per achievement per user.
 - **Hidden solution & signed challenge token:** the solution never leaves the
   server. `GET /api/games/sudoku/next` issues `{ puzzle: { challenge_token,
   size, payload: { givens } }, repeat: false, unlocks }`, where
-  `challenge_token` is HMAC-SHA256 signed (`BETTER_AUTH_SECRET`, 24-hour
-  validity, verified via `timingSafeEqual`) carrying `{ v, nonce, userId,
-  size, solutionHash, issuedAtMs }` and
-  `solutionHash = sha256(canonicalJson(solution))`.
+  `challenge_token` is HMAC-SHA256 signed (`BETTER_AUTH_SECRET` currently;
+  split to `MADARIK_GAME_SIGNING_SECRET` in `E1.5`, 24-hour validity, verified
+  via `timingSafeEqual`) carrying `{ v, nonce, userId, size, solutionHash,
+  issuedAtMs }` and `solutionHash = sha256(canonicalJson(solution))`.
 - **Guest & signed-in isolation:** guests play 4×4 instantly under IP rate
   limiting with zero Supabase queries or writes; signed-in players check size
   unlocks via `game_results` only.
@@ -331,8 +393,7 @@ guarantees one row per achievement per user.
   (`SOLUTION_MISMATCH` otherwise) before recording `{ challenge_nonce }` via
   `record_game_result`. Duplicate submissions of the same challenge are
   rejected with `SUDOKU_ALREADY_SUBMITTED`.
-- Winning posts a result (§5.7 XP, §5.9 challenge, §5.10 achievements,
-  §5.11 per-size leaderboard).
+- Winning posts a result (§5.7 XP, §5.9 challenge, §5.10 achievements).
 
 ### 5.13 Logic Grid Puzzles
 - Bank payload: unique Arabic title, 3–4 categories (people, cities, colors,
@@ -368,9 +429,9 @@ guarantees one row per achievement per user.
 - **Progression:** sessions start at 2-Back. Three sessions at ≥ 80% accuracy
   promote the player to 3-Back (server-enforced; the player may always play
   the lower level). 3-Back is the ceiling in this phase.
-- The session result (n level, accuracy, responses) posts server-side and
-  feeds XP, the daily challenge, achievements, and the per-level leaderboard
-  category.
+- The session result (`level`, `correct`, `decisions`) posts server-side
+  (computed `accuracy = round(correct * 100 / decisions, 2)`) and feeds XP
+  (§5.7), the daily challenge (§5.9), and achievements (§5.10).
 
 ### 5.15 Reverse Sequence Recall
 - The game shows a sequence of digits (length starts at 3), then hides it
@@ -378,34 +439,39 @@ guarantees one row per achievement per user.
   reproducing it **in reverse order** via a numeric keypad.
 - Correct reversal: +1 length (cap 9). Wrong reversal: lose 1 of 3 lives and
   repeat the same length with a new sequence. 0 lives ends the session.
-- Score = the highest length completed in the session; result posts
-  server-side and feeds XP, the daily challenge, achievements, and the
-  best-length leaderboard.
+- Score = the highest length completed in the session (`best_length =
+  levels_completed + 3`); result posts server-side and feeds XP (§5.7) and the
+  daily challenge (§5.9).
 
 ### 5.16 Weekend Speed Blitz
 - Always available (the name marks it as the weekend-centered weekly event;
   the weekly window closes at the end of the Fri–Sat weekend).
-- **Fixed duration: 90 seconds.** A continuous stream of mental questions
-  (arithmetic, number sequences, odd-one-out, small patterns) drawn from a
-  large approved DB question bank (target ≥ 3,000 approved questions: ≥ 1,000
-  per tier across the four types); one question on screen at a time, no
-  per-question timer.
-- **Bounded server-issued questions:** starting a run draws a bounded random
-  sample via Postgres `draw_blitz_questions` RPC using per-tier `LIMIT` (at
-  most 160 rows per run: 60 tier-1 / 40 tier-2 / 60 tier-3) over the serving
-  index, returning `(id, tier, payload)` without answers and recording the
-  issued question IDs on signed-in run rows (or signed guest tokens).
+- **Fixed duration: 90 seconds** (plus 5 s close grace window). A continuous
+  stream of mental questions (arithmetic, number sequences, odd-one-out, small
+  patterns) drawn from a large approved DB question bank (target ≥ 3,000
+  approved questions: ≥ 1,000 per tier across the four types); one question on
+  screen at a time, no per-question timer.
+- **Bounded server-issued questions:** starting a signed-in run via
+  `start_blitz_run` RPC (or a stateless guest run via `POST /api/games/speed-blitz/guest/start`)
+  draws a bounded random sample via Postgres `draw_blitz_questions` RPC using
+  per-tier `LIMIT` (at most 160 rows per run: 60 tier-1 / 40 tier-2 / 60 tier-3)
+  over the serving index, stripping internal metadata and returning
+  `(id, tier, payload)` without answers and recording the issued question IDs
+  on signed-in `blitz_runs` rows (or HMAC-signed stateless `guest_token`s with
+  zero DB writes for guests).
 - **Real-time score updates:** the client posts each answer as it happens;
   the server validates it (issued ID, within the 90 s window + 5 s close
   grace), computes correctness, points, and the combo, and acks instantly.
   The UI reconciles an optimistic display with each ack.
 - **Combo:** consecutive correct answers; every correct answer after the 3rd
   consecutive earns +1 bonus point (max combo tracked). Question difficulty
-  tier follows the live combo (up on streaks, down after a miss).
+  tier follows the live combo (tier 1 for 0–2, tier 2 for 3–5, tier 3 for 6+;
+  misses reset combo to 0 and tier to 1).
 - Points per question by tier: 2 / 3 / 5 (tier 1/2/3). Max score is bounded
   by the tier ladder and the run cap (12 runs/day per user, server-enforced).
-- **Rewards:** XP = round(score / 10) + 25 when max combo ≥ 10 (§5.7), daily
-  challenge credit on Fridays (§5.9), and the «كومبو 10» achievement (§5.10).
+- **Rewards:** XP = `round(score / 10) + 25` when `max_combo ≥ 10` (§5.7),
+  daily challenge credit on Fridays (§5.9), and the «كومبو 10» achievement
+  (§5.10).
 - **Personal high score:** best score ever, stored in `game_progress`,
   preserved across weekly resets.
 - **Genuine weekly leaderboard:** DB-computed over the current `week_start`
@@ -413,18 +479,27 @@ guarantees one row per achievement per user.
   recomputation from validated answers only.
 
 ### 5.17 Home & Brain Challenge area
-- **Order of the home page:** Hero → `لغز اليوم` (`TodayPuzzleCard`, 6-stage daily gauntlet at `/daily`) → Middle account/profile/rank/XP/streak/daily-challenge strip (`ProfileStreakStrip`) → Weekend Speed Blitz spotlight (`90 ثانية`) + Leaderboard section (`التحدّي السريع` weekly & `نقاط الخبرة` cumulative only) → Brain Challenges directory (`تحديات الدماغ`: 6 individual cards starting with `الربط اللغوي` at `/word-connections`, `ذاكرة المصفوفة`, `سودوكو الصغير`, `الألغاز المنطقية`, `N-Back`, `الاستدعاء العكسي`).
-- Hero carries the pinned §2 sentence. Below it: today's puzzle card, the
-  profile/streak strip (server data; guests get the sign-in prompt), then the
-  Brain Challenge area («تحديات الدماغ»).
-- The Brain Challenge area lists **all available games as individual cards**,
-  each navigating to its game page: لغز اليوم، ذاكرة المصفوفة، سودوكو الصغير،
-  الألغاز المنطقية، N-Back، الاستدعاء العكسي، التحدّي السريع (its own
-  dedicated card with distinct styling).
-- A **Leaderboard section** lives inside the Brain Challenge area: the Speed
-  Blitz weekly board plus tabs for the other fixed-condition categories
-  (§5.11), rendered only from live database queries.
-- The difficulty legend stays.
+- **Order of the home page (`app/page.tsx`):**
+  1. **Hero:** brand mark + `مدارك` + pinned §2 sentence.
+  2. **Featured Challenges (`التحديات المميّزة`):** two-column grid featuring
+     **`لغز اليوم`** (`TodayPuzzleCard` → `/daily`) and **`التحدّي السريع`**
+     spotlight (`SpeedBlitzSpotlightCard` → `/speed-blitz`, accent-forward card
+     with `90 ثانية` badge), preceded by `ImportOffer` when eligible.
+  3. **Account / Profile / Streak strip (`ProfileStreakStrip`):** display name,
+     rank badge, XP progress toward next rank, current/best streak, and today's
+     daily challenge state from `/api/me`; guests see the pinned §5.6 sign-in
+     prompt.
+  4. **Brain Challenges directory (`تحديات الدماغ`):** 6 individual game cards
+     starting with **`الربط اللغوي`** (`/word-connections`), **`ذاكرة المصفوفة`**
+     (`/matrix`), **`سودوكو الصغير`** (`/sudoku`), **`الألغاز المنطقية`**
+     (`/logic-grid`), **`N-Back`** (`/n-back`), and **`الاستدعاء العكسي`**
+     (`/reverse-recall`). *(The `DifficultyLegend` sits in this header today
+     and moves to `/word-connections` in `E2.4`.)*
+  5. **Leaderboard section (`HomeLeaderboardSection`):** strictly two DB-backed
+     boards — **Weekend Speed Blitz** (`التحدّي السريع`, weekly) and **XP**
+     (`نقاط الخبرة`, cumulative `total_xp` top 20; plus Weekly XP in `E5.4`).
+- Note: in `E3.1`, `PwaInstallBanner` moves out of the first-visit above-the-fold
+  slot and appears only after completing ≥ 1 game or revisiting.
 
 ### 5.18 Pinned copy
 - Home hero: «تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى»
@@ -478,93 +553,147 @@ guarantees one row per achievement per user.
 Expanded bank targets (superseding the initial Phase 2 floor): ≥ 60–100
 approved logic puzzles (30–50 per size 3×3 and 4×4) and ≥ 3,000 approved blitz
 questions (≥ 1,000 per tier / 250 per type per tier). Validation scripts exit
-non-zero on any unprovable item; nothing unreviewed is ever published for
-`daily_connections`, `logic_grid`, or `speed_blitz`.
+non-zero on any unprovable item; nothing unreviewed is ever published for `puzzles`
+(`usage = 'daily' | 'bank'`, `type = 'word_connections'`), `logic_grid`, or
+`speed_blitz`.
 
 ## 7. Data Model (Supabase, Postgres)
 
-Existing tables (unchanged): `puzzles`, `events` with their RLS.
+All **23** public tables have `RLS enabled` and **no public policies**
+(deny-by-default; `anon` and `authenticated` privileges revoked; access only
+through Next.js server routes via the service-role client or Better Auth's
+privileged Postgres pooler connection):
 
-New tables — all with `RLS enabled` and **no public policies** (deny-by-
-default; access only through server routes using the service-role client or
-the privileged auth connection):
+- **Content & anonymous analytics tables:**
+  - **`puzzles`** — `id uuid pk`, `type text`, `payload jsonb`, `status
+    ('draft'|'approved')`, `usage ('daily'|'bank')`, `publish_date date` (unique
+    index when non-null), `created_at timestamptz`; indexed on
+    `(type, status, usage, publish_date)`.
+  - **`events`** — `id bigint identity pk`, `anon_id uuid`, `event text`,
+    `props jsonb`, `puzzle_date date`, `created_at timestamptz`; indexed on
+    `(anon_id, created_at)`.
+- **Better Auth tables** (CLI-generated camelCase columns, reviewed):
+  - **`user`** — `id text pk`, `name text`, `email text unique`, `emailVerified
+    boolean`, `image text`, `createdAt timestamptz`, `updatedAt timestamptz`.
+  - **`session`** — `id text pk`, `expiresAt timestamptz`, `token text unique`,
+    `createdAt timestamptz`, `updatedAt timestamptz`, `ipAddress text`,
+    `userAgent text`, `userId text fk -> user.id on delete cascade`.
+  - **`account`** — `id text pk`, `accountId text`, `providerId text`, `userId
+    text fk -> user.id on delete cascade`, OAuth token fields, `password text`,
+    `createdAt`, `updatedAt`.
+  - **`verification`** — `id text pk`, `identifier text`, `value text`,
+    `expiresAt timestamptz`, `createdAt`, `updatedAt`.
+  - **`rateLimit`** — `id text pk`, `key text unique`, `count integer`,
+    `lastRequest bigint` (DB-backed Better Auth rate limiting across
+    serverless instances).
+- **User & progression tables:**
+  - **`profiles`** — `id text pk fk -> user.id on delete cascade` (text to
+    match Better Auth's `user.id`), `display_name text`, `timezone text` (IANA,
+    default `Asia/Riyadh`), `created_at timestamptz`, `updated_at timestamptz`.
+  - **`user_stats`** — `user_id text pk fk -> user.id on delete cascade`,
+    `total_xp integer`, `xp_day date`, `xp_today integer`, `current_streak
+    integer`, `best_streak integer`, `streak_last_day date`, `updated_at
+    timestamptz`. Partial leaderboard index `(total_xp desc, updated_at asc)
+    where total_xp > 0`.
+  - **`game_progress`** — `pk (user_id text fk -> user.id on delete cascade,
+    game text)`; `best_level integer`, `best_score integer`, `best_length
+    integer`, `solves integer`, `plays integer`, `unlocked jsonb` (sudoku
+    sizes, n-back level), `updated_at timestamptz`.
+  - **`game_results`** — `id bigint identity pk`, `user_id text fk -> user.id
+    on delete cascade`, `game text`, `platform_day date`, `mode text` (e.g.,
+    sudoku size, logic size, n-back level), `score integer`, `payload jsonb`
+    (Zod-validated server-side), `xp_awarded integer`, `created_at timestamptz`.
+    Indexes on `(user_id, platform_day)`, `(game, platform_day)`,
+    `(user_id, mode) where game = 'sudoku'`, `(user_id) where game = 'n_back'
+    and mode = '2'`, `(user_id, (payload ->> 'puzzle_id'))` for `logic_grid`
+    and `word_connections`, plus partial unique indexes on
+    `(user_id, platform_day) where game = 'daily_connections'`,
+    `(user_id, platform_day) where game = 'daily_puzzle'`, and
+    `(user_id, (payload ->> 'challenge_nonce')) where game = 'sudoku' and
+    payload ? 'challenge_nonce'`.
+  - **`daily_drafts`** — `user_id text pk fk -> user.id on delete cascade`,
+    `platform_day date`, `draft jsonb` (in-progress 6-stage attempt synced
+    server-side), `updated_at timestamptz`; indexed on `(platform_day)`.
+  - **`daily_challenge_completions`** — `pk (user_id text fk -> user.id on
+    delete cascade, challenge_date date)`, `bonus_xp integer`, `completed_at
+    timestamptz`.
+  - **`user_milestones`** — `pk (user_id text fk -> user.id on delete cascade,
+    milestone text)`, `xp_awarded integer`, `awarded_at timestamptz`.
+  - **`achievements`** — `key text pk`, `title text`, `description text`
+    (11 seeded rows); **`user_achievements`** — `pk (user_id text fk -> user.id
+    on delete cascade, achievement_key text fk -> achievements.key)`,
+    `unlocked_at timestamptz`.
+- **Game content & Blitz run tables:**
+  - **`sudoku_puzzles`** — `id bigint/serial pk`, `size (4|6|9)`, `payload
+    jsonb` (givens), `solution jsonb`, `status ('draft'|'approved')`,
+    `created_at timestamptz`. Retained in schema for legacy compatibility;
+    active gameplay writes and reads zero rows from this table.
+  - **`logic_puzzles`** — `id bigint/serial pk`, `size smallint`, `payload
+    jsonb` (title, categories, items, clues), `solution jsonb`, `xp_reward
+    integer`, `status ('draft'|'approved')`, `created_at timestamptz`.
+  - **`blitz_questions`** — `id bigint identity pk`, `type text`, `tier
+    smallint (1|2|3)`, `payload jsonb` (prompt, options, authoring metadata),
+    `answer text`, `status ('draft'|'approved')`, `created_at timestamptz`;
+    indexed on `(tier, status)` (`blitz_questions_serving_idx`) and covering
+    index `blitz_questions_approved_covering_idx (tier) include (id, payload)
+    where status = 'approved'`.
+  - **`blitz_runs`** — `id uuid pk`, `user_id text not null fk -> user.id on
+    delete cascade`, `week_start date`, `question_ids bigint[]`, `answered_ids
+    bigint[]`, `started_at timestamptz`, `closed_at timestamptz`, `score
+    integer`, `max_combo integer`, `correct integer`, `wrong integer`, `combo
+    integer`, `status ('open'|'closed')`.
+  - **`daily_bundles`** — `platform_day date pk`, `logic_puzzle_id bigint fk ->
+    logic_puzzles.id on delete restrict`, `created_at timestamptz`. Pins each
+    Riyadh day's selected Logic Grid puzzle so mid-day approvals never cause
+    `SOLUTION_MISMATCH`.
+  - **`api_rate_limits`** — `rate_key text pk`, `window_start_ms bigint`,
+    `request_count integer`, `expires_at timestamptz` (indexed on `expires_at`).
+    Atomic Postgres fixed-window fallback when Upstash Redis is absent.
+  - **`consumed_session_nonces`** — `nonce text pk`, `user_id text fk -> user.id
+    on delete cascade`, `game text`, `consumed_at timestamptz`, `expires_at
+    timestamptz` (indexed on `expires_at`). Tracks server-issued game session
+    tokens to block replay across finish routes.
 
-- **Better Auth tables** (CLI-generated, reviewed): `user`, `session`,
-  `account`, `verification`.
-- **`profiles`** — `id uuid pk fk user.id on delete cascade`,
-  `display_name`, `timezone` (IANA, default `Asia/Riyadh`), `created_at`,
-  `updated_at`.
-- **`game_progress`** — `pk (user_id, game)`; `best_level`, `best_score`,
-  `best_length`, `solves`, `plays`, `unlocked jsonb` (sudoku sizes,
-  n-back level), `updated_at`.
-- **`game_results`** — `id`, `user_id`, `game`, `platform_day date`,
-  `mode` (e.g., sudoku size, n-back level), `score`, `xp_awarded`,
-  `payload jsonb` (zod-validated server-side), `created_at`. Indexes on
-  `(user_id, platform_day)`, `(game, platform_day)`,
-  `(game, week-derived, score)` as needed by the leaderboard queries, and a
-  partial unique index on `(user_id, (payload ->> 'challenge_nonce'))`
-  `WHERE game = 'sudoku' AND payload ? 'challenge_nonce'` to prevent replay of
-  on-demand generated Sudoku challenges.
-- **`daily_challenge_completions`** — `pk (user_id, challenge_date)`,
-  `created_at`.
-- **`user_milestones`** — `pk (user_id, milestone)`; streak milestone grants.
-- **`achievements`** — `key pk`, `title`, `description`; **`user_achievements`**
-  — `pk (user_id, achievement_key)`, `unlocked_at`.
-- **`sudoku_puzzles`** — `id`, `size (4|6|9)`, `payload jsonb` (givens),
-  `solution jsonb`, `status (draft|approved)`, `created_at`. Retained in schema
-  for legacy compatibility (`payload.puzzle_id` on historical `game_results`);
-  active gameplay writes and reads zero rows from this table.
-- **`logic_puzzles`** — `id`, `size`, `payload jsonb` (categories, items,
-  clues), `solution jsonb`, `status`, `created_at`.
-- **`blitz_questions`** — `id`, `type`, `tier (1|2|3)`, `payload jsonb`
-  (prompt, options), `answer`, `status`, `created_at`, indexed on
-  `(tier, status)` (`blitz_questions_serving_idx`).
-- **`blitz_runs`** — `id`, `user_id`, `week_start date`, `question_ids uuid[]`,
-  `started_at`, `closed_at`, `score`, `correct`, `wrong`, `max_combo`,
-  `status (open|closed)`.
-
-Integrity rules:
-- `UNIQUE (user_id, platform_day)` on the daily-puzzle result rows,
-  `UNIQUE (user_id, challenge_date)` on completions, and the partial unique
-  index on `(user_id, (payload ->> 'challenge_nonce'))` for generated Sudoku
-  challenges — double-counting is impossible at the schema level.
-- **`record_game_result(user, game, platform_day, mode, payload, score)`** —
-  a single SQL function (security definer, pinned `search_path`) that
-  validates, inserts the result, awards XP within the daily cap, updates
-  `game_progress`, recomputes the streak, grants milestones, credits the
-  daily challenge, and unlocks achievements — atomically, in one rpc call
-  from the service-role client. For `sudoku`, accepts valid UUID
-  `payload.challenge_nonce` (rejecting duplicates with
-  `SUDOKU_ALREADY_SUBMITTED`) alongside legacy `payload.puzzle_id`.
-- **`draw_blitz_questions(p_t1, p_t2, p_t3)`** — `SECURITY DEFINER`
-  (`search_path = ''`, `service_role`-only) SQL function that draws bounded
-  random approved rows per tier using `LIMIT` over
-  `blitz_questions_serving_idx` and returns `(id, tier, payload)` without
-  `answer`. Any lightweight `logic_puzzles` catalog RPC follows the same
-  `SECURITY DEFINER`, `search_path = ''`, `service_role`-only, `verify:rls`
-  rules.
+Integrity rules & server-only RPCs:
+- `UNIQUE (user_id, platform_day)` on `daily_puzzle` (and legacy
+  `daily_connections`) result rows, `UNIQUE (user_id, challenge_date)` on
+  daily challenge completions, and the partial unique index on
+  `(user_id, (payload ->> 'challenge_nonce'))` for generated Sudoku challenges
+  prevent double-counting at the schema level.
+- All **19** server-only RPCs (`SECURITY DEFINER`, `set search_path = ''`,
+  `EXECUTE` revoked from `public`/`anon`/`authenticated` and granted to
+  `service_role` only, verified by `npm run verify:rls`):
+  - Progression, write & security RPCs: `record_game_result`, `record_blitz_answer`,
+    `close_blitz_run`, `start_blitz_run`, `import_local_progress`,
+    `check_rate_limit`, `claim_session_nonce`, `release_session_nonce`.
+  - Read & serving RPCs: `get_leaderboard`, `draw_blitz_questions`,
+    `get_logic_catalog`, `get_me_summary`, `get_word_connections_next`,
+    `get_sudoku_solves`, `get_daily_state`, `get_blitz_state`,
+    `get_daily_logic_candidates`, `get_or_pin_daily_logic`, `get_nback_state`.
 
 ## 8. Technical Architecture
 
 - Next.js App Router + TypeScript; Tailwind; shadcn/ui; Lucide; Motion;
-  canvas-confetti (win only, reduced motion respected). Read
+  canvas-confetti (win only, reduced motion respected); `next-themes` (dark
+  mode `[data-scheme="dark"]` wired in `E2.1` per locked `E0.1`). Read
   `node_modules/next/dist/docs/` before writing code (AGENTS.md note).
 - **Auth:** Better Auth (`better-auth` + `kysely` + `pg`) connected to the
   same Postgres via `AUTH_DATABASE_URL` (the Supabase connection pooler; note
   transaction-mode pooling disables prepared statements — use the session
   pooler or disable prepared statements in the pg options). Server instance
-  in `lib/auth.ts` (server-only), client in `lib/auth-client.ts`, catch-all
-  route handler at `app/api/auth/[...all]/route.ts`.
+  in `lib/auth.ts` (server-only; OAuth-only Google + GitHub, `emailAndPassword`
+  disabled), client in `lib/auth-client.ts`, catch-all route handler at
+  `app/api/auth/[...all]/route.ts`.
 - **State:** TanStack Query for all server data (`/api/daily`, `/api/me`,
-  leaderboards, game payloads). Zustand with `persist` remains only for the
-  anonymous analytics `anonId` and non-essential UI preferences — version 2,
-  Zod-validated, corrupt-safe:
+  leaderboards, game state/payloads). Zustand with `persist` remains only for
+  the anonymous analytics `anonId` and non-essential UI preferences — version
+  2, Zod-validated, corrupt-safe:
 
 ```ts
 {
   v: 2,
   anonId: string,
-  prefs: { /* non-essential UI settings only */ }
+  // `prefs` is additive when non-essential UI settings land (e.g. E8.4 sound/haptics).
 }
 ```
 
@@ -580,39 +709,58 @@ Integrity rules:
 - **Tests (vitest):** pure game logic in `/lib` — group validation, one-away,
   emoji grid, streak recompute, Riyadh date helpers, matrix progression,
   Arabic normalization, XP/rank/daily-challenge/adaptive rules, blitz
-  score/combo/tier, sudoku generator/uniqueness and challenge-token
-  verification, sudoku and logic-grid validation; route tests with mocked
-  Supabase/auth; the RLS verification script extended to every new table and
-  server-only RPC.
+  score/combo/tier, daily bundle stage scheduling, sudoku generator/uniqueness
+  and challenge-token verification, sudoku and logic-grid validation; route
+  tests with mocked Supabase/auth; the RLS verification script extended to all
+  23 tables and all 19 server-only RPCs.
 
-Endpoints:
+Complete endpoint inventory (**28** Next.js Route Handlers):
 
-- `GET /api/daily` → today's puzzle `{ number, payload }` (unchanged).
-- `POST /api/events` → anonymous analytics (unchanged).
-- Auth: `/api/auth/*` (Better Auth catch-all).
-- `GET /api/me` → profile, XP, rank, streak, progress, achievements, daily
-  challenge state.
-- `GET /api/leaderboards?game=&category=` → DB-backed boards.
-- `POST /api/games/daily/finish` · `POST /api/games/matrix/finish` —
-  results for the existing games.
-- `GET /api/games/sudoku/next?size=` → `{ puzzle: { challenge_token, size,
-  payload: { givens } }, repeat: false, unlocks }` (zero DB queries for
-  guests; `game_results` unlock check only for signed-in players) ·
-  `POST /api/games/sudoku/submit` → `{ challenge_token, solution }` (HMAC +
-  `solutionHash` + `challenge_nonce` replay check).
-- `GET /api/games/logic/next` → lightweight catalog metadata
-  (`{ id, size, title, solved }[]`) plus full `payload` for the single
-  selected puzzle only · `POST /api/games/logic/submit`.
-- `POST /api/games/n-back/finish` · `POST /api/games/reverse-recall/finish`.
-- `POST /api/games/speed-blitz/start` → `{ runId, questions[] }` (bounded
-  ≤ 160-row draw via `draw_blitz_questions`, no answers)
-  · `POST /api/games/speed-blitz/answer` → per-answer ack
-  · `POST /api/games/speed-blitz/finish`.
+- **Core, Auth & Profile (8):**
+  - `GET, POST /api/auth/[...all]` — Better Auth catch-all (OAuth Google/GitHub, session cookies, DB-backed rate limiting).
+  - `GET /api/daily` — Today's 6-stage daily bundle `{ number, date, stages }` (never future puzzles; cached until next Riyadh midnight; Sudoku/Logic solutions omitted).
+  - `POST /api/events` — Anonymous analytics ingestion (`first_visit`, `daily_started`, `daily_finished`, `share_clicked`, `matrix_played`), IP rate-limited.
+  - `GET /api/me` — Session-guarded user summary (`profile`, `xp`, `rank`, `streak`, `progress`, `achievements`, `dailyChallenge`) via `get_me_summary`.
+  - `POST /api/profile` — Session-guarded MSA `displayName` and optional IANA `timezone` upsert to `profiles`.
+  - `POST /api/import` — Session-guarded, rate-limited one-time Phase 1 local progress import via `import_local_progress`.
+  - `POST /api/games/session/start` — Session-guarded, rate-limited HMAC-SHA256 game session token issuer for `matrix`, `n_back`, and `reverse_recall`.
+  - `GET /api/leaderboards?game=&category=` — Public DB-backed top-20 boards (`speed_blitz` weekly, `xp` cumulative) via `get_leaderboard` (`userId` stripped).
+- **Daily Puzzle (`/daily`, 4):**
+  - `GET /api/games/daily/state` — Session-guarded today's `daily_puzzle` result + `daily_drafts` state via `get_daily_state`.
+  - `POST /api/games/daily/draft` — Session-guarded, rate-limited stage-by-stage draft sync to `daily_drafts`.
+  - `POST /api/games/daily/verify` — Rate-limited server verification for daily `sudoku` and `logic_grid` stages (guest + signed-in) without leaking solutions.
+  - `POST /api/games/daily/finish` — Session-guarded final 6-stage bundle submission (re-verifies `sudoku`/`logic_grid` proofs, writes `daily_puzzle` via `record_game_result`, deletes draft).
+- **Word Connections (`/word-connections`, 2):**
+  - `GET /api/games/word-connections/next?exclude=` — Serves an approved `bank` or past-`daily` puzzle (`publish_date < today`) via `get_word_connections_next` / server cache; IP rate-limited for guests.
+  - `POST /api/games/word-connections/finish` — Session-guarded standalone result submission via `record_game_result`.
+- **Visual Matrix Memory (`/matrix`, 1):**
+  - `POST /api/games/matrix/finish` — Session-guarded run finish (`best_level`) via `record_game_result`.
+- **Mini Sudoku (`/sudoku`, 2):**
+  - `GET /api/games/sudoku/next?size=4|6|9` — Generates unique puzzle on demand with signed `challenge_token` and unlock summary (`get_sudoku_solves` for signed-in; IP rate-limited with zero DB queries for guests).
+  - `POST /api/games/sudoku/submit` — Session-guarded HMAC `challenge_token` + SHA-256 `solutionHash` verification and replay-protected `record_game_result`.
+- **Logic Grid (`/logic-grid`, 2):**
+  - `GET /api/games/logic/next?size=3|4&id=` — Returns lightweight catalog metadata (`id`, `size`, `title`, `solved`) + single selected `payload` (no solutions; IP rate-limited for guests).
+  - `POST /api/games/logic/submit` — Session-guarded canonical solution equality check + `record_game_result`.
+- **N-Back (`/n-back`, 2):**
+  - `GET /api/games/n-back/state` — Session-guarded unlocked level (2 or 3) and qualifying 2-Back count via `get_nback_state`.
+  - `POST /api/games/n-back/finish` — Session-guarded session submission via `record_game_result`.
+- **Reverse Sequence Recall (`/reverse-recall`, 1):**
+  - `POST /api/games/reverse-recall/finish` — Session-guarded session submission (`levels_completed`, `best_length`) via `record_game_result`.
+- **Weekend Speed Blitz (`/speed-blitz`, 6):**
+  - `GET /api/games/speed-blitz/state` — Session-guarded daily run count (`12/day` cap), current-week best, and all-time personal best via `get_blitz_state`.
+  - `POST /api/games/speed-blitz/start` — Session-guarded, rate-limited run creation (`start_blitz_run` RPC, ≤ 160 sanitized questions).
+  - `POST /api/games/speed-blitz/answer` — Session-guarded, rate-limited per-answer validation and combo ack via `record_blitz_answer`.
+  - `POST /api/games/speed-blitz/finish` — Session-guarded run close via `close_blitz_run` → `record_game_result`.
+  - `POST /api/games/speed-blitz/guest/start` — IP rate-limited stateless guest run draw with HMAC-signed `guest_token` (zero DB writes).
+  - `POST /api/games/speed-blitz/guest/answer` — IP rate-limited stateless guest answer validation against approved DB bank and `guest_token`.
 
-Known accepted risk (unchanged): the daily puzzle's solution is in the client
-payload (Wordle-style); cheating is tolerated there. Sudoku, Logic Grid, and
-Speed Blitz keep their solutions/answers server-side, which is what makes
-their leaderboards meaningful.
+Server-side answer posture: `sudoku` (standalone and daily stage), `logic_grid`
+(standalone and daily stage), and `speed_blitz` (signed-in and guest) keep their
+solutions/answers strictly on the server. `word_connections` (daily stage and
+standalone), `matrix`, `n_back`, and `reverse_recall` evaluate client-side;
+per locked `E0.1`, Phase 3 (`E1.7`) adds signed server session tokens with
+minimum plausible durations and per-user throttles across those client-scored
+games so all 8 games remain eligible for XP leaderboards.
 
 ## 9. RTL & Arabic Requirements
 
@@ -649,21 +797,52 @@ their leaderboards meaningful.
 - The RLS verification script must pass for every table, including all
   Phase 2 tables.
 
-## 11. Rollout Plan (Phase 2)
+## 11. Rollout Plan (Phase 2 & Phase 3)
 
-- Land in the order fixed by tasks.md: P0 docs → P1 auth → P2 data layer →
-  P3/P4 (daily migration ∥ engines/banks) → P5 game pages → P6 home → P7
-  copy → P8 profile → P9 QA.
+- Phase 2 (`P0–P8` in `tasks.md`, `C0–C5` in `tasks2.md`) is implemented.
+- Phase 3 (`E0–E10` in `tasks3.md`) governs security hardening, daily puzzle
+  buffer continuity, UX/RTL polish, CRO/analytics, SEO expansion, retention
+  upgrades, performance/CWV/PWA hardening, WCAG 2.2 AA accessibility,
+  differentiation bets, and closing `P9` launch gates.
 - Founder prerequisites: Google/GitHub OAuth app credentials for production
-  origins; human review time for the three new content banks.
-- Ship behind nothing — each milestone is verified live before the next
-  starts; the copy pass (P7) lands only once the surfaces it revises exist.
+  origins; ongoing puzzle-bank review cadence keeping `daily` ≥ 14 days ahead.
 
-## 12. Open Questions
+## 12. Locked Decisions & Open Questions
 
+### Locked Phase 3 Founder Decisions (`tasks3.md` `E0.1`)
+1. **XP Leaderboard trust model (`E1.7` / `E5.4`):** Keep all 8 games eligible
+   for XP leaderboards by issuing signed server session tokens with minimum
+   plausible durations and per-user throttles across client-scored games
+   (`matrix`, `n_back`, `reverse_recall`, `word_connections`, and daily stages),
+   and add a **Weekly XP** board (Sunday 00:00 → Saturday 24:00 `Asia/Riyadh`)
+   alongside Cumulative XP.
+2. **Authentication mix (`E6.1`):** **OAuth-only (`Google` + `GitHub`)** — keep
+   `lib/auth.ts` OAuth-only (`emailAndPassword: { enabled: false }`, without
+   Email OTP, Apple Sign-In, or password accounts); focus `E6` on unifying
+   `/signin` + `/signup` UX, auto-provisioning `profiles`, Bidi-safe MSA
+   display-name validation, self-service account deletion, JSON data export, and
+   session hygiene.
+3. **Daily Puzzle cadence (`E5.1`):** Keep the **6-stage gauntlet** as the
+   single canonical `/daily` mode and replace the binary loss state with tiered
+   completion medals (`3–4/6` Bronze, `5/6` Silver, `6/6` Gold, `6/6` zero
+   mistakes Flawless) plus confirmed stage skipping across all 6 stages (no
+   separate Quick Daily mode).
+4. **Dark mode (`E2.1`):** Officially wire `[data-scheme="dark"]` via
+   `ThemeProvider` (`next-themes`, `attribute="data-scheme"`,
+   `defaultTheme="system"`, `enableSystem`) plus an accessible RTL header theme
+   toggle (`light` / `dark` / `system`).
+5. **Phase 3 growth bets rollout order (`E9`):** Follow the roadmap ROI order:
+   1. `E9.1` Async Friend Duels (`/c/[code]`)
+   2. `E9.2` Private Leagues / Clubs
+   3. `E9.3` Opt-In Smart Web Push Reminders
+   4. `E9.4` Personal Performance Dashboard ("You vs. Past You")
+   5. `E9.5` Offline AI-Assisted Editorial Pipeline + Post-Solve Linguistic Notes
+   6. `E9.6` Signature Arabic-Native Game — "Roots & Derivation" (`شبكة الجذور`)
+
+### Open Operational Tuning Items
 - OAuth redirect/production domain configuration for Google and GitHub.
-- Blitz run daily cap (proposed 12) and leaderboard page size (proposed 20)
-  — confirm after live data.
+- Blitz run daily cap (currently `12`) and leaderboard page size (currently
+  `20`) — confirm after live traffic.
 - Rank thresholds may need tuning once real XP distributions exist.
-- Logic Grid and Speed Blitz bank sizes may continue expanding beyond the C2/C3
-  targets (Mini Sudoku uses on-demand server generation).
+- Logic Grid and Speed Blitz bank sizes may continue expanding beyond the
+  `C2`/`C3` targets (Mini Sudoku uses on-demand server generation).

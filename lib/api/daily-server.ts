@@ -47,12 +47,6 @@ const logicSolutionRowSchema = z.strictObject({
   solution: z.unknown(),
 });
 
-const logicCandidateRowSchema = z.strictObject({
-  id: z.number().int().positive(),
-  size: logicSizeSchema,
-  direct_clues: z.number().int().min(0),
-});
-
 function deriveDailySecretSeed(puzzleDate: CivilDate, namespace: string): string {
   const { BETTER_AUTH_SECRET } = getServerEnv();
   return createHmac("sha256", BETTER_AUTH_SECRET)
@@ -60,27 +54,71 @@ function deriveDailySecretSeed(puzzleDate: CivilDate, namespace: string): string
     .digest("hex");
 }
 
+const DAILY_SUDOKU_CACHE_MAX_ENTRIES = 16;
+
+type CachedDailySudoku = {
+  readonly stage: DailySudokuStage;
+  readonly solution: readonly number[];
+};
+
+const dailySudokuSolutionCache = new Map<string, CachedDailySudoku>();
+
+/** Clears the in-process daily Sudoku cache (intended for unit tests only). */
+export function clearDailySudokuCacheForTests(): void {
+  dailySudokuSolutionCache.clear();
+}
+
 function buildDailySudokuWithSolution(
   puzzleDate: CivilDate,
   stageIndex: number,
   difficulty: DailyStageDifficulty,
 ): { readonly stage: DailySudokuStage; readonly solution: number[] } {
+  const seed = deriveDailySecretSeed(puzzleDate, `sudoku:${stageIndex}:${difficulty}`);
+  const cacheKey = `${puzzleDate}:${stageIndex}:${difficulty}:${seed}`;
+  const cached = dailySudokuSolutionCache.get(cacheKey);
+  if (cached) {
+    // Refresh insertion order for LRU behavior on repeated requests.
+    dailySudokuSolutionCache.delete(cacheKey);
+    dailySudokuSolutionCache.set(cacheKey, cached);
+    return {
+      stage: {
+        ...cached.stage,
+        givens: [...cached.stage.givens],
+      },
+      solution: [...cached.solution],
+    };
+  }
+
   const config = DAILY_SUDOKU_STAGE_CONFIG[difficulty];
-  const random = createSeededRandom(
-    deriveDailySecretSeed(puzzleDate, `sudoku:${stageIndex}:${difficulty}`),
-  );
+  const random = createSeededRandom(seed);
   const generated = generateUniqueSudoku(config.size, config.difficulty, random);
 
-  return {
+  const entry: CachedDailySudoku = {
     stage: {
       stageIndex,
       game: "sudoku",
       difficulty,
       size: config.size,
       sudokuDifficulty: config.difficulty,
-      givens: generated.givens,
+      givens: [...generated.givens],
     },
-    solution: generated.solution,
+    solution: [...generated.solution],
+  };
+
+  if (dailySudokuSolutionCache.size >= DAILY_SUDOKU_CACHE_MAX_ENTRIES) {
+    const oldestKey = dailySudokuSolutionCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      dailySudokuSolutionCache.delete(oldestKey);
+    }
+  }
+  dailySudokuSolutionCache.set(cacheKey, entry);
+
+  return {
+    stage: {
+      ...entry.stage,
+      givens: [...entry.stage.givens],
+    },
+    solution: [...entry.solution],
   };
 }
 
@@ -98,51 +136,30 @@ async function selectDailyLogicStage(
     deriveDailySecretSeed(puzzleDate, `logic:${stageIndex}:${difficulty}`),
   );
 
-  // Fast path: select only (id, size, direct_clues) via RPC, then fetch one payload.
+  // Pin today's Logic Grid puzzle atomically per platform day so mid-day
+  // draft -> approved additions never drift against CDN-cached /api/daily.
   if (typeof (client as { rpc?: unknown }).rpc === "function") {
-    const { data: candidatesData, error: candidatesError } = await client.rpc(
-      "get_daily_logic_candidates",
-      { p_size: config.size },
+    const { data: pinnedData, error: pinnedError } = await client.rpc(
+      "get_or_pin_daily_logic",
+      {
+        p_platform_day: puzzleDate,
+        p_size: config.size,
+        p_difficulty: difficulty,
+        p_rand: random(),
+      },
     );
 
-    if (candidatesError) {
+    if (pinnedError) {
       return { ok: false, code: "DAILY_PUZZLE_UNAVAILABLE" };
     }
 
-    const candidates = (candidatesData ?? []).flatMap((row) => {
-      const parsed = logicCandidateRowSchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    });
-
-    if (candidates.length === 0) {
+    const pinnedRows = Array.isArray(pinnedData) ? pinnedData : [];
+    const firstRow = pinnedRows[0];
+    if (!firstRow) {
       return { ok: false, code: "DAILY_PUZZLE_NOT_FOUND" };
     }
 
-    let candidatePool = candidates;
-    if (config.size === 3 && candidates.length >= 2) {
-      const byDirectness = [...candidates].sort(
-        (left, right) => right.direct_clues - left.direct_clues || left.id - right.id,
-      );
-      const midpoint = Math.ceil(byDirectness.length / 2);
-      candidatePool =
-        difficulty === "easy"
-          ? byDirectness.slice(0, midpoint)
-          : byDirectness.slice(Math.floor(byDirectness.length / 2));
-    }
-
-    const picked = candidatePool[Math.floor(random() * candidatePool.length)]!;
-    const { data: puzzleRow, error: puzzleError } = await client
-      .from("logic_puzzles")
-      .select("id, size, payload")
-      .eq("id", picked.id)
-      .eq("status", "approved")
-      .maybeSingle();
-
-    if (puzzleError || puzzleRow === null) {
-      return { ok: false, code: "DAILY_PUZZLE_UNAVAILABLE" };
-    }
-
-    const outer = logicPuzzleRowSchema.safeParse(puzzleRow);
+    const outer = logicPuzzleRowSchema.safeParse(firstRow);
     const payload = outer.success
       ? logicPayloadSchema.safeParse(outer.data.payload)
       : null;
@@ -432,10 +449,19 @@ export async function verifyDailyLogicSolution(
     return { ok: true, valid: false };
   }
 
-  const selected = await selectDailyLogicStage(client, puzzleDate, stageIndex, difficulty);
+  const selected = await selectDailyLogicStage(
+    client,
+    puzzleDate,
+    stageIndex,
+    difficulty,
+  );
   if (!selected.ok) {
     return { ok: false };
   }
 
-  return verifyDailyLogicSolutionById(client, selected.stage.puzzleId, candidateMapping);
+  return verifyDailyLogicSolutionById(
+    client,
+    selected.stage.puzzleId,
+    candidateMapping,
+  );
 }

@@ -24,106 +24,201 @@ export const dailyGuessRowSchema = z
   .length(DAILY_SELECTION_SIZE);
 export type DailyGuessRow = z.infer<typeof dailyGuessRowSchema>;
 
+const dailyFinishFields = {
+  outcome: z.enum(["win", "loss"]),
+  stages_passed: z.number().int().min(0).max(DAILY_STAGE_COUNT),
+  total_mistakes: z.number().int().min(0).max(1_200),
+  elapsed_ms: z.number().int().min(0).max(3_600_000).optional(),
+  stages: z.array(dailyStageOutcomeSchema).length(DAILY_STAGE_COUNT),
+};
+
+function hasValidDailyFinishBundle(input: {
+  outcome: "win" | "loss";
+  stages_passed: number;
+  total_mistakes: number;
+  stages: readonly {
+    stageIndex: number;
+    game: string;
+    passed: boolean;
+    mistakes: number;
+  }[];
+}): boolean {
+  const passed = input.stages.filter((stage) => stage.passed).length;
+  const mistakes = input.stages.reduce((sum, stage) => sum + stage.mistakes, 0);
+  const indicesValid = input.stages.every((stage, index) => stage.stageIndex === index);
+  const distinctGames = new Set(input.stages.map((stage) => stage.game));
+  return (
+    indicesValid &&
+    distinctGames.size === DAILY_STAGE_COUNT &&
+    passed === input.stages_passed &&
+    mistakes === input.total_mistakes &&
+    (input.outcome === "win"
+      ? input.stages_passed === DAILY_STAGE_COUNT
+      : input.stages_passed < DAILY_STAGE_COUNT)
+  );
+}
+
 /**
  * The 6-stage daily puzzle finish payload. Every stage summary is verified
  * sequentially, and Sudoku/Logic Grid stages are re-verified server-side.
  */
 export const dailyFinishSchema = z
-  .strictObject({
-    outcome: z.enum(["win", "loss"]),
-    stages_passed: z.number().int().min(0).max(DAILY_STAGE_COUNT),
-    total_mistakes: z.number().int().min(0).max(1_200),
-    elapsed_ms: z.number().int().min(0).max(3_600_000).optional(),
-    stages: z.array(dailyStageOutcomeSchema).length(DAILY_STAGE_COUNT),
-  })
-  .refine(
-    (input) => {
-      const passed = input.stages.filter((stage) => stage.passed).length;
-      const mistakes = input.stages.reduce((sum, stage) => sum + stage.mistakes, 0);
-      const indicesValid = input.stages.every((stage, index) => stage.stageIndex === index);
-      const distinctGames = new Set(input.stages.map((stage) => stage.game));
-      return (
-        indicesValid &&
-        distinctGames.size === DAILY_STAGE_COUNT &&
-        passed === input.stages_passed &&
-        mistakes === input.total_mistakes &&
-        (input.outcome === "win"
-          ? input.stages_passed === DAILY_STAGE_COUNT
-          : input.stages_passed < DAILY_STAGE_COUNT)
-      );
-    },
-    {
-      message: "Daily puzzle outcome, stages, and mistakes are inconsistent",
-    },
-  );
+  .strictObject(dailyFinishFields)
+  .refine(hasValidDailyFinishBundle, {
+    message: "Daily puzzle outcome, stages, and mistakes are inconsistent",
+  });
 export type DailyFinishInput = z.infer<typeof dailyFinishSchema>;
+
+export const dailyFinishRequestSchema = z
+  .strictObject({
+    ...dailyFinishFields,
+    session_token: z.string().min(1),
+  })
+  .refine(hasValidDailyFinishBundle, {
+    message: "Daily puzzle outcome, stages, and mistakes are inconsistent",
+  });
+export type DailyFinishRequestInput = z.infer<typeof dailyFinishRequestSchema>;
+
+const dailyDraftFields = {
+  currentStageIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(DAILY_STAGE_COUNT - 1),
+  completedStages: z.array(dailyStageOutcomeSchema).max(DAILY_STAGE_COUNT - 1),
+};
+
+function hasValidDailyDraftOrder(input: {
+  currentStageIndex: number;
+  completedStages: readonly { stageIndex: number }[];
+}): boolean {
+  return (
+    input.currentStageIndex === input.completedStages.length &&
+    input.completedStages.every((stage, index) => stage.stageIndex === index)
+  );
+}
 
 /**
  * The in-progress 6-stage daily draft synced server-side stage by stage so a
  * reload restores the player to the exact stage without localStorage.
  */
 export const dailyDraftSchema = z
-  .strictObject({
-    currentStageIndex: z.number().int().min(0).max(DAILY_STAGE_COUNT - 1),
-    completedStages: z.array(dailyStageOutcomeSchema).max(DAILY_STAGE_COUNT - 1),
-  })
-  .refine(
-    (input) =>
-      input.currentStageIndex === input.completedStages.length &&
-      input.completedStages.every((stage, index) => stage.stageIndex === index),
-    {
-      message: "Daily draft currentStageIndex and completedStages are inconsistent",
-    },
-  );
+  .strictObject(dailyDraftFields)
+  .refine(hasValidDailyDraftOrder, {
+    message: "Daily draft currentStageIndex and completedStages are inconsistent",
+  });
 export type DailyDraftInput = z.infer<typeof dailyDraftSchema>;
+
+export const dailyDraftRequestSchema = z
+  .strictObject({
+    ...dailyDraftFields,
+    session_token: z.string().min(1),
+  })
+  .refine(hasValidDailyDraftOrder, {
+    message: "Daily draft currentStageIndex and completedStages are inconsistent",
+  });
+export type DailyDraftRequestInput = z.infer<typeof dailyDraftRequestSchema>;
 
 /** Server-side verification request for daily Sudoku or Logic Grid stage. */
 export const dailyVerifySchema = z.discriminatedUnion("game", [
   z.strictObject({
     game: z.literal("sudoku"),
-    stageIndex: z.number().int().min(0).max(DAILY_STAGE_COUNT - 1),
+    stageIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(DAILY_STAGE_COUNT - 1),
     difficulty: dailyStageDifficultySchema,
     grid: z.unknown(),
   }),
   z.strictObject({
     game: z.literal("logic_grid"),
-    stageIndex: z.number().int().min(0).max(DAILY_STAGE_COUNT - 1),
+    stageIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(DAILY_STAGE_COUNT - 1),
     difficulty: dailyStageDifficultySchema,
     mapping: z.unknown(),
   }),
 ]);
 export type DailyVerifyInput = z.infer<typeof dailyVerifySchema>;
 
+const wordConnectionsFinishFields = {
+  puzzle_id: z.uuid(),
+  outcome: z.enum(["win", "loss"]),
+  mistakes: z.number().int().min(0).max(MAX_DAILY_MISTAKES),
+  elapsed_ms: z.number().int().min(0).max(3_600_000).optional(),
+  guesses: z.array(dailyGuessRowSchema).max(2 * MAX_DAILY_MISTAKES),
+};
+
 /** Finish payload for the standalone always-available Word Connections game. */
 export const wordConnectionsFinishSchema = z
-  .strictObject({
-    puzzle_id: z.uuid(),
-    outcome: z.enum(["win", "loss"]),
-    mistakes: z.number().int().min(0).max(MAX_DAILY_MISTAKES),
-    elapsed_ms: z.number().int().min(0).max(3_600_000).optional(),
-    guesses: z.array(dailyGuessRowSchema).max(2 * MAX_DAILY_MISTAKES),
-  })
+  .strictObject(wordConnectionsFinishFields)
   .refine(isValidDailyFinishFacts, {
     message: "Word connections outcome, mistakes, and guesses are inconsistent",
   });
 export type WordConnectionsFinishInput = z.infer<typeof wordConnectionsFinishSchema>;
 
-export const matrixFinishSchema = z.strictObject({
+export const wordConnectionsFinishRequestSchema = z
+  .strictObject({
+    ...wordConnectionsFinishFields,
+    session_token: z.string().min(1),
+  })
+  .refine(isValidDailyFinishFacts, {
+    message: "Word connections outcome, mistakes, and guesses are inconsistent",
+  });
+export type WordConnectionsFinishRequestInput = z.infer<
+  typeof wordConnectionsFinishRequestSchema
+>;
+
+const matrixFinishFields = {
   best_level: z.number().int().min(1).max(MATRIX_MAX_LEVEL),
-});
+};
+
+export const matrixFinishSchema = z.strictObject(matrixFinishFields);
 export type MatrixFinishInput = z.infer<typeof matrixFinishSchema>;
 
+export const matrixFinishRequestSchema = z.strictObject({
+  ...matrixFinishFields,
+  session_token: z.string().min(1),
+});
+export type MatrixFinishRequestInput = z.infer<typeof matrixFinishRequestSchema>;
+
+const nBackFinishFields = {
+  level: z.union([z.literal(2), z.literal(3)]),
+  correct: z.number().int().min(0),
+  decisions: z.number().int().min(1).max(24),
+};
+
+function hasValidNBackCounts(input: { correct: number; decisions: number }): boolean {
+  return input.correct <= input.decisions;
+}
+
 export const nBackFinishSchema = z
-  .strictObject({
-    level: z.union([z.literal(2), z.literal(3)]),
-    correct: z.number().int().min(0),
-    decisions: z.number().int().min(1).max(24),
-  })
-  .refine(
-    (input) => input.correct <= input.decisions,
-    "correct cannot exceed decisions",
-  );
+  .strictObject(nBackFinishFields)
+  .refine(hasValidNBackCounts, "correct cannot exceed decisions");
 export type NBackFinishInput = z.infer<typeof nBackFinishSchema>;
+
+export const nBackFinishRequestSchema = z
+  .strictObject({
+    ...nBackFinishFields,
+    session_token: z.string().min(1),
+  })
+  .refine(hasValidNBackCounts, "correct cannot exceed decisions");
+export type NBackFinishRequestInput = z.infer<typeof nBackFinishRequestSchema>;
+
+const reverseRecallFinishFields = {
+  levels_completed: z.number().int().min(0).max(6),
+  best_length: z.number().int().min(3).max(9),
+};
+
+function hasValidReverseRecallLength(input: {
+  levels_completed: number;
+  best_length: number;
+}): boolean {
+  return input.best_length === input.levels_completed + 3;
+}
 
 /**
  * Reverse recall: the sequence starts at length 3 and grows by one per
@@ -132,15 +227,29 @@ export type NBackFinishInput = z.infer<typeof nBackFinishSchema>;
  * a finished result and must be recordable, hence the +3 relation.
  */
 export const reverseRecallFinishSchema = z
-  .strictObject({
-    levels_completed: z.number().int().min(0).max(6),
-    best_length: z.number().int().min(3).max(9),
-  })
-  .refine(
-    (input) => input.best_length === input.levels_completed + 3,
-    "best_length must equal levels_completed + 3",
-  );
+  .strictObject(reverseRecallFinishFields)
+  .refine(hasValidReverseRecallLength, "best_length must equal levels_completed + 3");
 export type ReverseRecallFinishInput = z.infer<typeof reverseRecallFinishSchema>;
+
+export const reverseRecallFinishRequestSchema = z
+  .strictObject({
+    ...reverseRecallFinishFields,
+    session_token: z.string().min(1),
+  })
+  .refine(hasValidReverseRecallLength, "best_length must equal levels_completed + 3");
+export type ReverseRecallFinishRequestInput = z.infer<
+  typeof reverseRecallFinishRequestSchema
+>;
+
+export const gameSessionStartSchema = z.strictObject({
+  game: z.enum(["matrix", "n_back", "reverse_recall"]),
+});
+export type GameSessionStartInput = z.infer<typeof gameSessionStartSchema>;
+
+export const gameSessionStartResponseSchema = z.strictObject({
+  session_token: z.string().min(1),
+});
+export type GameSessionStartResponse = z.infer<typeof gameSessionStartResponseSchema>;
 
 export const sudokuSubmitSchema = z.strictObject({
   challenge_token: z.string().min(1),

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   parseGameBody,
   recordGameResult,
@@ -10,7 +11,10 @@ import {
 } from "@/lib/api/game-service";
 import { logicSubmitSchema } from "@/lib/api/game-payloads";
 import { sameJsonPayload } from "@/lib/api/canonical-json";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const logicSubmitRateLimiter = new DistributedRateLimiter("logic_submit", 20, 60_000);
 
 const storedPuzzleRowSchema = z.strictObject({
   size: z.number().int(),
@@ -33,6 +37,11 @@ async function handlePOST(request: Request): Promise<Response> {
     return session.response;
   }
 
+  const rateLimit = await logicSubmitRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
+  }
+
   const body = await parseGameBody(logicSubmitSchema, request);
   if (!body.ok) {
     return body.response;
@@ -43,6 +52,7 @@ async function handlePOST(request: Request): Promise<Response> {
     .from("logic_puzzles")
     .select("size, solution")
     .eq("id", body.data.puzzle_id)
+    .eq("status", "approved")
     .maybeSingle();
 
   if (error) {

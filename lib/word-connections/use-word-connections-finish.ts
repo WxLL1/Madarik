@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { WordConnectionsFinishInput } from "@/lib/api/game-payloads";
+import type { WordConnectionsFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
@@ -13,8 +13,12 @@ export function useWordConnectionsFinish() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: WordConnectionsFinishInput) =>
-      postGameJson("/api/games/word-connections/finish", input, gameResultSummarySchema),
+    mutationFn: (input: WordConnectionsFinishRequestInput) =>
+      postGameJson(
+        "/api/games/word-connections/finish",
+        input,
+        gameResultSummarySchema,
+      ),
     retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });

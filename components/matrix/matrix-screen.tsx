@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HeartIcon } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "cn";
 import {
   createMatrixGame,
@@ -12,8 +13,9 @@ import {
   type MatrixGameState,
 } from "@/lib/game/matrix";
 import { trackMatrixPlayed } from "@/lib/analytics/track-analytics-event";
-import { GamePostError } from "@/lib/api/game-post";
+import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { getMatrixProgress } from "@/lib/api/me";
+import { startClientGameSession } from "@/lib/api/start-game-session";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { useMatrixFinish } from "@/lib/hooks/use-matrix-finish";
@@ -53,10 +55,44 @@ export function MatrixScreen() {
   const [selection, setSelection] = useState<readonly number[]>([]);
   const [outcome, setOutcome] = useState<MatrixOutcome>("correct");
   const [newBest, setNewBest] = useState(false);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [startingSession, setStartingSession] = useState(false);
+  const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
+  const startingRef = useRef(false);
   const finish = useMatrixFinish();
 
-  const startGame = () => {
+  const startGame = async () => {
+    if (startingRef.current) {
+      return;
+    }
+
+    setStartErrorMessage(null);
+
+    let nextSessionToken: string | null = null;
+    if (signedIn) {
+      startingRef.current = true;
+      setStartingSession(true);
+      try {
+        nextSessionToken = await startClientGameSession("matrix");
+      } catch (error) {
+        const message =
+          error instanceof GamePostError
+            ? getGamePostMessage(error.code)
+            : getGamePostMessage("INTERNAL_ERROR");
+        if (game === null) {
+          setStartErrorMessage(message);
+        } else {
+          toast.error(message);
+        }
+        return;
+      } finally {
+        startingRef.current = false;
+        setStartingSession(false);
+      }
+    }
+
     finish.reset();
+    setSessionToken(nextSessionToken);
     setGame(createMatrixGame());
     setPhase("reveal");
     setSelection([]);
@@ -107,9 +143,9 @@ export function MatrixScreen() {
      * server best so it stays honest. A guest posts nothing (nothing is
      * saved) and sees no best claim. */
     if (next.status === "game_over") {
-      if (signedIn) {
+      if (signedIn && sessionToken !== null) {
         setNewBest(me.data !== undefined && next.level > bestLevel);
-        finish.mutate({ best_level: next.level });
+        finish.mutate({ best_level: next.level, session_token: sessionToken });
       } else {
         setNewBest(false);
       }
@@ -131,7 +167,9 @@ export function MatrixScreen() {
         plays={plays}
         signedIn={signedIn}
         statsPending={statsPending}
-        onStart={startGame}
+        starting={startingSession}
+        startErrorMessage={startErrorMessage}
+        onStart={() => void startGame()}
       />
     );
   }
@@ -152,11 +190,12 @@ export function MatrixScreen() {
         achievementCatalog={me.data?.achievements}
         finishFailure={finishFailure}
         onRetryFinish={
-          finishFailure === undefined || finish.isPending
+          finishFailure === undefined || finish.isPending || sessionToken === null
             ? undefined
-            : () => finish.mutate({ best_level: game.level })
+            : () =>
+                finish.mutate({ best_level: game.level, session_token: sessionToken })
         }
-        onReplay={startGame}
+        onReplay={() => void startGame()}
       />
     );
   }

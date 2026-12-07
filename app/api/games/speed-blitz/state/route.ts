@@ -3,12 +3,16 @@ import { connection } from "next/server";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { fetchBlitzStateForUser } from "@/lib/api/user-state-server";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const blitzStateRateLimiter = new DistributedRateLimiter("blitz_state", 60, 60_000);
 
 /**
  * GET /api/games/speed-blitz/state (PRD §5.16): returns the signed-in user's
@@ -25,6 +29,11 @@ async function handleGET(): Promise<Response> {
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
+  }
+
+  const rateLimit = await blitzStateRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const today = getRiyadhToday(new Date());

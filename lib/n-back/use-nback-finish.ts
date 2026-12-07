@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { NBackFinishInput } from "@/lib/api/game-payloads";
+import type { NBackFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
@@ -19,7 +19,7 @@ export function useNBackFinish() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: NBackFinishInput) =>
+    mutationFn: (input: NBackFinishRequestInput) =>
       postGameJson("/api/games/n-back/finish", input, gameResultSummarySchema),
     retry: false,
     onSuccess: () => {

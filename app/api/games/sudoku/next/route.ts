@@ -5,11 +5,12 @@ import { connection } from "next/server";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   parseGameQuery,
   withGameRoute,
 } from "@/lib/api/game-service";
 import { sudokuSizeSchema } from "@/lib/api/game-payloads";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { sudokuNextResponseSchema, type SudokuUnlocksSummary } from "@/lib/api/sudoku";
 import { createSudokuChallengeToken } from "@/lib/api/sudoku-challenge-token";
 import { getSession } from "@/lib/auth-session";
@@ -20,8 +21,14 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 export const SUDOKU_GUEST_RATE_LIMIT_MAX_REQUESTS = 30;
 const GUEST_RATE_LIMIT_WINDOW_MS = 60_000;
-const guestNextRateLimiter = new FixedWindowRateLimiter(
+const guestNextRateLimiter = new DistributedRateLimiter(
+  "sudoku_next_guest",
   SUDOKU_GUEST_RATE_LIMIT_MAX_REQUESTS,
+  GUEST_RATE_LIMIT_WINDOW_MS,
+);
+const userNextRateLimiter = new DistributedRateLimiter(
+  "sudoku_next_user",
+  60,
   GUEST_RATE_LIMIT_WINDOW_MS,
 );
 
@@ -80,12 +87,18 @@ async function handleGET(request: Request): Promise<Response> {
   let solves: { 4: number; 6: number; 9: number } = { 4: 0, 6: 0, 9: 0 };
 
   if (session === null) {
-    const rateLimit = guestNextRateLimiter.consume(getRateLimitKey(request.headers));
+    const rateLimit = await guestNextRateLimiter.consume(
+      `ip:${getRateLimitKey(request.headers)}`,
+    );
     if (!rateLimit.allowed) {
-      return createGameErrorResponse("RATE_LIMITED");
+      return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
     }
   } else {
     userId = session.user.id;
+    const rateLimit = await userNextRateLimiter.consume(`user:${userId}`);
+    if (!rateLimit.allowed) {
+      return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
+    }
     const client = createSupabaseServiceRoleClient();
     const { data, error } = await client.rpc("get_sudoku_solves", {
       p_user_id: userId,

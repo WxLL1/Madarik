@@ -4,11 +4,12 @@ import { z } from "zod";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   mapRpcErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { sanitizeBlitzQuestionPayload } from "@/lib/api/speed-blitz";
 import {
   BLITZ_BUCKET_SIZES,
@@ -25,7 +26,8 @@ const START_RATE_LIMIT_MAX = 6;
 const START_RATE_LIMIT_WINDOW_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
-const startRateLimiter = new FixedWindowRateLimiter(
+const startRateLimiter = new DistributedRateLimiter(
+  "blitz_start",
   START_RATE_LIMIT_MAX,
   START_RATE_LIMIT_WINDOW_MS,
 );
@@ -47,10 +49,11 @@ const startBlitzRunRpcSchema = z.strictObject({
  * questions without answers, and opens the `blitz_runs` row in a single RPC.
  */
 export async function POST(request: Request): Promise<Response> {
-  return withGameRoute(() => handlePOST(request));
+  void request;
+  return withGameRoute(() => handlePOST());
 }
 
-async function handlePOST(request: Request): Promise<Response> {
+async function handlePOST(): Promise<Response> {
   await connection();
 
   const session = await gameSession();
@@ -58,9 +61,9 @@ async function handlePOST(request: Request): Promise<Response> {
     return session.response;
   }
 
-  const rateLimit = startRateLimiter.consume(getRateLimitKey(request.headers));
+  const rateLimit = await startRateLimiter.consume(`user:${session.userId}`);
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const client = createSupabaseServiceRoleClient();

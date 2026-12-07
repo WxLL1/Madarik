@@ -3,8 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as postDraft } from "@/app/api/games/daily/draft/route";
 import { GET as getState } from "@/app/api/games/daily/state/route";
-import { dailyDraftResponseSchema, dailyStateResponseSchema } from "@/lib/api/daily-state";
+import {
+  dailyDraftResponseSchema,
+  dailyStateResponseSchema,
+} from "@/lib/api/daily-state";
+import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import {
+  clearSessionNoncesForTests,
+  createGameSessionToken,
+  verifyGameSessionToken,
+} from "@/lib/api/game-session-token";
+import { clearDistributedRateLimitFallbacksForTests } from "@/lib/api/ip-rate-limit";
 import { buildDailyStagePlan } from "@/lib/game/daily-bundle";
+import { stubValidServerEnv } from "@/lib/testing/server-env";
 import type { Database } from "@/lib/supabase/database.types";
 
 const mocks = vi.hoisted(() => {
@@ -35,6 +46,9 @@ const PLAN = buildDailyStagePlan(TODAY);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubValidServerEnv();
+  clearDistributedRateLimitFallbacksForTests();
+  clearSessionNoncesForTests();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
@@ -43,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
@@ -124,10 +139,21 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
       client as unknown as SupabaseClient<Database>,
     );
 
+    const validSessionToken = createGameSessionToken({
+      userId: "user-1",
+      game: "daily_puzzle",
+      day: TODAY,
+      draftCount: 0,
+      nowMs: Date.now() - 60_000,
+    });
+
     const validResponse = await postDraft(
       new Request("https://madarik.example/api/games/daily/draft", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.10" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.10",
+        },
         body: JSON.stringify({
           currentStageIndex: 1,
           completedStages: [
@@ -140,6 +166,7 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
               timeMs: 9_000,
             },
           ],
+          session_token: validSessionToken,
         }),
       }),
     );
@@ -154,7 +181,10 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
     const mismatchResponse = await postDraft(
       new Request("https://madarik.example/api/games/daily/draft", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.11" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "198.51.100.11",
+        },
         body: JSON.stringify({
           currentStageIndex: 1,
           completedStages: [
@@ -167,10 +197,61 @@ describe("GET /api/games/daily/state & POST /api/games/daily/draft", () => {
               timeMs: 9_000,
             },
           ],
+          session_token: validSessionToken,
         }),
       }),
     );
 
     expect(mismatchResponse.status).toBe(400);
+  });
+
+  it("issues a daily session_token from GET state when uncompleted and enforces stage timings on draft", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        result_payload: null,
+        draft_day: null,
+        draft: null,
+      },
+      error: null,
+    });
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc,
+    } as unknown as SupabaseClient<Database>);
+
+    const stateRes = await getState();
+    expect(stateRes.status).toBe(200);
+    const parsedState = dailyStateResponseSchema.parse(await stateRes.json());
+    expect(typeof parsedState.session_token).toBe("string");
+    expect(
+      verifyGameSessionToken(parsedState.session_token!, {
+        expectedUserId: "user-1",
+        expectedGame: "daily_puzzle",
+        expectedDay: TODAY,
+      }),
+    ).not.toBeNull();
+
+    // Immediately posting an N-Back-including multi-stage draft with that fresh token fails timing checks.
+    const tooFastDraft = await postDraft(
+      new Request("https://madarik.example/api/games/daily/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentStageIndex: 5,
+          completedStages: PLAN.slice(0, 5).map((slot) => ({
+            stageIndex: slot.stageIndex,
+            game: slot.game,
+            difficulty: slot.difficulty,
+            passed: true,
+            mistakes: 0,
+            timeMs: 10_000,
+          })),
+          session_token: parsedState.session_token,
+        }),
+      }),
+    );
+    expect(tooFastDraft.status).toBe(400);
+    expect(gameErrorResponseSchema.parse(await tooFastDraft.json()).error.code).toBe(
+      "INVALID_RESULT",
+    );
   });
 });

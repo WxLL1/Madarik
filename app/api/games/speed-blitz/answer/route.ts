@@ -1,9 +1,10 @@
 import { z } from "zod";
 
-import { FixedWindowRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   mapRpcErrorResponse,
   parseGameBody,
@@ -12,7 +13,7 @@ import {
 import { blitzAnswerSchema } from "@/lib/api/game-payloads";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-const answerRateLimiter = new FixedWindowRateLimiter(120, 60_000);
+const answerRateLimiter = new DistributedRateLimiter("blitz_answer", 120, 60_000);
 
 /** The per-answer ack the client reconciles its optimistic display with. */
 const blitzAckSchema = z.strictObject({
@@ -39,9 +40,9 @@ async function handlePOST(request: Request): Promise<Response> {
     return session.response;
   }
 
-  const rateLimit = answerRateLimiter.consume(getRateLimitKey(request.headers));
+  const rateLimit = await answerRateLimiter.consume(`user:${session.userId}`);
   if (!rateLimit.allowed) {
-    return createGameErrorResponse("RATE_LIMITED");
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(blitzAnswerSchema, request);

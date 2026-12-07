@@ -1,16 +1,20 @@
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   parseGameBody,
   recordGameResult,
   withGameRoute,
 } from "@/lib/api/game-service";
 import { sudokuSubmitSchema } from "@/lib/api/game-payloads";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import {
   verifySudokuChallengeSolution,
   verifySudokuChallengeToken,
 } from "@/lib/api/sudoku-challenge-token";
+
+const sudokuSubmitRateLimiter = new DistributedRateLimiter("sudoku_submit", 20, 60_000);
 
 /**
  * POST /api/games/sudoku/submit — verifies the signed challenge_token
@@ -26,6 +30,11 @@ async function handlePOST(request: Request): Promise<Response> {
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
+  }
+
+  const rateLimit = await sudokuSubmitRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const body = await parseGameBody(sudokuSubmitSchema, request);

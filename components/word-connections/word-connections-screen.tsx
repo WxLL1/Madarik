@@ -40,10 +40,7 @@ import {
 } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import { publicEnv } from "@/lib/env";
-import {
-  MAX_DAILY_MISTAKES,
-  type DailyGameState,
-} from "@/lib/game/daily-connections";
+import { MAX_DAILY_MISTAKES, type DailyGameState } from "@/lib/game/daily-connections";
 import type { Difficulty, Puzzle } from "@/lib/game/schemas";
 import { buildWordConnectionsShareText, formatElapsedTime } from "@/lib/game/share";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
@@ -60,6 +57,7 @@ import { WordConnectionsBoard } from "./word-connections-board";
 interface CompletedRun {
   readonly puzzleId: string;
   readonly puzzle: Puzzle;
+  readonly sessionToken: string | null;
   readonly outcome: "win" | "loss";
   readonly mistakes: number;
   readonly guesses: readonly (readonly Difficulty[])[];
@@ -116,12 +114,17 @@ export function WordConnectionsScreen() {
     setRound((value) => value + 1);
   };
 
-  const handleComplete = (puzzleId: string, puzzle: Puzzle) => {
+  const handleComplete = (
+    puzzleId: string,
+    puzzle: Puzzle,
+    sessionToken: string | null,
+  ) => {
     return (attempt: DailyGameState, elapsedMs: number) => {
       const outcome = attempt.status === "won" ? "win" : "loss";
       setCompleted({
         puzzleId,
         puzzle,
+        sessionToken,
         outcome,
         mistakes: attempt.mistakes,
         guesses: attempt.guesses,
@@ -129,7 +132,7 @@ export function WordConnectionsScreen() {
         summary: null,
       });
 
-      if (!signedIn) {
+      if (!signedIn || sessionToken === null) {
         return;
       }
 
@@ -140,11 +143,14 @@ export function WordConnectionsScreen() {
           mistakes: attempt.mistakes,
           elapsed_ms: elapsedMs,
           guesses: attempt.guesses.map((row) => [...row]),
+          session_token: sessionToken,
         },
         {
           onSuccess: (summary) => {
             setCompleted((current) =>
-              current && current.puzzleId === puzzleId ? { ...current, summary } : current,
+              current && current.puzzleId === puzzleId
+                ? { ...current, summary }
+                : current,
             );
           },
         },
@@ -183,14 +189,23 @@ export function WordConnectionsScreen() {
     const won = completed.outcome === "win";
     const summary = completed.summary;
     const finishFailureCode: GamePostErrorCode | null =
-      finish.isError && finish.error instanceof GamePostError ? finish.error.code : null;
+      finish.isError && finish.error instanceof GamePostError
+        ? finish.error.code
+        : null;
 
     return (
       <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
-          <Badge variant={won ? "secondary" : "destructive"} className="h-7 px-3 text-sm">
-            {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+          <Badge
+            variant={won ? "secondary" : "destructive"}
+            className="h-7 px-3 text-sm"
+          >
+            {won ? (
+              <CircleCheckIcon aria-hidden="true" />
+            ) : (
+              <CircleXIcon aria-hidden="true" />
+            )}
             {won ? "أحسنت! حللت اللغز" : "انتهت المحاولات"}
           </Badge>
         </div>
@@ -234,12 +249,19 @@ export function WordConnectionsScreen() {
                     {summary.challenge_credited && (
                       <Badge variant="secondary" className="h-7 px-3 text-sm">
                         <SparklesIcon aria-hidden="true" />
-                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
+                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">
+                          50
+                        </bdi>{" "}
+                        نقطة)
                       </Badge>
                     )}
 
                     {summary.new_milestones.map((days) => (
-                      <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
+                      <Badge
+                        key={days}
+                        variant="secondary"
+                        className="h-7 px-3 text-sm"
+                      >
                         <SparklesIcon aria-hidden="true" />
                         إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
                       </Badge>
@@ -261,34 +283,38 @@ export function WordConnectionsScreen() {
                       <TriangleAlertIcon aria-hidden="true" />
                       <AlertTitle>{getGamePostMessage(finishFailureCode)}</AlertTitle>
                     </Alert>
-                    {isRetryableGamePostErrorCode(finishFailureCode) && (
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="h-11 self-start"
-                        onClick={() => {
-                          finish.mutate(
-                            {
-                              puzzle_id: completed.puzzleId,
-                              outcome: completed.outcome,
-                              mistakes: completed.mistakes,
-                              elapsed_ms: completed.elapsedMs,
-                              guesses: completed.guesses.map((row) => [...row]),
-                            },
-                            {
-                              onSuccess: (nextSummary) => {
-                                setCompleted((current) =>
-                                  current ? { ...current, summary: nextSummary } : current,
-                                );
+                    {isRetryableGamePostErrorCode(finishFailureCode) &&
+                      completed.sessionToken !== null && (
+                        <Button
+                          type="button"
+                          size="lg"
+                          className="h-11 self-start"
+                          onClick={() => {
+                            finish.mutate(
+                              {
+                                puzzle_id: completed.puzzleId,
+                                outcome: completed.outcome,
+                                mistakes: completed.mistakes,
+                                elapsed_ms: completed.elapsedMs,
+                                guesses: completed.guesses.map((row) => [...row]),
+                                session_token: completed.sessionToken!,
                               },
-                            },
-                          );
-                        }}
-                      >
-                        <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                        أعد الحفظ
-                      </Button>
-                    )}
+                              {
+                                onSuccess: (nextSummary) => {
+                                  setCompleted((current) =>
+                                    current
+                                      ? { ...current, summary: nextSummary }
+                                      : current,
+                                  );
+                                },
+                              },
+                            );
+                          }}
+                        >
+                          <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+                          أعد الحفظ
+                        </Button>
+                      )}
                   </div>
                 )}
               </div>
@@ -468,7 +494,11 @@ export function WordConnectionsScreen() {
         <WordConnectionsBoard
           key={`${data.puzzle.id}-${round}`}
           puzzle={data.puzzle.payload}
-          onComplete={handleComplete(data.puzzle.id, data.puzzle.payload)}
+          onComplete={handleComplete(
+            data.puzzle.id,
+            data.puzzle.payload,
+            data.session_token ?? null,
+          )}
         />
       </div>
     </WordConnectionsSurface>

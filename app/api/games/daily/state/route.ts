@@ -3,12 +3,16 @@ import { connection } from "next/server";
 import {
   createGameErrorResponse,
   createGameSuccessResponse,
+  createRateLimitErrorResponse,
   gameSession,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { fetchDailyStateForUser } from "@/lib/api/user-state-server";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const dailyStateRateLimiter = new DistributedRateLimiter("daily_state", 60, 60_000);
 
 /**
  * GET /api/games/daily/state (PRD §5.1): the signed-in user's day as the
@@ -25,6 +29,11 @@ async function handleGET(): Promise<Response> {
   const session = await gameSession();
   if (!session.ok) {
     return session.response;
+  }
+
+  const rateLimit = await dailyStateRateLimiter.consume(`user:${session.userId}`);
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
   const today = getRiyadhToday(new Date());

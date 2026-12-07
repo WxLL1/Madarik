@@ -1,6 +1,10 @@
+import { TriangleAlertIcon } from "lucide-react";
+
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { MatrixGrid } from "./matrix-grid";
 import { MatrixSurface } from "./matrix-surface";
 
@@ -15,6 +19,8 @@ interface MatrixStartStateProps {
    *  still resolving — a skeleton holds the stats line's shape meanwhile. */
   readonly signedIn: boolean;
   readonly statsPending: boolean;
+  readonly starting?: boolean;
+  readonly startErrorMessage?: string | null;
   readonly onStart: () => void;
 }
 
@@ -26,6 +32,8 @@ export function MatrixStartState({
   plays,
   signedIn,
   statsPending,
+  starting = false,
+  startErrorMessage = null,
   onStart,
 }: MatrixStartStateProps) {
   return (
@@ -51,7 +59,10 @@ export function MatrixStartState({
                   {bestLevel}
                 </bdi>
                 ، وعدد الجولات المكتملة:{" "}
-                <bdi className="tabular-nums font-semibold text-foreground">{plays}</bdi>.
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {plays}
+                </bdi>
+                .
               </p>
             )
           ) : (
@@ -75,8 +86,21 @@ export function MatrixStartState({
             <li>يُحفظ أفضل مستوى في حسابك عند تسجيل الدخول.</li>
           </ol>
 
-          <Button size="lg" className="h-11 min-w-36 self-start" onClick={onStart}>
-            ابدأ اللعب
+          {startErrorMessage && (
+            <Alert variant="destructive">
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertTitle>{startErrorMessage}</AlertTitle>
+            </Alert>
+          )}
+
+          <Button
+            size="lg"
+            className="h-11 min-w-36 self-start"
+            disabled={starting}
+            onClick={onStart}
+          >
+            {starting && <Spinner aria-hidden="true" data-icon="inline-start" />}
+            {starting ? "جارٍ البدء…" : "ابدأ اللعب"}
           </Button>
         </div>
 

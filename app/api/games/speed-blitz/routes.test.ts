@@ -29,6 +29,7 @@ import { POST as blitzAnswer } from "@/app/api/games/speed-blitz/answer/route";
 import { POST as blitzFinish } from "@/app/api/games/speed-blitz/finish/route";
 import { POST as blitzStart } from "@/app/api/games/speed-blitz/start/route";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
+import { clearDistributedRateLimitFallbacksForTests } from "@/lib/api/ip-rate-limit";
 import {
   createSupabaseClientMock,
   type SupabaseClientMock,
@@ -66,6 +67,7 @@ function useClient(): SupabaseClientMock {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  clearDistributedRateLimitFallbacksForTests();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
   mocks.connection.mockResolvedValue(undefined);
@@ -292,6 +294,7 @@ describe("POST /api/games/speed-blitz/start", () => {
     );
 
     expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThanOrEqual(1);
     expect(gameErrorResponseSchema.parse(await blocked.json()).error.code).toBe(
       "RATE_LIMITED",
     );

@@ -3,7 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { dailyDraftResponseSchema } from "@/lib/api/daily-state";
-import type { DailyDraftInput, DailyFinishInput } from "@/lib/api/game-payloads";
+import type {
+  DailyDraftRequestInput,
+  DailyFinishRequestInput,
+} from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/use-daily-state";
@@ -19,13 +22,13 @@ export function useDailyAttemptSync() {
   const queryClient = useQueryClient();
 
   const draftSync = useMutation({
-    mutationFn: (draft: DailyDraftInput) =>
+    mutationFn: (draft: DailyDraftRequestInput) =>
       postGameJson("/api/games/daily/draft", draft, dailyDraftResponseSchema),
     retry: 2,
   });
 
   const finish = useMutation({
-    mutationFn: (body: DailyFinishInput) =>
+    mutationFn: (body: DailyFinishRequestInput) =>
       postGameJson("/api/games/daily/finish", body, gameResultSummarySchema),
     retry: false,
     onSuccess: () => {

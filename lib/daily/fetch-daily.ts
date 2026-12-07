@@ -7,6 +7,7 @@ export const DAILY_FETCH_ERROR_CODES = [
   "NETWORK_ERROR",
   "DAILY_PUZZLE_NOT_FOUND",
   "DAILY_PUZZLE_UNAVAILABLE",
+  "RATE_LIMITED",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -30,6 +31,7 @@ const DAILY_FETCH_MESSAGES = {
   NETWORK_ERROR: "تعذّر الاتصال. تحقّق من شبكتك ثم أعد المحاولة.",
   DAILY_PUZZLE_NOT_FOUND: "لا يوجد لغز لهذا اليوم بعد.",
   DAILY_PUZZLE_UNAVAILABLE: "تعذّر تحميل لغز اليوم. حاول مرة أخرى لاحقًا.",
+  RATE_LIMITED: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
   INTERNAL_ERROR: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
 } as const satisfies Record<DailyFetchErrorCode, string>;
 

@@ -7,56 +7,160 @@ import { Pool } from "pg";
 import { publicEnv } from "@/lib/env";
 import { getServerEnv, resolveSocialProviders } from "@/lib/env.server";
 
-const env = getServerEnv();
+const AUTH_POOL_CONFIG = {
+  max: 2,
+  idleTimeoutMillis: 5_000,
+  connectionTimeoutMillis: 5_000,
+  allowExitOnIdle: true,
+} as const;
+
+const globalForAuth = globalThis as typeof globalThis & {
+  __madarikAuthPool?: Pool;
+  __madarikAuthPoolUrl?: string;
+};
+
+let cachedPool: Pool | undefined;
+let cachedPoolUrl: string | undefined;
+
+function createAuthPool(connectionString: string): Pool {
+  const pool = new Pool({
+    connectionString,
+    ...AUTH_POOL_CONFIG,
+  });
+
+  // Prevent unhandled EventEmitter errors on idle backend drops; log only the
+  // message because pg attaches `client` (with connection parameters) to idle errors.
+  pool.on("error", (error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[auth] Postgres pool error:", message);
+  });
+
+  return pool;
+}
+
+function getAuthPool(connectionString: string): Pool {
+  if (process.env.NODE_ENV === "development") {
+    if (
+      globalForAuth.__madarikAuthPool &&
+      globalForAuth.__madarikAuthPoolUrl === connectionString
+    ) {
+      return globalForAuth.__madarikAuthPool;
+    }
+
+    if (globalForAuth.__madarikAuthPool) {
+      void globalForAuth.__madarikAuthPool.end().catch(() => {});
+    }
+
+    const pool = createAuthPool(connectionString);
+    globalForAuth.__madarikAuthPool = pool;
+    globalForAuth.__madarikAuthPoolUrl = connectionString;
+    return pool;
+  }
+
+  if (cachedPool && cachedPoolUrl === connectionString) {
+    return cachedPool;
+  }
+
+  if (cachedPool) {
+    void cachedPool.end().catch(() => {});
+  }
+
+  const pool = createAuthPool(connectionString);
+  cachedPool = pool;
+  cachedPoolUrl = connectionString;
+  return pool;
+}
+
+function createAuthInstance() {
+  const env = getServerEnv();
+  const pool = getAuthPool(env.AUTH_DATABASE_URL);
+
+  return betterAuth({
+    baseURL: publicEnv.NEXT_PUBLIC_SITE_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: {
+      dialect: new PostgresDialect({ pool }),
+      type: "postgres",
+    },
+    emailAndPassword: {
+      enabled: false,
+    },
+    socialProviders: resolveSocialProviders(env),
+    // Both Google and GitHub verify account ownership, and email+password is
+    // disabled so no new unverified credential accounts can be pre-registered.
+    // Keeping requireLocalEmailVerified: false also allows any pre-existing
+    // unverified local account to link on OAuth sign-in instead of failing with
+    // account_not_linked.
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google", "github"],
+        requireLocalEmailVerified: false,
+      },
+    },
+    onAPIError: {
+      errorURL: "/signin",
+    },
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: 5 * 60,
+      },
+    },
+    trustedOrigins: [publicEnv.NEXT_PUBLIC_SITE_URL],
+    // Vercel overwrites `x-vercel-forwarded-for` and `x-real-ip` with the
+    // single client address; without them Better Auth falls back to a shared
+    // `no-trusted-ip` 3-req/10s bucket across all users.
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ["x-vercel-forwarded-for", "x-real-ip"],
+      },
+    },
+    // Database-backed so the counters survive serverless instance recycling
+    // (the `rateLimit` table is deny-by-default like every other table).
+    rateLimit: {
+      storage: "database",
+    },
+  });
+}
+
+export type MadarikAuth = ReturnType<typeof createAuthInstance>;
+
+let cachedAuth: MadarikAuth | undefined;
 
 /**
- * Better Auth server instance (P1.2).
+ * Lazily returns the singleton Better Auth instance (P1.2 / E1.3).
  *
- * The auth connection is the project's own Postgres through the Supabase
- * session pooler (`AUTH_DATABASE_URL`, PRD §8): transaction-mode pooling
- * disables prepared statements, so the URI must point at the session pooler.
- * Values are passed explicitly from the validated env so a bad secret or site
- * URL fails loudly with the Arabic env error at import time instead of a
- * deeper auth-framework message at request time.
+ * Deferring env validation, Pool creation, and Better Auth setup until first
+ * request-time access keeps Next.js build-time imports free of live env/DB
+ * side effects while reusing one serverless-safe pool per warm instance (and
+ * across HMR reloads in development).
  */
-export const auth = betterAuth({
-  baseURL: publicEnv.NEXT_PUBLIC_SITE_URL,
-  secret: env.BETTER_AUTH_SECRET,
-  database: {
-    dialect: new PostgresDialect({
-      pool: new Pool({ connectionString: env.AUTH_DATABASE_URL }),
-    }),
-    type: "postgres",
+export function getAuth(): MadarikAuth {
+  if (!cachedAuth) {
+    cachedAuth = createAuthInstance();
+  }
+  return cachedAuth;
+}
+
+/**
+ * Lazy Better Auth proxy preserving the `{ auth }` module contract for
+ * `toNextJsHandler(auth)` and `auth.api.getSession(...)` without running env
+ * validation or instantiating `pg.Pool` at import time.
+ */
+export const auth: MadarikAuth = new Proxy({} as MadarikAuth, {
+  get(_target, prop) {
+    const instance = getAuth();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
   },
-  emailAndPassword: {
-    enabled: false,
+  has(_target, prop) {
+    return Reflect.has(getAuth(), prop);
   },
-  socialProviders: resolveSocialProviders(env),
-  // Both Google and GitHub verify account ownership, and email+password is
-  // disabled so no new unverified credential accounts can be pre-registered.
-  // Keeping requireLocalEmailVerified: false also allows any pre-existing
-  // unverified local account to link on OAuth sign-in instead of failing with
-  // account_not_linked.
-  account: {
-    accountLinking: {
-      enabled: true,
-      trustedProviders: ["google", "github"],
-      requireLocalEmailVerified: false,
-    },
+  ownKeys() {
+    return Reflect.ownKeys(getAuth());
   },
-  onAPIError: {
-    errorURL: "/signin",
-  },
-  session: {
-    cookieCache: {
-      enabled: true,
-      maxAge: 5 * 60,
-    },
-  },
-  trustedOrigins: [publicEnv.NEXT_PUBLIC_SITE_URL],
-  // Database-backed so the counters survive serverless instance recycling
-  // (the `rateLimit` table is deny-by-default like every other table).
-  rateLimit: {
-    storage: "database",
+  getOwnPropertyDescriptor(_target, prop) {
+    return Reflect.getOwnPropertyDescriptor(getAuth(), prop);
   },
 });

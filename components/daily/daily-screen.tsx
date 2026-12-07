@@ -3,7 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { trackDailyFinished, trackDailyStarted } from "@/lib/analytics/track-analytics-event";
+import {
+  trackDailyFinished,
+  trackDailyStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError } from "@/lib/api/game-post";
 import {
   emptyDailyRecord,
@@ -17,10 +20,7 @@ import { useDailyAttemptSync } from "@/lib/daily/use-daily-attempt-sync";
 import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
 import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
-import {
-  DAILY_STAGE_COUNT,
-  type DailyStageOutcome,
-} from "@/lib/game/daily-bundle";
+import { DAILY_STAGE_COUNT, type DailyStageOutcome } from "@/lib/game/daily-bundle";
 import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
@@ -42,8 +42,8 @@ function DailyHeader({ rightSlot }: { readonly rightSlot: ReactNode }) {
         {rightSlot}
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة
-        الست بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
+        جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة الست
+        بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
       </p>
     </>
   );
@@ -182,19 +182,22 @@ export function DailyScreen() {
       return;
     }
 
+    const sessionToken = stateQuery.data?.session_token ?? null;
+    if (sessionToken === null) {
+      return;
+    }
+
     if (nextCompleted.length < DAILY_STAGE_COUNT) {
       draftSync.mutate({
         currentStageIndex: nextCompleted.length,
         completedStages: nextCompleted,
+        session_token: sessionToken,
       });
       return;
     }
 
     const stagesPassed = nextCompleted.filter((stage) => stage.passed).length;
-    const totalMistakes = nextCompleted.reduce(
-      (sum, stage) => sum + stage.mistakes,
-      0,
-    );
+    const totalMistakes = nextCompleted.reduce((sum, stage) => sum + stage.mistakes, 0);
     const totalTimeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
 
     trackDailyFinished({
@@ -210,6 +213,7 @@ export function DailyScreen() {
       total_mistakes: totalMistakes,
       elapsed_ms: totalTimeMs,
       stages: nextCompleted,
+      session_token: sessionToken,
     });
   };
 

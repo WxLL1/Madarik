@@ -72,14 +72,12 @@ export function AccountSignedInMenu({ user }: AccountSignedInMenuProps) {
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-2 px-2 py-2">
-            <div className="flex flex-col gap-0.5">
-              <span className="truncate text-sm font-semibold leading-relaxed text-foreground">
-                {identity.displayName}
-              </span>
-              <span className="truncate text-xs font-normal leading-relaxed text-muted-foreground">
-                <bdi>{user.email}</bdi>
-              </span>
-            </div>
+            <span
+              className="truncate text-sm font-semibold leading-relaxed text-foreground"
+              dir="auto"
+            >
+              {identity.displayName}
+            </span>
 
             {me.isPending ? (
               <Skeleton className="h-9 w-full rounded-md" aria-hidden="true" />

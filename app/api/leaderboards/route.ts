@@ -8,13 +8,18 @@ import {
 } from "@/lib/api/leaderboards";
 import {
   createGameErrorResponse,
+  createRateLimitErrorResponse,
   mapRpcErrorResponse,
   withGameRoute,
 } from "@/lib/api/game-service";
+import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { getCachedLeaderboard } from "@/lib/api/public-cache";
+import { getSession } from "@/lib/auth-session";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
+
+const leaderboardsRateLimiter = new DistributedRateLimiter("leaderboards", 60, 60_000);
 
 const leaderboardRowSchema = z.strictObject({
   userId: z.string(),
@@ -34,6 +39,15 @@ export async function GET(request: Request): Promise<Response> {
 
 async function handleGET(request: Request): Promise<Response> {
   await connection();
+
+  const session = await getSession();
+  const userId = session?.user?.id ?? null;
+  const rateLimit = await leaderboardsRateLimiter.consume(
+    userId ? `user:${userId}` : `ip:${getRateLimitKey(request.headers)}`,
+  );
+  if (!rateLimit.allowed) {
+    return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
+  }
 
   const query = leaderboardQuerySchema.safeParse({
     game: new URL(request.url).searchParams.get("game") ?? undefined,

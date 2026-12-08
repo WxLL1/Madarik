@@ -48,9 +48,9 @@ export function GameCardsGrid() {
               className="flex min-h-11 flex-1 touch-manipulation flex-col gap-2 rounded-lg border bg-card px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50"
             >
               <div className="flex items-center gap-2">
-                <span className="text-lg font-semibold leading-snug text-foreground">
+                <h3 className="text-lg font-semibold leading-snug text-foreground">
                   {card.titleBidi ? <bdi>{card.title}</bdi> : card.title}
-                </span>
+                </h3>
                 <ChevronRightIcon
                   className="ms-auto size-4 shrink-0 text-primary rtl:-scale-x-100"
                   aria-hidden="true"

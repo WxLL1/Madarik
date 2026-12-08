@@ -5,6 +5,7 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { CompleteProfileForm } from "@/components/auth/complete-profile-form";
 import { displayNameSchema, resolveSafeRedirect } from "@/lib/auth-forms";
 import { getSession } from "@/lib/auth-session";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 import { pageOpenGraph } from "@/lib/open-graph";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
@@ -16,6 +17,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "اختيار الاسم الظاهر",
   description: DESCRIPTION,
+  robots: NOINDEX_ROBOTS,
   openGraph: pageOpenGraph({
     title: "اختيار الاسم الظاهر",
     description: DESCRIPTION,

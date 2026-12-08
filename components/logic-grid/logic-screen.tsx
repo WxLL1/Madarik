@@ -81,15 +81,18 @@ function noteFirstInteraction(startedAtRef: { current: number | null }): void {
 function LogicHeader({
   title,
   size,
+  headingAs = "h1",
 }: {
   readonly title?: string;
   readonly size?: LogicGridSize;
+  readonly headingAs?: "h1" | "h2";
 }) {
+  const Heading = headingAs;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold leading-snug">الألغاز المنطقية</h1>
+          <Heading className="text-2xl font-bold leading-snug">الألغاز المنطقية</Heading>
           {size !== undefined && (
             <Badge variant="secondary" className="tabular-nums">
               <bdi>
@@ -462,12 +465,20 @@ function LogicPlayableBoard({
   );
 }
 
-export function LogicScreen() {
+export function LogicScreen({
+  initialPuzzleId = null,
+  hideHeading = false,
+}: {
+  readonly initialPuzzleId?: number | null;
+  readonly hideHeading?: boolean;
+} = {}) {
   const { user } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
   const [sizeFilter, setSizeFilter] = useState<LogicGridSize | null>(null);
-  const [selectedPuzzleId, setSelectedPuzzleId] = useState<number | null>(null);
+  const [selectedPuzzleId, setSelectedPuzzleId] = useState<number | null>(
+    initialPuzzleId,
+  );
   const [round, setRound] = useState(0);
   const [completedResult, setCompletedResult] = useState<CompletedLogicResult | null>(
     null,
@@ -573,7 +584,7 @@ export function LogicScreen() {
   if (query.isPending) {
     return (
       <LogicSurface wide aria-busy="true" aria-label="الألغاز المنطقية">
-        <LogicHeader />
+        {!hideHeading && <LogicHeader />}
         <LogicLoadingBody />
       </LogicSurface>
     );
@@ -588,7 +599,7 @@ export function LogicScreen() {
     if (fetchError.code === "PUZZLE_UNAVAILABLE") {
       return (
         <LogicSurface aria-label="الألغاز المنطقية">
-          <LogicHeader />
+          {!hideHeading && <LogicHeader />}
           <Empty className="flex-1 border">
             <EmptyHeader>
               <EmptyMedia variant="icon" className="size-12">
@@ -628,7 +639,7 @@ export function LogicScreen() {
 
     return (
       <LogicSurface aria-label="الألغاز المنطقية">
-        <LogicHeader />
+        {!hideHeading && <LogicHeader />}
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>{getLogicFetchMessage(fetchError.code)}</AlertTitle>
@@ -659,10 +670,17 @@ export function LogicScreen() {
   }
 
   const data = query.data;
+  const showInlineHeader = !hideHeading || data.puzzle.id !== initialPuzzleId;
 
   return (
     <LogicSurface wide aria-label="الألغاز المنطقية">
-      <LogicHeader title={data.puzzle.payload.title} size={data.puzzle.size} />
+      {showInlineHeader && (
+        <LogicHeader
+          title={data.puzzle.payload.title}
+          size={data.puzzle.size}
+          headingAs={hideHeading ? "h2" : "h1"}
+        />
+      )}
       <LogicPlayableBoard
         key={`${data.puzzle.id}-${round}`}
         puzzle={data.puzzle}

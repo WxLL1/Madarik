@@ -21,7 +21,7 @@ export function DailyPrefetchFallback() {
   return (
     <DailySurface wide aria-busy="true" aria-label="لغز اليوم">
       <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
+        <p className="text-2xl font-bold leading-snug">لغز اليوم</p>
         <Skeleton className="h-5 w-14 rounded-full" aria-hidden="true" />
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">

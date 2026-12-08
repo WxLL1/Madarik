@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { GameCardsGrid } from "@/components/home/game-cards-grid";
@@ -15,14 +16,28 @@ import { SpeedBlitzSpotlightCard } from "@/components/home/speed-blitz-spotlight
 import { MadarikMark } from "@/components/madarik-mark";
 import { ImportOffer } from "@/components/progress-import/import-offer";
 import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
+import { JsonLd } from "@/components/seo/json-ld";
 import { TodayPuzzleCard } from "@/components/today-puzzle-card";
+import { publicEnv } from "@/lib/env";
+import { buildPageMetadata } from "@/lib/seo";
+import { HOME_SEO_DESCRIPTION, HOME_SEO_TITLE } from "@/lib/seo/game-guides";
+import { buildHomeJsonLd } from "@/lib/seo/json-ld";
 
 /** Pinned home hero (PRD §2, §5.18) — verified by the copy audit test. */
 export const PINNED_HOME_HERO = "تحدٍّ ذهني ترفيهي قصير، جديد كل يوم، بالعربية الفصحى";
 
+export const metadata: Metadata = buildPageMetadata({
+  title: { absolute: HOME_SEO_TITLE },
+  description: HOME_SEO_DESCRIPTION,
+  path: "/",
+  ogTitle: HOME_SEO_TITLE,
+  ogDescription: HOME_SEO_DESCRIPTION,
+});
+
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-7 px-4 py-6 sm:gap-10 sm:py-10 lg:py-12">
+      <JsonLd data={buildHomeJsonLd(publicEnv.NEXT_PUBLIC_SITE_URL)} />
       <section
         aria-label="التعريف بالمنصّة"
         className="flex flex-col items-start gap-3 sm:gap-4"

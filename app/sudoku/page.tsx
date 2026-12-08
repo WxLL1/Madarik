@@ -1,21 +1,37 @@
 import type { Metadata } from "next";
 
+import { GameGuideSection } from "@/components/seo/game-guide-section";
+import { JsonLd } from "@/components/seo/json-ld";
 import { SudokuScreen } from "@/components/sudoku/sudoku-screen";
-import { pageOpenGraph } from "@/lib/open-graph";
+import { publicEnv } from "@/lib/env";
+import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
+import { GAME_GUIDES } from "@/lib/seo/game-guides";
+import { buildGamePageJsonLd } from "@/lib/seo/json-ld";
 
-const DESCRIPTION =
-  "سودوكو بالعربية الفصحى: شبكات 4×4 و6×6 و9×9 متدرّجة، مع تحقّق فوري من التعارضات.";
+const GUIDE = GAME_GUIDES.sudoku;
 
-export const metadata: Metadata = {
-  title: "سودوكو",
-  description: DESCRIPTION,
-  openGraph: pageOpenGraph({
-    title: "سودوكو",
-    description: DESCRIPTION,
-    url: "/sudoku",
+export const metadata: Metadata = buildPageMetadata({
+  title: GUIDE.title,
+  description: GUIDE.metaDescription,
+  path: GUIDE.path,
+  ogTitle: GUIDE.metaTitle,
+  ogImage: buildGameOgImage("sudoku", {
+    alt: "بطاقة سودوكو بالعربية الفصحى في مدارك",
   }),
-};
+});
 
 export default function SudokuPage() {
-  return <SudokuScreen />;
+  return (
+    <>
+      <JsonLd
+        data={buildGamePageJsonLd({
+          siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+          guide: GUIDE,
+          ogImagePath: "/api/og?game=sudoku",
+        })}
+      />
+      <SudokuScreen />
+      <GameGuideSection game="sudoku" />
+    </>
+  );
 }

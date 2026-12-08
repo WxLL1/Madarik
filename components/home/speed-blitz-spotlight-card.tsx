@@ -30,9 +30,9 @@ export function SpeedBlitzSpotlightCard() {
       className="flex min-h-11 touch-manipulation flex-col gap-3 rounded-lg border border-primary/45 bg-primary/5 px-4 py-4 outline-offset-2 motion-safe:transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:outline-ring lg:h-full [@media(hover:hover)_and_(pointer:fine)]:hover:border-primary/70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/10"
     >
       <div className="flex items-center gap-2">
-        <span className="text-2xl font-semibold leading-snug text-primary">
+        <h2 className="text-2xl font-semibold leading-snug text-primary">
           {SPEED_BLITZ_HOME_CARD.title}
-        </span>
+        </h2>
         {SPEED_BLITZ_HOME_CARD.badgeNumber !== null &&
         SPEED_BLITZ_HOME_CARD.badgeUnit !== null ? (
           <Badge variant="default" className="tabular-nums">

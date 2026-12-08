@@ -1,21 +1,37 @@
 import type { Metadata } from "next";
 
 import { ReverseRecallScreen } from "@/components/reverse-recall/reverse-recall-screen";
-import { pageOpenGraph } from "@/lib/open-graph";
+import { GameGuideSection } from "@/components/seo/game-guide-section";
+import { JsonLd } from "@/components/seo/json-ld";
+import { publicEnv } from "@/lib/env";
+import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
+import { GAME_GUIDES } from "@/lib/seo/game-guides";
+import { buildGamePageJsonLd } from "@/lib/seo/json-ld";
 
-const DESCRIPTION =
-  "تحدّي الاستدعاء العكسي بالعربية الفصحى: احفظ تسلسل الأرقام وأعد إدخاله بترتيب معكوس مع ازدياد الطول.";
+const GUIDE = GAME_GUIDES.reverse_recall;
 
-export const metadata: Metadata = {
-  title: "الاستدعاء العكسي",
-  description: DESCRIPTION,
-  openGraph: pageOpenGraph({
-    title: "الاستدعاء العكسي",
-    description: DESCRIPTION,
-    url: "/reverse-recall",
+export const metadata: Metadata = buildPageMetadata({
+  title: GUIDE.title,
+  description: GUIDE.metaDescription,
+  path: GUIDE.path,
+  ogTitle: GUIDE.metaTitle,
+  ogImage: buildGameOgImage("reverse_recall", {
+    alt: "بطاقة تحدّي الاستدعاء العكسي في مدارك",
   }),
-};
+});
 
 export default function ReverseRecallPage() {
-  return <ReverseRecallScreen />;
+  return (
+    <>
+      <JsonLd
+        data={buildGamePageJsonLd({
+          siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+          guide: GUIDE,
+          ogImagePath: "/api/og?game=reverse_recall",
+        })}
+      />
+      <ReverseRecallScreen />
+      <GameGuideSection game="reverse_recall" />
+    </>
+  );
 }

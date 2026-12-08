@@ -20,7 +20,7 @@ export function WordConnectionsPrefetchFallback() {
       className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-8 lg:max-w-5xl"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
+        <p className="text-2xl font-bold leading-snug">الربط اللغوي</p>
         <Skeleton className="h-5 w-24 rounded-full" aria-hidden="true" />
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start lg:gap-8">

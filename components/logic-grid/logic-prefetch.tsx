@@ -8,22 +8,28 @@ import { fetchCachedLogicNextForUser } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
 import { toClientSessionUser } from "@/lib/auth-user";
 import { ServerSessionProvider } from "@/lib/hooks/server-session-hint";
+import { buildLogicNextQueryKey } from "@/lib/logic/use-logic-next";
 import { createQueryClient } from "@/lib/query-client";
-import { LOGIC_NEXT_QUERY_KEY } from "@/lib/query-keys";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-export function LogicPrefetchFallback() {
+export function LogicPrefetchFallback({
+  hideHeading = false,
+}: {
+  readonly hideHeading?: boolean;
+} = {}) {
   return (
     <LogicSurface wide aria-busy="true" aria-label="الألغاز المنطقية">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold leading-snug">الألغاز المنطقية</h1>
-          <Skeleton className="h-5 w-11 rounded-full" aria-hidden="true" />
+      {!hideHeading && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <p className="text-2xl font-bold leading-snug">الألغاز المنطقية</p>
+            <Skeleton className="h-5 w-11 rounded-full" aria-hidden="true" />
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.
+          </p>
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.
-        </p>
-      </div>
+      )}
       <div
         className="flex flex-col gap-2 sm:flex-row sm:items-center"
         aria-hidden="true"
@@ -54,7 +60,13 @@ export function LogicPrefetchFallback() {
   );
 }
 
-export async function LogicPrefetch({ children }: { readonly children: ReactNode }) {
+export async function LogicPrefetch({
+  children,
+  initialPuzzleId = null,
+}: {
+  readonly children: ReactNode;
+  readonly initialPuzzleId?: number | null;
+}) {
   await connection();
   const queryClient = createQueryClient();
 
@@ -71,11 +83,16 @@ export async function LogicPrefetch({ children }: { readonly children: ReactNode
       client: createSupabaseServiceRoleClient(),
       userId,
       requestedSize: null,
-      requestedId: null,
+      requestedId: initialPuzzleId,
     });
     if (result.ok) {
       queryClient.setQueryData(
-        [LOGIC_NEXT_QUERY_KEY, userId, "all", null, 0],
+        buildLogicNextQueryKey({
+          userId,
+          size: null,
+          puzzleId: initialPuzzleId,
+          round: 0,
+        }),
         result.data,
       );
     }

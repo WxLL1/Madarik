@@ -1,21 +1,37 @@
 import type { Metadata } from "next";
 
 import { NBackScreen } from "@/components/n-back/nback-screen";
-import { pageOpenGraph } from "@/lib/open-graph";
+import { GameGuideSection } from "@/components/seo/game-guide-section";
+import { JsonLd } from "@/components/seo/json-ld";
+import { publicEnv } from "@/lib/env";
+import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
+import { GAME_GUIDES } from "@/lib/seo/game-guides";
+import { buildGamePageJsonLd } from "@/lib/seo/json-ld";
 
-const DESCRIPTION =
-  "تحدّي N-Back بالعربية الفصحى: راقب تسلسل الحروف العربية خلال جلسة من 24 خطوة، وحدّد التطابق قبل خطوتين أو ثلاث خطوات.";
+const GUIDE = GAME_GUIDES.n_back;
 
-export const metadata: Metadata = {
-  title: "N-Back",
-  description: DESCRIPTION,
-  openGraph: pageOpenGraph({
-    title: "N-Back",
-    description: DESCRIPTION,
-    url: "/n-back",
+export const metadata: Metadata = buildPageMetadata({
+  title: GUIDE.title,
+  description: GUIDE.metaDescription,
+  path: GUIDE.path,
+  ogTitle: GUIDE.metaTitle,
+  ogImage: buildGameOgImage("n_back", {
+    alt: "بطاقة تحدّي N-Back بالعربية في مدارك",
   }),
-};
+});
 
 export default function NBackPage() {
-  return <NBackScreen />;
+  return (
+    <>
+      <JsonLd
+        data={buildGamePageJsonLd({
+          siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+          guide: GUIDE,
+          ogImagePath: "/api/og?game=n_back",
+        })}
+      />
+      <NBackScreen />
+      <GameGuideSection game="n_back" />
+    </>
+  );
 }

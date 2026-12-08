@@ -6,27 +6,41 @@ import {
   DailyPrefetchFallback,
 } from "@/components/daily/daily-prefetch";
 import { DailyScreen } from "@/components/daily/daily-screen";
-import { pageOpenGraph } from "@/lib/open-graph";
+import { GameGuideSection } from "@/components/seo/game-guide-section";
+import { JsonLd } from "@/components/seo/json-ld";
+import { publicEnv } from "@/lib/env";
+import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
+import { GAME_GUIDES } from "@/lib/seo/game-guides";
+import { buildGamePageJsonLd } from "@/lib/seo/json-ld";
 
-const DESCRIPTION =
-  "لغز اليوم المشترك من 6 مراحل متوازنة الصعوبة تجمع ألعاب مدارك الست، يتجدّد عند منتصف الليل بتوقيت الرياض.";
+const GUIDE = GAME_GUIDES.daily;
 
-export const metadata: Metadata = {
-  title: "لغز اليوم",
-  description: DESCRIPTION,
-  openGraph: pageOpenGraph({
-    title: "لغز اليوم",
-    description: DESCRIPTION,
-    url: "/daily",
+export const metadata: Metadata = buildPageMetadata({
+  title: GUIDE.title,
+  description: GUIDE.metaDescription,
+  path: GUIDE.path,
+  ogTitle: GUIDE.metaTitle,
+  ogImage: buildGameOgImage("daily", {
+    alt: "بطاقة لغز اليوم في مدارك: 6 مراحل متوازنة الصعوبة يوميًا",
   }),
-};
+});
 
 export default function DailyPage() {
   return (
-    <Suspense fallback={<DailyPrefetchFallback />}>
-      <DailyPrefetch>
-        <DailyScreen />
-      </DailyPrefetch>
-    </Suspense>
+    <>
+      <JsonLd
+        data={buildGamePageJsonLd({
+          siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+          guide: GUIDE,
+          ogImagePath: "/api/og?game=daily",
+        })}
+      />
+      <Suspense fallback={<DailyPrefetchFallback />}>
+        <DailyPrefetch>
+          <DailyScreen />
+        </DailyPrefetch>
+      </Suspense>
+      <GameGuideSection game="daily" />
+    </>
   );
 }

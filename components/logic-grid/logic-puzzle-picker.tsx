@@ -1,9 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import {
   CheckCircle2Icon,
+  Link2Icon,
   ListFilterIcon,
   SearchIcon,
   ShuffleIcon,
@@ -75,52 +77,69 @@ function LogicPuzzleRow({
   signedIn,
   onSelect,
   onPrefetch,
+  onOpenDetail,
 }: {
   readonly item: LogicCatalogItem;
   readonly isCurrent: boolean;
   readonly signedIn: boolean;
   readonly onSelect: (item: LogicCatalogItem) => void;
   readonly onPrefetch: (item: LogicCatalogItem) => void;
+  readonly onOpenDetail: () => void;
 }) {
   const xpReward = LOGIC_XP_REWARD[item.size];
   const showSolvedBadge = signedIn && item.solved;
 
   return (
-    <button
-      type="button"
-      aria-current={isCurrent ? "true" : undefined}
-      onClick={() => onSelect(item)}
-      onMouseEnter={() => onPrefetch(item)}
-      onFocus={() => onPrefetch(item)}
+    <div
       className={cn(
-        "flex min-h-11 w-full min-w-0 items-center justify-between gap-2.5 rounded-lg border px-3 py-2.5 text-start outline-none motion-safe:transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-        isCurrent ? "border-primary bg-primary/10" : "bg-card hover:bg-muted/50",
+        "flex min-h-11 w-full min-w-0 items-center gap-1 rounded-lg border p-1",
+        isCurrent ? "border-primary bg-primary/10" : "bg-card",
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="wrap-break-word text-sm leading-relaxed font-semibold text-foreground">
-          {item.title}
-        </span>
-        <span className="text-xs leading-relaxed text-muted-foreground">
-          <bdi className="tabular-nums">
-            {item.size}×{item.size}
-          </bdi>{" "}
-          — <bdi className="tabular-nums">{xpReward}</bdi> نقطة خبرة
-        </span>
-      </div>
-
-      {(showSolvedBadge || isCurrent) && (
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-          {showSolvedBadge && (
-            <Badge variant="secondary" className="gap-1">
-              <CheckCircle2Icon aria-hidden="true" />
-              تم حلّه
-            </Badge>
-          )}
-          {isCurrent && <Badge variant="default">الحالي</Badge>}
+      <button
+        type="button"
+        aria-current={isCurrent ? "true" : undefined}
+        onClick={() => onSelect(item)}
+        onMouseEnter={() => onPrefetch(item)}
+        onFocus={() => onPrefetch(item)}
+        className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-start outline-none motion-safe:transition-colors hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="wrap-break-word text-sm leading-relaxed font-semibold text-foreground">
+            {item.title}
+          </span>
+          <span className="text-xs leading-relaxed text-muted-foreground">
+            <bdi className="tabular-nums">
+              {item.size}×{item.size}
+            </bdi>{" "}
+            — <bdi className="tabular-nums">{xpReward}</bdi> نقطة خبرة
+          </span>
         </div>
-      )}
-    </button>
+
+        {(showSolvedBadge || isCurrent) && (
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+            {showSolvedBadge && (
+              <Badge variant="secondary" className="gap-1">
+                <CheckCircle2Icon aria-hidden="true" />
+                تم حلّه
+              </Badge>
+            )}
+            {isCurrent && <Badge variant="default">الحالي</Badge>}
+          </div>
+        )}
+      </button>
+
+      <Link
+        href={`/logic-grid/${item.id}`}
+        prefetch={false}
+        onClick={onOpenDetail}
+        aria-label={`فتح صفحة لغز ${item.title}`}
+        title={`فتح صفحة لغز ${item.title}`}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-offset-2 motion-safe:transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Link2Icon className="size-4" aria-hidden="true" />
+      </Link>
+    </div>
   );
 }
 
@@ -468,6 +487,7 @@ export function LogicPuzzlePicker({
                             signedIn={signedIn}
                             onSelect={handleSelectPuzzle}
                             onPrefetch={prefetchPuzzle}
+                            onOpenDetail={() => setOpen(false)}
                           />
                         ))}
                       </div>
@@ -482,6 +502,7 @@ export function LogicPuzzlePicker({
                       signedIn={signedIn}
                       onSelect={handleSelectPuzzle}
                       onPrefetch={prefetchPuzzle}
+                      onOpenDetail={() => setOpen(false)}
                     />
                   ))
                 )}

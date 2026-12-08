@@ -16,13 +16,24 @@ import { publicEnv } from "@/lib/env";
 export const OPEN_GRAPH_IMAGE_ALT =
   "مدارك: أربع بلاطات بألوان مستويات التحدّي الأربعة، مع شعار المنصة وجملة التعريف.";
 
+export interface OpenGraphImageDescriptor {
+  readonly url: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly alt?: string;
+}
+
+function resolveAbsoluteUrl(urlOrPath: string): string {
+  return new URL(urlOrPath, publicEnv.NEXT_PUBLIC_SITE_URL).toString();
+}
+
 const openGraphBase = {
   type: "website",
   siteName: "مدارك",
-  locale: "ar",
+  locale: "ar_SA",
   images: [
     {
-      url: new URL("/opengraph-image.png", publicEnv.NEXT_PUBLIC_SITE_URL).toString(),
+      url: resolveAbsoluteUrl("/opengraph-image.png"),
       width: 1200,
       height: 630,
       alt: OPEN_GRAPH_IMAGE_ALT,
@@ -35,11 +46,24 @@ export function pageOpenGraph(input: {
   title: string;
   description: string;
   url: string;
+  image?: OpenGraphImageDescriptor;
 }): Metadata["openGraph"] {
+  const images = input.image
+    ? [
+        {
+          url: resolveAbsoluteUrl(input.image.url),
+          width: input.image.width ?? 1200,
+          height: input.image.height ?? 630,
+          alt: input.image.alt ?? OPEN_GRAPH_IMAGE_ALT,
+        },
+      ]
+    : openGraphBase.images;
+
   return {
     ...openGraphBase,
     title: input.title,
     description: input.description,
     url: input.url,
+    images,
   };
 }

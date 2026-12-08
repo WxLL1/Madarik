@@ -29,9 +29,9 @@ export function SpeedBlitzPrefetchFallback() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
+            <p className="text-2xl font-bold leading-snug sm:text-3xl">
               التحدّي السريع
-            </h1>
+            </p>
             <p className="leading-relaxed text-muted-foreground">
               أجب عن أكبر عدد من الأسئلة الذهنية في{" "}
               <bdi className="tabular-nums">90</bdi> ثانية وابنِ سلسلة الإجابات

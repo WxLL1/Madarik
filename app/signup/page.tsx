@@ -9,6 +9,7 @@ import {
 import { getSession } from "@/lib/auth-session";
 import { describeAuthError, resolveSafeRedirect } from "@/lib/auth-forms";
 import { getServerEnv, resolveSocialProviders } from "@/lib/env.server";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION =
@@ -22,6 +23,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "إنشاء حساب",
   description: DESCRIPTION,
+  robots: NOINDEX_ROBOTS,
   openGraph: pageOpenGraph({
     title: "إنشاء حساب",
     description: DESCRIPTION,

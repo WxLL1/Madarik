@@ -177,19 +177,19 @@ Eliminates guest-to-account drop-off, unlocks viral sharing across every game, a
 
 Transforms Madarik from thin client shells into an authoritative, discoverable Arabic puzzle destination.
 
-- [ ] **E4.1** Technical SEO baseline & semantic heading cleanup (`seo` + `arabic-rtl`) `[SEO-01]`:
+- [x] **E4.1** Technical SEO baseline & semantic heading cleanup (`seo` + `arabic-rtl`) `[SEO-01]`:
   - Create `lib/seo.ts` (`buildPageMetadata`) and wire `alternates.canonical` onto all 10 public routes (`/` through `/about`).
   - Add `robots: { index: false, follow: false }` to `/signin`, `/signup`, `/complete-profile`, `/profile`, and `/offline`; update `app/robots.ts` to disallow `/signin`, `/signup`, `/complete-profile`, `/profile`, and `/offline`.
   - Conditionally render the `/profile` link in `SiteFooter` only when signed in (eliminating crawler 307 redirect loops) and make `FOOTER_GAME_LINKS` accessible on mobile viewports for mobile-first indexing.
   - Add keyword-rich Arabic title & description metadata on `app/page.tsx` while keeping `MADARIK_DISCLAIMER` verbatim in the visible footer/About copy; set `openGraph.locale: "ar_SA"` in `lib/open-graph.ts`.
   - Fix Home semantic heading hierarchy (`<h2>` on `SpeedBlitzSpotlightCard`, `<h3>` on all 6 `GameCardsGrid` cards).
-- [ ] **E4.2** Schema.org JSON-LD structured data (`schema`) `[SEO-01]`:
+- [x] **E4.2** Schema.org JSON-LD structured data (`schema`) `[SEO-01]`:
   - Build a safe `<JsonLd />` component (`JSON.stringify` with `<` escaped as `\u003c`) and pure schema builders in `lib/seo/json-ld.ts` (+ unit tests).
   - Emit `WebSite` + `Organization` on `/`, and `VideoGame` + `BreadcrumbList` + `FAQPage` on every game route.
-- [ ] **E4.3** Refreshed brand OG asset & dynamic `next/og` social cards (`seo` + `arabic-rtl`) `[SEO-01]`:
+- [x] **E4.3** Refreshed brand OG asset & dynamic `next/og` social cards (`seo` + `arabic-rtl`) `[SEO-01]`:
   - Regenerate `public/opengraph-image.png` with PRD §2 verbatim copy and current full-platform brand identity (removing the stale Phase 1 phrasing).
   - Build `app/api/og/route.tsx` using `next/og` (`ImageResponse`) + bundled `IBM Plex Sans Arabic` font to render dynamic, cacheable Arabic RTL preview cards for `/daily` (`لغز اليوم #N` + 6-stage icons) and every game route.
-- [ ] **E4.4** Crawlable game guides & 60+ indexable Logic Grid puzzle pages (`seo` + `hallmark` for new `[id]` view + `arabic-rtl`) `[SEO-02]`:
+- [x] **E4.4** Crawlable game guides & 60+ indexable Logic Grid puzzle pages (`seo` + `hallmark` for new `[id]` view + `arabic-rtl`) `[SEO-02]`:
   - Add a clean below-the-fold `<GameGuideSection />` (how-to-play rules + Arabic FAQs synced with `FAQPage` JSON-LD) on all 8 game pages so Googlebot never indexes thin/skeleton pages (especially `/sudoku`, `/daily`, `/word-connections`, `/logic-grid`).
   - Create `app/logic-grid/[id]/page.tsx` with `generateMetadata` reading cached `get_logic_catalog` metadata (unique Arabic title, size, description — solution strictly excluded), linking internally from `LogicPuzzlePicker` and listing all approved `logic_puzzles` dynamically in `app/sitemap.ts`.
 

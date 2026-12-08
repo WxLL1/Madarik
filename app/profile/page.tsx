@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { ProfileScreen } from "@/components/profile/profile-screen";
 import { getSession } from "@/lib/auth-session";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 import { pageOpenGraph } from "@/lib/open-graph";
 
 const DESCRIPTION = "حسابك في مدارك: بياناتك وتقدّمك المحفوظ على الخادم.";
@@ -15,6 +16,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "الملف الشخصي",
   description: DESCRIPTION,
+  robots: NOINDEX_ROBOTS,
   openGraph: pageOpenGraph({
     title: "الملف الشخصي",
     description: DESCRIPTION,

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDaysIcon, HomeIcon, UserRoundIcon, ZapIcon } from "lucide-react";
@@ -7,37 +8,37 @@ import { cn } from "cn";
 
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 
-export function MobileBottomNav() {
-  const pathname = usePathname();
+function MobileBottomNavContent({ activePathname }: { readonly activePathname: string | null }) {
   const { user } = useMadarikSession();
 
   const accountHref = user !== null ? "/profile" : "/signin?next=/profile";
   const accountActive =
-    pathname.startsWith("/profile") ||
-    pathname.startsWith("/signin") ||
-    pathname.startsWith("/signup") ||
-    pathname.startsWith("/complete-profile");
+    activePathname !== null &&
+    (activePathname.startsWith("/profile") ||
+      activePathname.startsWith("/signin") ||
+      activePathname.startsWith("/signup") ||
+      activePathname.startsWith("/complete-profile"));
 
   const items = [
     {
       href: "/",
       label: "الرئيسية",
       ariaLabel: "الرئيسية",
-      active: pathname === "/",
+      active: activePathname === "/",
       icon: HomeIcon,
     },
     {
       href: "/daily",
       label: "لغز اليوم",
       ariaLabel: "لغز اليوم",
-      active: pathname.startsWith("/daily"),
+      active: activePathname !== null && activePathname.startsWith("/daily"),
       icon: CalendarDaysIcon,
     },
     {
       href: "/speed-blitz",
       label: "السريع",
       ariaLabel: "التحدّي السريع",
-      active: pathname.startsWith("/speed-blitz"),
+      active: activePathname !== null && activePathname.startsWith("/speed-blitz"),
       icon: ZapIcon,
     },
     {
@@ -79,5 +80,18 @@ export function MobileBottomNav() {
         })}
       </ul>
     </nav>
+  );
+}
+
+function MobileBottomNavActive() {
+  const pathname = usePathname();
+  return <MobileBottomNavContent activePathname={pathname} />;
+}
+
+export function MobileBottomNav() {
+  return (
+    <Suspense fallback={<MobileBottomNavContent activePathname={null} />}>
+      <MobileBottomNavActive />
+    </Suspense>
   );
 }

@@ -3,20 +3,16 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { MADARIK_DISCLAIMER } from "@/lib/disclaimer";
-import { pageOpenGraph } from "@/lib/open-graph";
+import { buildPageMetadata } from "@/lib/seo";
 
 const DESCRIPTION =
   "عن مدارك: منصّة عربية ترفيهية تقدّم لغز اليوم السداسي المتوازن، والتحدّي السريع مع لوحة الصدارة، وستّ ألعاب ذهنية متاحة دائمًا، بحفظ التقدّم عند تسجيل الدخول.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "عن مدارك",
   description: DESCRIPTION,
-  openGraph: pageOpenGraph({
-    title: "عن مدارك",
-    description: DESCRIPTION,
-    url: "/about",
-  }),
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

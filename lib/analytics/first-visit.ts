@@ -1,11 +1,23 @@
 "use client";
 
+import { utmSourceSchema } from "@/lib/api/event-schemas";
+
 /** Storage key holding the anonId that has already sent first_visit. */
 export const FIRST_VISIT_STORAGE_KEY = "madarik:v1:first-visit";
+
+/**
+ * Session-scoped marker written strictly to sessionStorage when first_visit is
+ * dispatched in the active tab session. A subsequent browser session has the
+ * localStorage first-visit marker without this session marker, letting the PWA
+ * banner detect returning visitors without writing an extra localStorage key.
+ */
+export const INITIAL_VISIT_SESSION_KEY = "madarik:v1:initial-visit-session";
 
 export interface FirstVisitGateOptions {
   /** Defaults to browser localStorage; injectable for tests. */
   readonly getStorage?: () => Storage | undefined;
+  /** Defaults to browser sessionStorage; injectable for tests. */
+  readonly getSessionStorage?: () => Storage | undefined;
 }
 
 function defaultGetStorage(): Storage | undefined {
@@ -15,6 +27,41 @@ function defaultGetStorage(): Storage | undefined {
 
   try {
     return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function defaultGetSessionStorage(): Storage | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+
+  try {
+    return window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Extracts and validates `utm_source` from query parameters against the
+ * non-PII analytics contract, returning undefined for missing or invalid tags.
+ */
+export function readFirstVisitUtmSource(search: string): string | undefined {
+  if (!search) {
+    return undefined;
+  }
+
+  try {
+    const params = new URLSearchParams(search);
+    const candidate = params.get("utm_source");
+    if (candidate === null) {
+      return undefined;
+    }
+
+    const parsed = utmSourceSchema.safeParse(candidate);
+    return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
   }
@@ -53,17 +100,48 @@ export function readFirstVisitSentAnonId({
 /** Analytics must never break or delay the page: a failed write is swallowed. */
 export function markFirstVisitSent(
   anonId: string,
-  { getStorage = defaultGetStorage }: FirstVisitGateOptions = {},
+  {
+    getStorage = defaultGetStorage,
+    getSessionStorage = defaultGetSessionStorage,
+  }: FirstVisitGateOptions = {},
 ): void {
   const storage = getStorage();
-  if (storage === undefined) {
-    return;
+  if (storage !== undefined) {
+    try {
+      storage.setItem(FIRST_VISIT_STORAGE_KEY, anonId);
+    } catch {
+      // Keep analytics invisible even when storage writes fail.
+    }
+  }
+
+  const sessionStorage = getSessionStorage();
+  if (sessionStorage !== undefined) {
+    try {
+      sessionStorage.setItem(INITIAL_VISIT_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage failure on non-essential session marker.
+    }
+  }
+}
+
+/** True when the visitor already recorded a prior visit outside this session. */
+export function isReturningVisitor({
+  getStorage = defaultGetStorage,
+  getSessionStorage = defaultGetSessionStorage,
+}: FirstVisitGateOptions = {}): boolean {
+  const sentAnonId = readFirstVisitSentAnonId({ getStorage });
+  if (sentAnonId === null) {
+    return false;
+  }
+
+  const sessionStorage = getSessionStorage();
+  if (sessionStorage === undefined) {
+    return false;
   }
 
   try {
-    storage.setItem(FIRST_VISIT_STORAGE_KEY, anonId);
+    return sessionStorage.getItem(INITIAL_VISIT_SESSION_KEY) !== "1";
   } catch {
-    // The event was still attempted; a repeat on a fully broken browser is
-    // the acceptable cost of keeping analytics invisible.
+    return false;
   }
 }

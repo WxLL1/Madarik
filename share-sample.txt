@@ -1,9 +1,62 @@
-‏مدارك #4
-🟨🟨🟩🟦
-🟩🟩🟩🟩
-🟨🟦🟨🟦
-🟦🟦🟦🟦
-🟪🟪🟪🟪
-🟨🟨🟨🟨
-❌ 2 | ⏱ 2:14
-http://localhost:3000
+‏مدارك #12 — 5/6
+‏🟩 الربط اللغوي ✅
+‏🟨 ذاكرة المصفوفة ✅
+‏🟥 سودوكو ✅
+‏🟩 الألغاز المنطقية ❌
+‏🟨 N-Back ✅
+‏🟥 الاستدعاء العكسي ✅
+‏⏱ 4:15
+‏https://madarik.app/daily?utm_source=share
+
+---
+
+‏مدارك — الربط اللغوي
+‏🟨🟨🟩🟦
+‏🟨🟨🟨🟨
+‏🟩🟩🟩🟩
+‏🟦🟦🟦🟦
+‏🟪🟪🟪🟪
+‏❌ 1 | ⏱ 2:14
+‏https://madarik.app/word-connections?utm_source=share
+
+---
+
+‏مدارك — التحدّي السريع ⚡
+‏النقاط: 28 | أعلى كومبو: 9 | الدقّة: 92%
+‏https://madarik.app/speed-blitz?utm_source=share
+
+---
+
+‏مدارك — سودوكو
+‏الشبكة: 6×6 | ⏱ 2:05
+‏https://madarik.app/sudoku?utm_source=share
+
+---
+
+‏مدارك — الألغاز المنطقية
+‏«سفر الأصدقاء» (4×4) | ⏱ 3:12
+‏https://madarik.app/logic-grid?utm_source=share
+
+---
+
+‏مدارك — ذاكرة المصفوفة
+‏أفضل مستوى: 11
+‏https://madarik.app/matrix?utm_source=share
+
+---
+
+‏مدارك — N-Back
+‏المستوى: 3-Back | الدقّة: 87.5%
+‏https://madarik.app/n-back?utm_source=share
+
+---
+
+‏مدارك — الاستدعاء العكسي
+‏أطول تسلسل: 7 أرقام
+‏https://madarik.app/reverse-recall?utm_source=share
+
+---
+
+‏مدارك — رتبة جديدة
+‏الرتبة: حاذق | نقاط الخبرة: 2450
+‏https://madarik.app/?utm_source=share

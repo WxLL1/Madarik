@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   FIRST_VISIT_STORAGE_KEY,
+  INITIAL_VISIT_SESSION_KEY,
+  isReturningVisitor,
   markFirstVisitSent,
   readFirstVisitSentAnonId,
+  readFirstVisitUtmSource,
   shouldSendFirstVisit,
 } from "./first-visit";
 
@@ -104,5 +107,40 @@ describe("markFirstVisitSent", () => {
     expect(() =>
       markFirstVisitSent(ANON_ID, { getStorage: () => throwing }),
     ).not.toThrow();
+  });
+
+  it("writes an in-session marker strictly to sessionStorage", () => {
+    const localStorage = new MemoryStorage();
+    const sessionStorage = new MemoryStorage();
+
+    markFirstVisitSent(ANON_ID, {
+      getStorage: () => localStorage,
+      getSessionStorage: () => sessionStorage,
+    });
+
+    expect(localStorage.getItem(FIRST_VISIT_STORAGE_KEY)).toBe(ANON_ID);
+    expect(sessionStorage.getItem(INITIAL_VISIT_SESSION_KEY)).toBe("1");
+    expect(
+      isReturningVisitor({
+        getStorage: () => localStorage,
+        getSessionStorage: () => sessionStorage,
+      }),
+    ).toBe(false);
+    expect(
+      isReturningVisitor({
+        getStorage: () => localStorage,
+        getSessionStorage: () => new MemoryStorage(),
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("readFirstVisitUtmSource", () => {
+  it("extracts safe utm_source tags and drops invalid or missing ones", () => {
+    expect(readFirstVisitUtmSource("?utm_source=share")).toBe("share");
+    expect(readFirstVisitUtmSource("?utm_source=whatsapp_2026")).toBe("whatsapp_2026");
+    expect(readFirstVisitUtmSource("?utm_source=bad value!")).toBeUndefined();
+    expect(readFirstVisitUtmSource("?foo=bar")).toBeUndefined();
+    expect(readFirstVisitUtmSource("")).toBeUndefined();
   });
 });

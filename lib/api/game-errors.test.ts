@@ -50,6 +50,8 @@ describe("createGameErrorResponse", () => {
     ["RUN_NOT_FOUND", 404],
     ["WINDOW_CLOSED", 410],
     ["RATE_LIMITED", 429],
+    ["CLAIM_EXPIRED", 410],
+    ["CLAIM_ALREADY_USED", 409],
     ["PUZZLE_UNAVAILABLE", 502],
     ["INTERNAL_ERROR", 500],
   ] as const)("maps %s to its status", (code, status) => {

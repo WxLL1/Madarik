@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
@@ -117,6 +118,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const nextToken = signGuestBlitzRunToken({
     v: 1,
+    nonce: tokenState.nonce ?? randomUUID(),
     issuedIds: tokenState.issuedIds,
     answeredIds: [...tokenState.answeredIds, questionId],
     startedAtMs: tokenState.startedAtMs,

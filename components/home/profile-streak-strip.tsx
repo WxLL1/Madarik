@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   AwardIcon,
@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { resolveProfileStripState } from "@/lib/home/profile-strip";
 import { MeFetchError } from "@/lib/hooks/fetch-me";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
@@ -36,6 +37,7 @@ import { useMe } from "@/lib/hooks/use-me";
 export function ProfileStreakStrip() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const me = useMe();
+  const riyadhToday = useRiyadhToday();
 
   const meStatus = me.isPending ? "pending" : me.isError ? "error" : "success";
   const meErrorCode = me.error instanceof MeFetchError ? me.error.code : undefined;
@@ -47,6 +49,36 @@ export function ProfileStreakStrip() {
     meData: me.data,
     meErrorCode,
   });
+
+  const challengeViewKeyRef = useRef<string | null>(null);
+  const trackedStatus =
+    state.kind === "ready"
+      ? state.dailyChallenge.status
+      : state.kind === "guest"
+        ? "guest"
+        : null;
+  const trackedSignedIn = state.kind === "ready";
+
+  useEffect(() => {
+    if (trackedStatus === null || riyadhToday === null) {
+      return;
+    }
+    const key = `${riyadhToday}:${trackedStatus}`;
+    if (challengeViewKeyRef.current === key) {
+      return;
+    }
+    challengeViewKeyRef.current = key;
+    void import("@/lib/analytics/track-analytics-event").then(
+      ({ trackDailyChallengeViewed }) => {
+        trackDailyChallengeViewed({
+          surface: "home_strip",
+          status: trackedStatus,
+          signedIn: trackedSignedIn,
+          puzzleDate: riyadhToday,
+        });
+      },
+    );
+  }, [riyadhToday, trackedSignedIn, trackedStatus]);
 
   if (state.kind === "loading") {
     return (

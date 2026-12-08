@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  PWA_INSTALL_COOLDOWN_MS,
   PWA_INSTALL_DISMISSED_KEY,
   detectPwaPlatform,
+  hasCompletedPwaEngagement,
+  markPwaGameCompleted,
   readInstallDismissed,
   writeInstallDismissed,
 } from "./install-state";
@@ -83,7 +86,7 @@ describe("detectPwaPlatform", () => {
 });
 
 describe("install dismissal storage helpers", () => {
-  it("reads and writes the dismissal flag safely", () => {
+  it("reads and writes a timestamp dismissal with 7-day cooldown recovery", () => {
     const map = new Map<string, string>();
     const storage: Pick<Storage, "getItem" | "setItem"> = {
       getItem: (key) => map.get(key) ?? null,
@@ -91,11 +94,49 @@ describe("install dismissal storage helpers", () => {
         map.set(key, value);
       },
     };
+    const t0 = 1_796_731_200_000;
 
-    expect(readInstallDismissed(storage)).toBe(false);
-    writeInstallDismissed(storage);
-    expect(map.get(PWA_INSTALL_DISMISSED_KEY)).toBe("1");
-    expect(readInstallDismissed(storage)).toBe(true);
+    expect(readInstallDismissed(storage, t0)).toBe(false);
+    writeInstallDismissed(storage, t0);
+    expect(map.get(PWA_INSTALL_DISMISSED_KEY)).toBe(String(t0));
+    expect(readInstallDismissed(storage, t0 + 1_000)).toBe(true);
+    expect(readInstallDismissed(storage, t0 + PWA_INSTALL_COOLDOWN_MS - 1)).toBe(true);
+    expect(readInstallDismissed(storage, t0 + PWA_INSTALL_COOLDOWN_MS)).toBe(false);
+
+    // Legacy permanent "1" marker no longer permanently suppresses the prompt
+    map.set(PWA_INSTALL_DISMISSED_KEY, "1");
+    expect(readInstallDismissed(storage, t0)).toBe(false);
+  });
+
+  it("tracks completed game engagement safely across storage", () => {
+    const localMap = new Map<string, string>();
+    const sessionMap = new Map<string, string>();
+    const mk = (m: Map<string, string>) =>
+      ({
+        getItem: (k: string) => m.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          m.set(k, v);
+        },
+      }) as Storage;
+
+    expect(
+      hasCompletedPwaEngagement({
+        getLocalStorage: () => mk(localMap),
+        getSessionStorage: () => mk(sessionMap),
+      }),
+    ).toBe(false);
+
+    markPwaGameCompleted({
+      getLocalStorage: () => mk(localMap),
+      getSessionStorage: () => mk(sessionMap),
+    });
+
+    expect(
+      hasCompletedPwaEngagement({
+        getLocalStorage: () => mk(localMap),
+        getSessionStorage: () => mk(sessionMap),
+      }),
+    ).toBe(true);
   });
 
   it("handles broken or missing storage without throwing", () => {

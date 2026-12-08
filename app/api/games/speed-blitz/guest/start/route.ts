@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import {
   createGameErrorResponse,
@@ -41,6 +43,7 @@ async function handlePOST(request: Request): Promise<Response> {
 
   const guestToken = signGuestBlitzRunToken({
     v: 1,
+    nonce: randomUUID(),
     issuedIds: drawn.questions.map((question) => question.id),
     answeredIds: [],
     startedAtMs: Date.now(),

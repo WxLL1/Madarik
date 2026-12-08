@@ -1,6 +1,7 @@
 "use client";
 
 import { LockIcon } from "lucide-react";
+import Link from "next/link";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
@@ -80,10 +81,30 @@ export function NBackLevelSelector({
       </div>
 
       {!signedIn ? (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          المستوى <bdi className="tabular-nums">3-Back</bdi> مقفل للضيوف؛ سجّل الدخول
-          لفتحه وحفظ تقدّمك.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs">
+          <p className="leading-relaxed text-muted-foreground">
+            المستوى <bdi className="tabular-nums">3-Back</bdi> مقفل للضيوف.
+          </p>
+          <Button asChild variant="outline" size="sm" className="h-9">
+            <Link
+              href="/signin?next=/n-back"
+              prefetch={false}
+              onClick={() => {
+                void import("@/lib/analytics/track-analytics-event").then(
+                  ({ trackAuthCtaClicked }) => {
+                    trackAuthCtaClicked({
+                      surface: "locked_tier_nback",
+                      action: "signin",
+                      game: "n_back",
+                    });
+                  },
+                );
+              }}
+            >
+              تسجيل الدخول لفتحه
+            </Link>
+          </Button>
+        </div>
       ) : statsPending ? null : unlockedLevel < 3 ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
           لفتح <bdi className="tabular-nums">3-Back</bdi>: يتبقّى{" "}

@@ -10,6 +10,7 @@ import { DirectionProvider } from "@/components/ui/direction";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
+import { GuestRunAutoClaimer } from "@/components/guest-run-auto-claimer";
 import { MobileBottomNav } from "@/components/pwa/mobile-bottom-nav";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
@@ -96,6 +97,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 }
               />
               <OfflineBanner />
+              <Suspense fallback={null}>
+                <GuestRunAutoClaimer />
+              </Suspense>
               <main className="flex flex-1 flex-col">{children}</main>
               <SiteFooter />
               <MobileBottomNav />

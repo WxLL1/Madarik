@@ -36,6 +36,8 @@ const GAME_POST_MESSAGES: Record<GamePostErrorCode, string> = {
   WINDOW_CLOSED: "انتهى وقت التشغيلة (90 ثانية).",
   RATE_LIMITED: "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
   PUZZLE_UNAVAILABLE: "لا توجد ألغاز متاحة الآن. حاول لاحقًا.",
+  CLAIM_EXPIRED: "انتهت صلاحية حفظ هذه الجولة (15 دقيقة). يمكنك بدء جولة جديدة.",
+  CLAIM_ALREADY_USED: "تم حفظ هذه الجولة مسبقًا.",
   INTERNAL_ERROR: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
 };
 

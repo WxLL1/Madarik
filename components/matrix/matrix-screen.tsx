@@ -12,13 +12,18 @@ import {
   submitCappedMatrixSelection,
   type MatrixGameState,
 } from "@/lib/game/matrix";
-import { trackMatrixPlayed } from "@/lib/analytics/track-analytics-event";
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { getMatrixProgress } from "@/lib/api/me";
 import { startClientGameSession } from "@/lib/api/start-game-session";
+import { requestGuestStartToken } from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { useMatrixFinish } from "@/lib/hooks/use-matrix-finish";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { MatrixGameOverState } from "./matrix-game-over-state";
 import { MatrixGrid } from "./matrix-grid";
 import { MatrixStartState } from "./matrix-start-state";
@@ -56,9 +61,12 @@ export function MatrixScreen() {
   const [outcome, setOutcome] = useState<MatrixOutcome>("correct");
   const [newBest, setNewBest] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [guestStartToken, setGuestStartToken] = useState<string | null>(null);
+  const [runCounter, setRunCounter] = useState(0);
   const [startingSession, setStartingSession] = useState(false);
   const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
   const startingRef = useRef(false);
+  const guestTokenCounterRef = useRef(0);
   const finish = useMatrixFinish();
 
   const startGame = async () => {
@@ -67,6 +75,7 @@ export function MatrixScreen() {
     }
 
     setStartErrorMessage(null);
+    trackGameStarted({ game: "matrix", signedIn });
 
     let nextSessionToken: string | null = null;
     if (signedIn) {
@@ -89,10 +98,20 @@ export function MatrixScreen() {
         startingRef.current = false;
         setStartingSession(false);
       }
+    } else {
+      setGuestStartToken(null);
+      const tokenSeq = guestTokenCounterRef.current + 1;
+      guestTokenCounterRef.current = tokenSeq;
+      void requestGuestStartToken({ game: "matrix" }).then((token) => {
+        if (guestTokenCounterRef.current === tokenSeq && token !== null) {
+          setGuestStartToken(token);
+        }
+      });
     }
 
     finish.reset();
     setSessionToken(nextSessionToken);
+    setRunCounter((value) => value + 1);
     setGame(createMatrixGame());
     setPhase("reveal");
     setSelection([]);
@@ -149,9 +168,13 @@ export function MatrixScreen() {
       } else {
         setNewBest(false);
       }
-      /* The same once-per-game tap also reports the completed practice game,
-       * scored by the highest level reached this session. */
-      trackMatrixPlayed(next.level);
+      trackGameFinished({
+        game: "matrix",
+        signedIn,
+        result: "completed",
+        score: next.level,
+      });
+      markPwaGameCompleted();
     }
 
     setGame(next);
@@ -186,6 +209,8 @@ export function MatrixScreen() {
         bestLevel={signedIn ? bestLevel : null}
         isNewBest={newBest}
         signedIn={signedIn}
+        runKey={`matrix:${runCounter}:${game.level}`}
+        guestStartToken={guestStartToken}
         finishPending={finish.isPending}
         finishSummary={finish.data ?? null}
         achievementCatalog={me.data?.achievements}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   AwardIcon,
@@ -21,6 +21,7 @@ import { BidiText } from "@/components/bidi-text";
 import { MadarikMark } from "@/components/madarik-mark";
 import { ProfileDisplayNameEditor } from "@/components/profile/profile-display-name-editor";
 import { ImportOffer } from "@/components/progress-import/import-offer";
+import { ShareResultButton } from "@/components/share-result-button";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { trackDailyChallengeViewed } from "@/lib/analytics/track-analytics-event";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import { publicEnv } from "@/lib/env";
+import { buildRankMilestoneShareText } from "@/lib/game/share";
 import { resolveProfileIdentity } from "@/lib/home/profile-strip";
 import { MeFetchError } from "@/lib/hooks/fetch-me";
 import { useMe } from "@/lib/hooks/use-me";
@@ -105,6 +110,7 @@ function ProfileLoadingSkeleton() {
  */
 export function ProfileScreen({ initialUser }: ProfileScreenProps) {
   const me = useMe();
+  const riyadhToday = useRiyadhToday();
   const { signingOut, error: signOutError, signOut } = useSignOut();
 
   const meStatus = me.isPending ? "pending" : me.isError ? "error" : "success";
@@ -116,6 +122,26 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
     meData: me.data,
     meErrorCode,
   });
+
+  const challengeViewKeyRef = useRef<string | null>(null);
+  const trackedChallengeStatus =
+    state.kind === "ready" ? state.dailyChallenge.status : null;
+  useEffect(() => {
+    if (trackedChallengeStatus === null || riyadhToday === null) {
+      return;
+    }
+    const key = `${riyadhToday}:${trackedChallengeStatus}`;
+    if (challengeViewKeyRef.current === key) {
+      return;
+    }
+    challengeViewKeyRef.current = key;
+    trackDailyChallengeViewed({
+      surface: "profile",
+      status: trackedChallengeStatus,
+      signedIn: true,
+      puzzleDate: riyadhToday,
+    });
+  }, [riyadhToday, trackedChallengeStatus]);
 
   const identity =
     state.kind === "ready"
@@ -301,6 +327,21 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                     حتى رتبة {state.rank.nextRankName}
                   </p>
                 )}
+
+                <ShareResultButton
+                  game="profile_rank"
+                  label="مشاركة الرتبة"
+                  variant="outline"
+                  size="default"
+                  className="h-11 self-start"
+                  buildText={() =>
+                    buildRankMilestoneShareText({
+                      rankName: state.rank.name,
+                      totalXp: me.data?.xp.total ?? 0,
+                      siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                    })
+                  }
+                />
               </div>
             </div>
 

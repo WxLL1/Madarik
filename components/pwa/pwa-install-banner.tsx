@@ -1,14 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadIcon, SmartphoneIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { isReturningVisitor } from "@/lib/analytics/first-visit";
 import {
   PWA_INSTALL_DISMISSED_KEY,
+  PWA_INSTALL_ENGAGED_KEY,
   detectPwaPlatform,
+  hasCompletedPwaEngagement,
   readInstallDismissed,
+  safeGetLocalStorage,
   writeInstallDismissed,
   type PwaPlatform,
 } from "@/lib/pwa/install-state";
@@ -54,7 +58,10 @@ function ensurePwaListeners() {
   });
 
   window.addEventListener("storage", (event) => {
-    if (event.key === PWA_INSTALL_DISMISSED_KEY) {
+    if (
+      event.key === PWA_INSTALL_DISMISSED_KEY ||
+      event.key === PWA_INSTALL_ENGAGED_KEY
+    ) {
       notifyListeners();
     }
   });
@@ -86,9 +93,21 @@ function checkIsStandalone(): boolean {
 type VisibleBannerState = Exclude<PwaPlatform, "standalone" | "unsupported"> | "hidden";
 
 function getClientBannerState(): VisibleBannerState {
-  if (readInstallDismissed(window.localStorage)) {
+  if (!hasCompletedPwaEngagement() && !isReturningVisitor()) {
     return "hidden";
   }
+
+  let storage: Storage | undefined;
+  try {
+    storage = safeGetLocalStorage();
+  } catch {
+    storage = undefined;
+  }
+
+  if (readInstallDismissed(storage)) {
+    return "hidden";
+  }
+
   const platform = detectPwaPlatform({
     userAgent: window.navigator.userAgent,
     isStandalone: checkIsStandalone(),
@@ -110,6 +129,26 @@ function resolveGuideVariant(state: VisibleBannerState): PwaGuideVariant {
     return state;
   }
   return "android-manual";
+}
+
+function resolveAnalyticsPlatform(
+  state: Exclude<VisibleBannerState, "hidden">,
+): "chromium" | "ios_safari" {
+  return state === "ios-safari" || state === "ios-browser" ? "ios_safari" : "chromium";
+}
+
+function trackPwaAction(
+  action: "shown" | "install_clicked" | "accepted" | "dismissed",
+  state: Exclude<VisibleBannerState, "hidden">,
+): void {
+  void import("@/lib/analytics/track-analytics-event").then(
+    ({ trackPwaInstallAction }) => {
+      trackPwaInstallAction({
+        action,
+        platform: resolveAnalyticsPlatform(state),
+      });
+    },
+  );
 }
 
 function resolveBannerDescription(
@@ -134,17 +173,32 @@ export function PwaInstallBanner() {
     getServerBannerState,
   );
   const [dialogOpen, setDialogOpen] = useState(false);
+  const shownTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (bannerState !== "hidden" && !shownTrackedRef.current) {
+      shownTrackedRef.current = true;
+      trackPwaAction("shown", bannerState);
+    }
+  }, [bannerState]);
 
   if (bannerState === "hidden") {
     return null;
   }
 
   const handleDismiss = () => {
-    writeInstallDismissed(window.localStorage);
+    trackPwaAction("dismissed", bannerState);
+    try {
+      writeInstallDismissed(safeGetLocalStorage());
+    } catch {
+      // Ignore storage quota or security restrictions in private browsing.
+    }
     notifyListeners();
   };
 
   const handleInstallClick = async () => {
+    trackPwaAction("install_clicked", bannerState);
+
     if (bannerState === "android-prompt" && activeInstallPrompt !== null) {
       const promptEvent = activeInstallPrompt;
       activeInstallPrompt = null;
@@ -153,6 +207,7 @@ export function PwaInstallBanner() {
         const choice = await promptEvent.userChoice;
         if (choice.outcome === "accepted") {
           hasInstalledInSession = true;
+          trackPwaAction("accepted", bannerState);
         }
       } catch {
         // Ignore prompt cancellation errors.

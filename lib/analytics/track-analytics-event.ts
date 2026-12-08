@@ -1,7 +1,14 @@
 "use client";
 
-import { analyticsEventSchema, type AnalyticsEvent } from "@/lib/api/event-schemas";
+import {
+  analyticsEventSchema,
+  type AnalyticsEvent,
+  type AnalyticsShareTarget,
+  type AuthCtaSurface,
+} from "@/lib/api/event-schemas";
+import type { DailyStageDifficulty, DailyStageGame } from "@/lib/game/daily-constants";
 import type { CivilDate } from "@/lib/game/riyadh-date";
+import type { GameKey } from "@/lib/progression/daily-challenges";
 import { useMadarikStore } from "@/lib/store/madarik-store";
 
 import { sendAnalyticsEvent } from "./send-analytics-event";
@@ -16,11 +23,77 @@ export interface TrackAnalyticsEventOptions {
   readonly fetchImplementation?: typeof fetch;
 }
 
+export interface TrackFirstVisitOptions extends TrackAnalyticsEventOptions {
+  readonly utmSource?: string;
+}
+
 export interface TrackDailyFinishedInput {
   readonly puzzleDate: CivilDate;
   readonly result: "won" | "lost";
   readonly mistakes: number;
   readonly timeMs: number;
+}
+
+export interface TrackGameStartedInput {
+  readonly game: GameKey;
+  readonly signedIn: boolean;
+  readonly mode?: string;
+  readonly puzzleDate?: CivilDate;
+}
+
+export interface TrackGameFinishedInput {
+  readonly game: GameKey;
+  readonly signedIn: boolean;
+  readonly result: "won" | "lost" | "completed";
+  readonly mistakes?: number;
+  readonly stagesPassed?: number;
+  readonly timeMs?: number;
+  readonly score?: number;
+  readonly mode?: string;
+  readonly puzzleDate?: CivilDate;
+}
+
+export interface TrackDailyStageCompletedInput {
+  readonly puzzleDate: CivilDate;
+  readonly stageIndex: number;
+  readonly game: DailyStageGame;
+  readonly difficulty: DailyStageDifficulty;
+  readonly passed: boolean;
+  readonly mistakes: number;
+  readonly timeMs: number;
+  readonly signedIn: boolean;
+}
+
+export interface TrackDailyStageSkippedInput {
+  readonly puzzleDate: CivilDate;
+  readonly stageIndex: number;
+  readonly game: DailyStageGame;
+  readonly difficulty: DailyStageDifficulty;
+  readonly mistakes: number;
+  readonly timeMs: number;
+  readonly signedIn: boolean;
+}
+
+export interface TrackDailyChallengeViewedInput {
+  readonly surface: "home_strip" | "profile";
+  readonly status: "pending" | "done" | "guest";
+  readonly signedIn: boolean;
+  readonly puzzleDate?: CivilDate;
+}
+
+export interface TrackShareClickedOptions extends TrackAnalyticsEventOptions {
+  readonly puzzleDate?: CivilDate;
+}
+
+export interface TrackAuthCtaClickedInput {
+  readonly surface: AuthCtaSurface;
+  readonly action: "signin" | "signup" | "claim_and_signin";
+  readonly game?: GameKey;
+}
+
+export interface TrackPwaInstallActionInput {
+  readonly action: "shown" | "install_clicked" | "accepted" | "dismissed";
+  readonly platform: "chromium" | "ios_safari";
 }
 
 /** The union minus the anonymous id: the one field this layer owns and
@@ -40,10 +113,9 @@ function defaultAnonId(): string {
  * The one door every analytics event walks through. The candidate is parsed
  * against the same discriminated union the server route validates, so an
  * event that violates the shared contract — a bad id, an out-of-range value,
- * or any property beyond the five pinned shapes — is dropped before it can
- * leave the client. Delivery itself is fire-and-forget with every failure
- * swallowed (see sendAnalyticsEvent): analytics must never delay or break
- * the interaction that fired it.
+ * or any unexpected property — is dropped before it can leave the client.
+ * Delivery itself is fire-and-forget with every failure swallowed
+ * (see sendAnalyticsEvent): analytics must never delay or break the UI.
  */
 function dispatch(
   candidate: AnalyticsEventCandidate,
@@ -61,12 +133,21 @@ function dispatch(
   sendAnalyticsEvent(parsed.data, { fetchImplementation });
 }
 
-/** The visitor's first arrival, once per anonymous id (wired in 9.5). */
-export function trackFirstVisit(options: TrackAnalyticsEventOptions = {}): void {
-  dispatch({ event: "first_visit", props: {} }, options);
+/** The visitor's first arrival, once per anonymous id, with optional utm_source. */
+export function trackFirstVisit({
+  utmSource,
+  ...options
+}: TrackFirstVisitOptions = {}): void {
+  dispatch(
+    {
+      event: "first_visit",
+      props: utmSource !== undefined ? { utm_source: utmSource } : {},
+    },
+    options,
+  );
 }
 
-/** A daily attempt begins — the playable board mounts with a startable day. */
+/** Legacy daily-started event preserved for backwards compatibility. */
 export function trackDailyStarted(
   puzzleDate: CivilDate,
   options: TrackAnalyticsEventOptions = {},
@@ -74,7 +155,7 @@ export function trackDailyStarted(
   dispatch({ event: "daily_started", props: {}, puzzleDate }, options);
 }
 
-/** The attempt reached a terminal state, with its outcome and metrics. */
+/** Legacy daily-finished event preserved for backwards compatibility. */
 export function trackDailyFinished(
   { puzzleDate, result, mistakes, timeMs }: TrackDailyFinishedInput,
   options: TrackAnalyticsEventOptions = {},
@@ -85,15 +166,184 @@ export function trackDailyFinished(
   );
 }
 
-/** One share intent, fired before any share path can bail out. */
-export function trackShareClicked(
-  puzzleDate: CivilDate,
+/** One game start across all 8 Madarik games. */
+export function trackGameStarted(
+  { game, signedIn, mode, puzzleDate }: TrackGameStartedInput,
   options: TrackAnalyticsEventOptions = {},
 ): void {
-  dispatch({ event: "share_clicked", props: {}, puzzleDate }, options);
+  dispatch(
+    {
+      event: "game_started",
+      props: {
+        game,
+        signedIn,
+        ...(mode !== undefined ? { mode } : {}),
+      },
+      ...(puzzleDate !== undefined ? { puzzleDate } : {}),
+    },
+    options,
+  );
 }
 
-/** One completed practice game, scored by the highest level reached. */
+/** One terminal game completion across all 8 games (unclamped daily metrics). */
+export function trackGameFinished(
+  {
+    game,
+    signedIn,
+    result,
+    mistakes,
+    stagesPassed,
+    timeMs,
+    score,
+    mode,
+    puzzleDate,
+  }: TrackGameFinishedInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "game_finished",
+      props: {
+        game,
+        signedIn,
+        result,
+        ...(mistakes !== undefined ? { mistakes } : {}),
+        ...(stagesPassed !== undefined ? { stagesPassed } : {}),
+        ...(timeMs !== undefined ? { timeMs } : {}),
+        ...(score !== undefined ? { score } : {}),
+        ...(mode !== undefined ? { mode } : {}),
+      },
+      ...(puzzleDate !== undefined ? { puzzleDate } : {}),
+    },
+    options,
+  );
+}
+
+/** One completed daily stage inside /daily. */
+export function trackDailyStageCompleted(
+  {
+    puzzleDate,
+    stageIndex,
+    game,
+    difficulty,
+    passed,
+    mistakes,
+    timeMs,
+    signedIn,
+  }: TrackDailyStageCompletedInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "daily_stage_completed",
+      props: {
+        stageIndex,
+        game,
+        difficulty,
+        passed,
+        mistakes,
+        timeMs,
+        signedIn,
+      },
+      puzzleDate,
+    },
+    options,
+  );
+}
+
+/** One explicitly skipped daily stage inside /daily. */
+export function trackDailyStageSkipped(
+  {
+    puzzleDate,
+    stageIndex,
+    game,
+    difficulty,
+    mistakes,
+    timeMs,
+    signedIn,
+  }: TrackDailyStageSkippedInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "daily_stage_skipped",
+      props: {
+        stageIndex,
+        game,
+        difficulty,
+        mistakes,
+        timeMs,
+        signedIn,
+      },
+      puzzleDate,
+    },
+    options,
+  );
+}
+
+/** Tracks viewing the daily challenge card on the home strip or profile. */
+export function trackDailyChallengeViewed(
+  { surface, status, signedIn, puzzleDate }: TrackDailyChallengeViewedInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "daily_challenge_viewed",
+      props: { surface, status, signedIn },
+      ...(puzzleDate !== undefined ? { puzzleDate } : {}),
+    },
+    options,
+  );
+}
+
+/** One share intent for a specific game (or rank milestone), before share can bail out. */
+export function trackShareClicked(
+  game: AnalyticsShareTarget,
+  { puzzleDate, ...options }: TrackShareClickedOptions = {},
+): void {
+  dispatch(
+    {
+      event: "share_clicked",
+      props: { game },
+      ...(puzzleDate !== undefined ? { puzzleDate } : {}),
+    },
+    options,
+  );
+}
+
+/** Conversion tracking for contextual auth CTAs across header, results, and locked tiers. */
+export function trackAuthCtaClicked(
+  { surface, action, game }: TrackAuthCtaClickedInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "auth_cta_clicked",
+      props: {
+        surface,
+        action,
+        ...(game !== undefined ? { game } : {}),
+      },
+    },
+    options,
+  );
+}
+
+/** PWA install banner lifecycle tracking. */
+export function trackPwaInstallAction(
+  { action, platform }: TrackPwaInstallActionInput,
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch(
+    {
+      event: "pwa_install_action",
+      props: { action, platform },
+    },
+    options,
+  );
+}
+
+/** Legacy Matrix event preserved for backwards compatibility. */
 export function trackMatrixPlayed(
   level: number,
   options: TrackAnalyticsEventOptions = {},

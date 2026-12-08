@@ -14,7 +14,12 @@ export function FirstVisitTracker() {
     const send = () => {
       void (async () => {
         const [
-          { markFirstVisitSent, readFirstVisitSentAnonId, shouldSendFirstVisit },
+          {
+            markFirstVisitSent,
+            readFirstVisitSentAnonId,
+            readFirstVisitUtmSource,
+            shouldSendFirstVisit,
+          },
           { trackFirstVisit },
           { useMadarikStore },
         ] = await Promise.all([
@@ -34,7 +39,8 @@ export function FirstVisitTracker() {
           return;
         }
 
-        trackFirstVisit();
+        const utmSource = readFirstVisitUtmSource(window.location.search);
+        trackFirstVisit({ utmSource });
         markFirstVisitSent(anonId);
       })();
     };

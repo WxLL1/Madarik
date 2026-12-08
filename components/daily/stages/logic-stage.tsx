@@ -41,7 +41,10 @@ export function DailyLogicStageView({
   readonly stage: DailyLogicStage;
   readonly continueLabel: string;
   readonly finishPending: boolean;
-  readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onStageComplete: (
+    outcome: DailyStageOutcome,
+    meta?: { readonly skipped?: boolean },
+  ) => void;
 }) {
   const [board, setBoard] = useState<LogicGridBoardState>(() =>
     createLogicBoardState({
@@ -227,14 +230,17 @@ export function DailyLogicStageView({
               disabled={verifying || finishPending}
               className="min-h-11 self-center px-3 text-sm text-muted-foreground"
               onClick={() =>
-                onStageComplete({
-                  stageIndex: stage.stageIndex,
-                  game: "logic_grid",
-                  difficulty: stage.difficulty,
-                  passed: false,
-                  mistakes,
-                  timeMs: measureElapsedMs(startedAtRef),
-                })
+                onStageComplete(
+                  {
+                    stageIndex: stage.stageIndex,
+                    game: "logic_grid",
+                    difficulty: stage.difficulty,
+                    passed: false,
+                    mistakes,
+                    timeMs: measureElapsedMs(startedAtRef),
+                  },
+                  { skipped: true },
+                )
               }
             >
               <SkipForwardIcon

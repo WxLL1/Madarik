@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import {
-  trackDailyFinished,
-  trackDailyStarted,
+  trackDailyStageCompleted,
+  trackDailyStageSkipped,
+  trackGameFinished,
+  trackGameStarted,
 } from "@/lib/analytics/track-analytics-event";
 import { GamePostError } from "@/lib/api/game-post";
+import type { GuestProofSubmission } from "@/lib/api/guest-claim-schemas";
 import {
   emptyDailyRecord,
   selectDailyAttempt,
@@ -21,10 +24,11 @@ import { useDailyPuzzle } from "@/lib/daily/use-daily-puzzle";
 import { useDailyState } from "@/lib/daily/use-daily-state";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { DAILY_STAGE_COUNT, type DailyStageOutcome } from "@/lib/game/daily-bundle";
-import { MAX_DAILY_MISTAKES } from "@/lib/game/daily-connections";
 import { getNextRiyadhMidnight, getRiyadhToday } from "@/lib/game/riyadh-date";
+import { requestGuestStartToken } from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { DailyEmptyState } from "./daily-empty-state";
 import { DailyErrorState } from "./daily-error-state";
 import { DailyLoadingState } from "./daily-loading-state";
@@ -97,6 +101,11 @@ export function DailyScreen() {
   });
 
   const { draftSync, finish } = useDailyAttemptSync();
+  const guestStartRef = useRef<{ puzzleDate: string; token: string | null } | null>(
+    null,
+  );
+  const [guestClaimSubmission, setGuestClaimSubmission] =
+    useState<GuestProofSubmission | null>(null);
 
   useEffect(() => {
     if (pageState.kind !== "ready") {
@@ -105,11 +114,28 @@ export function DailyScreen() {
     const existing = useDailyAttemptStore.getState();
     if (existing.puzzleDate !== pageState.puzzleDate || existing.record === null) {
       if (pageState.record === null) {
-        trackDailyStarted(pageState.puzzleDate);
+        trackGameStarted({
+          game: "daily_puzzle",
+          signedIn,
+          puzzleDate: pageState.puzzleDate,
+        });
       }
       seedDailyAttempt(pageState.puzzleDate, pageState.record ?? emptyDailyRecord());
     }
-  }, [pageState, seedDailyAttempt]);
+
+    if (!signedIn && guestStartRef.current?.puzzleDate !== pageState.puzzleDate) {
+      let cancelled = false;
+      guestStartRef.current = { puzzleDate: pageState.puzzleDate, token: null };
+      void requestGuestStartToken({ game: "daily_puzzle" }).then((token) => {
+        if (!cancelled && guestStartRef.current?.puzzleDate === pageState.puzzleDate) {
+          guestStartRef.current = { puzzleDate: pageState.puzzleDate, token };
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [pageState, seedDailyAttempt, signedIn]);
 
   const [rolloverAvailable, setRolloverAvailable] = useState(false);
 
@@ -154,9 +180,35 @@ export function DailyScreen() {
     void query.refetch();
   };
 
-  const handleStageComplete = (outcome: DailyStageOutcome) => {
+  const handleStageComplete = (
+    outcome: DailyStageOutcome,
+    meta?: { readonly skipped?: boolean },
+  ) => {
     if (pageState.kind !== "ready") {
       return;
+    }
+
+    if (meta?.skipped) {
+      trackDailyStageSkipped({
+        puzzleDate: pageState.puzzleDate,
+        stageIndex: outcome.stageIndex,
+        game: outcome.game,
+        difficulty: outcome.difficulty,
+        mistakes: outcome.mistakes,
+        timeMs: outcome.timeMs,
+        signedIn,
+      });
+    } else {
+      trackDailyStageCompleted({
+        puzzleDate: pageState.puzzleDate,
+        stageIndex: outcome.stageIndex,
+        game: outcome.game,
+        difficulty: outcome.difficulty,
+        passed: outcome.passed,
+        mistakes: outcome.mistakes,
+        timeMs: outcome.timeMs,
+        signedIn,
+      });
     }
 
     const currentCompleted = pageState.record?.completedStages ?? [];
@@ -169,15 +221,40 @@ export function DailyScreen() {
 
     if (!signedIn) {
       if (nextCompleted.length >= DAILY_STAGE_COUNT) {
-        const passed = nextCompleted.filter((stage) => stage.passed).length;
-        const mistakes = nextCompleted.reduce((sum, stage) => sum + stage.mistakes, 0);
-        const timeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
-        trackDailyFinished({
+        const stagesPassed = nextCompleted.filter((stage) => stage.passed).length;
+        const totalMistakes = nextCompleted.reduce(
+          (sum, stage) => sum + stage.mistakes,
+          0,
+        );
+        const totalTimeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
+        const bundleOutcome = stagesPassed === DAILY_STAGE_COUNT ? "win" : "loss";
+
+        trackGameFinished({
+          game: "daily_puzzle",
+          signedIn: false,
+          result: stagesPassed === DAILY_STAGE_COUNT ? "won" : "lost",
+          mistakes: totalMistakes,
+          stagesPassed,
+          timeMs: totalTimeMs,
           puzzleDate: pageState.puzzleDate,
-          result: passed === DAILY_STAGE_COUNT ? "won" : "lost",
-          mistakes: Math.min(mistakes, MAX_DAILY_MISTAKES),
-          timeMs,
         });
+        markPwaGameCompleted();
+
+        const guestToken =
+          guestStartRef.current?.puzzleDate === pageState.puzzleDate
+            ? guestStartRef.current.token
+            : null;
+        if (guestToken !== null) {
+          setGuestClaimSubmission({
+            game: "daily_puzzle",
+            guest_start_token: guestToken,
+            outcome: bundleOutcome,
+            stages_passed: stagesPassed,
+            total_mistakes: totalMistakes,
+            elapsed_ms: totalTimeMs,
+            stages: nextCompleted,
+          });
+        }
       }
       return;
     }
@@ -200,12 +277,16 @@ export function DailyScreen() {
     const totalMistakes = nextCompleted.reduce((sum, stage) => sum + stage.mistakes, 0);
     const totalTimeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
 
-    trackDailyFinished({
-      puzzleDate: pageState.puzzleDate,
+    trackGameFinished({
+      game: "daily_puzzle",
+      signedIn: true,
       result: stagesPassed === DAILY_STAGE_COUNT ? "won" : "lost",
-      mistakes: Math.min(totalMistakes, MAX_DAILY_MISTAKES),
+      mistakes: totalMistakes,
+      stagesPassed,
       timeMs: totalTimeMs,
+      puzzleDate: pageState.puzzleDate,
     });
+    markPwaGameCompleted();
 
     finish.mutate({
       outcome: stagesPassed === DAILY_STAGE_COUNT ? "win" : "loss",
@@ -250,6 +331,7 @@ export function DailyScreen() {
         payload={pageState.payload}
         signedIn={signedIn}
         finishSummary={finish.data ?? null}
+        guestClaimSubmission={guestClaimSubmission}
         achievementCatalog={me.data?.achievements}
         finishFailure={finishFailure}
         onRetryFinish={

@@ -162,7 +162,11 @@ export function BlitzStartState({
               </div>
             )
           ) : (
-            <GuestSavePrompt />
+            <GuestSavePrompt
+              signInHref="/signin?next=/speed-blitz"
+              surface="leaderboard_prompt"
+              game="speed_blitz"
+            />
           )}
 
           <div className="flex flex-col gap-3 rounded-xl border border-primary/35 bg-primary/5 p-4">
@@ -259,6 +263,7 @@ export function BlitzStartState({
           game="speed_blitz"
           currentDisplayName={currentDisplayName}
           signedIn={signedIn}
+          showGuestPrompt={false}
         />
       </div>
     </BlitzSurface>

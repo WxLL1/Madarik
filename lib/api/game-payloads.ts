@@ -24,7 +24,7 @@ export const dailyGuessRowSchema = z
   .length(DAILY_SELECTION_SIZE);
 export type DailyGuessRow = z.infer<typeof dailyGuessRowSchema>;
 
-const dailyFinishFields = {
+export const dailyFinishFields = {
   outcome: z.enum(["win", "loss"]),
   stages_passed: z.number().int().min(0).max(DAILY_STAGE_COUNT),
   total_mistakes: z.number().int().min(0).max(1_200),
@@ -32,7 +32,7 @@ const dailyFinishFields = {
   stages: z.array(dailyStageOutcomeSchema).length(DAILY_STAGE_COUNT),
 };
 
-function hasValidDailyFinishBundle(input: {
+export function hasValidDailyFinishBundle(input: {
   outcome: "win" | "loss";
   stages_passed: number;
   total_mistakes: number;
@@ -144,7 +144,7 @@ export const dailyVerifySchema = z.discriminatedUnion("game", [
 ]);
 export type DailyVerifyInput = z.infer<typeof dailyVerifySchema>;
 
-const wordConnectionsFinishFields = {
+export const wordConnectionsFinishFields = {
   puzzle_id: z.uuid(),
   outcome: z.enum(["win", "loss"]),
   mistakes: z.number().int().min(0).max(MAX_DAILY_MISTAKES),
@@ -172,7 +172,7 @@ export type WordConnectionsFinishRequestInput = z.infer<
   typeof wordConnectionsFinishRequestSchema
 >;
 
-const matrixFinishFields = {
+export const matrixFinishFields = {
   best_level: z.number().int().min(1).max(MATRIX_MAX_LEVEL),
 };
 
@@ -185,13 +185,16 @@ export const matrixFinishRequestSchema = z.strictObject({
 });
 export type MatrixFinishRequestInput = z.infer<typeof matrixFinishRequestSchema>;
 
-const nBackFinishFields = {
+export const nBackFinishFields = {
   level: z.union([z.literal(2), z.literal(3)]),
   correct: z.number().int().min(0),
   decisions: z.number().int().min(1).max(24),
 };
 
-function hasValidNBackCounts(input: { correct: number; decisions: number }): boolean {
+export function hasValidNBackCounts(input: {
+  correct: number;
+  decisions: number;
+}): boolean {
   return input.correct <= input.decisions;
 }
 
@@ -208,12 +211,12 @@ export const nBackFinishRequestSchema = z
   .refine(hasValidNBackCounts, "correct cannot exceed decisions");
 export type NBackFinishRequestInput = z.infer<typeof nBackFinishRequestSchema>;
 
-const reverseRecallFinishFields = {
+export const reverseRecallFinishFields = {
   levels_completed: z.number().int().min(0).max(6),
   best_length: z.number().int().min(3).max(9),
 };
 
-function hasValidReverseRecallLength(input: {
+export function hasValidReverseRecallLength(input: {
   levels_completed: number;
   best_length: number;
 }): boolean {

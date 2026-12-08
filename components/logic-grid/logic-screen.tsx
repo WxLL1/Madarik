@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PuzzleIcon,
   RefreshCwIcon,
@@ -25,6 +25,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
+import {
   GamePostError,
   getGamePostMessage,
   type GamePostErrorCode,
@@ -46,8 +50,10 @@ import {
   undoLogicBoardMove,
   type LogicGridBoardState,
 } from "@/lib/game/logic-grid-board";
+import { requestGuestStartToken } from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { getLogicFetchMessage, LogicFetchError } from "@/lib/logic/fetch-logic-next";
 import { useLogicNext } from "@/lib/logic/use-logic-next";
 import { useLogicSubmit } from "@/lib/logic/use-logic-submit";
@@ -58,10 +64,12 @@ import { LogicResultState } from "./logic-result-state";
 import { LogicSurface } from "./logic-surface";
 
 interface CompletedLogicResult {
+  readonly puzzleId: number;
   readonly title: string;
   readonly size: LogicGridSize;
   readonly elapsedMs: number;
   readonly summary: GameResultSummary | null;
+  readonly mapping: number[][] | null;
 }
 
 function noteFirstInteraction(startedAtRef: { current: number | null }): void {
@@ -238,11 +246,21 @@ function LogicPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
+      trackGameFinished({
+        game: "logic_grid",
+        signedIn: false,
+        result: "won",
+        timeMs: elapsedMs,
+        mode: String(board.size),
+      });
+      markPwaGameCompleted();
       onComplete({
+        puzzleId: board.puzzleId,
         title: puzzle.payload.title,
         size: board.size,
         elapsedMs,
         summary: null,
+        mapping,
       });
       return;
     }
@@ -251,11 +269,21 @@ function LogicPlayableBoard({
       { puzzle_id: board.puzzleId, mapping },
       {
         onSuccess: (summary) => {
+          trackGameFinished({
+            game: "logic_grid",
+            signedIn: true,
+            result: "won",
+            timeMs: elapsedMs,
+            mode: String(board.size),
+          });
+          markPwaGameCompleted();
           onComplete({
+            puzzleId: board.puzzleId,
             title: puzzle.payload.title,
             size: board.size,
             elapsedMs,
             summary,
+            mapping: null,
           });
         },
       },
@@ -450,6 +478,51 @@ export function LogicScreen() {
     puzzleId: selectedPuzzleId,
     round,
   });
+  const startedKeyRef = useRef<string | null>(null);
+  const [guestStartTokens, setGuestStartTokens] = useState<Record<string, string>>({});
+  const requestedGuestKeysRef = useRef<Set<string>>(new Set());
+  const activeLoadedKey =
+    query.data !== undefined ? `${query.data.puzzle.id}:${round}` : null;
+  const loadedLogicId = query.data?.puzzle.id ?? null;
+  const loadedLogicSize = query.data?.puzzle.size ?? null;
+
+  useEffect(() => {
+    if (
+      completedResult !== null ||
+      activeLoadedKey === null ||
+      loadedLogicId === null ||
+      loadedLogicSize === null
+    ) {
+      return;
+    }
+    if (startedKeyRef.current !== activeLoadedKey) {
+      startedKeyRef.current = activeLoadedKey;
+      trackGameStarted({
+        game: "logic_grid",
+        signedIn,
+        mode: String(loadedLogicSize),
+      });
+    }
+
+    if (!signedIn && !requestedGuestKeysRef.current.has(activeLoadedKey)) {
+      requestedGuestKeysRef.current.add(activeLoadedKey);
+      let cancelled = false;
+      void requestGuestStartToken({
+        game: "logic_grid",
+        logic_puzzle_id: loadedLogicId,
+      }).then((token) => {
+        if (!cancelled && token !== null) {
+          setGuestStartTokens((current) => ({
+            ...current,
+            [activeLoadedKey]: token,
+          }));
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [activeLoadedKey, completedResult, loadedLogicId, loadedLogicSize, signedIn]);
 
   const handleSelectSizeFilter = (nextSize: LogicGridSize | null) => {
     if (
@@ -480,13 +553,17 @@ export function LogicScreen() {
   };
 
   if (completedResult !== null) {
+    const resultKey = `${completedResult.puzzleId}:${round}`;
     return (
       <LogicResultState
+        puzzleId={completedResult.puzzleId}
         title={completedResult.title}
         size={completedResult.size}
         elapsedMs={completedResult.elapsedMs}
         signedIn={signedIn}
         summary={completedResult.summary}
+        guestStartToken={guestStartTokens[resultKey] ?? null}
+        mapping={completedResult.mapping}
         achievementCatalog={me.data?.achievements}
         onPlayNext={handlePickRandom}
       />

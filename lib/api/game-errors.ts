@@ -25,6 +25,8 @@ export const gameErrorCodeSchema = z.enum([
   "WINDOW_CLOSED",
   "RATE_LIMITED",
   "PUZZLE_UNAVAILABLE",
+  "CLAIM_EXPIRED",
+  "CLAIM_ALREADY_USED",
   "INTERNAL_ERROR",
 ]);
 
@@ -113,6 +115,14 @@ const errorDefinitions = {
   PUZZLE_UNAVAILABLE: {
     status: 502,
     message: "لا توجد ألغاز متاحة الآن. حاول لاحقًا.",
+  },
+  CLAIM_EXPIRED: {
+    status: 410,
+    message: "انتهت صلاحية حفظ هذه الجولة (15 دقيقة). يمكنك بدء جولة جديدة.",
+  },
+  CLAIM_ALREADY_USED: {
+    status: 409,
+    message: "تم حفظ هذه الجولة مسبقًا.",
   },
   INTERNAL_ERROR: {
     status: 500,

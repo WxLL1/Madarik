@@ -1,22 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CircleCheckIcon,
   CircleXIcon,
   LayersIcon,
   RefreshCwIcon,
   RotateCcwIcon,
-  Share2Icon,
   TriangleAlertIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
 import { cn } from "cn";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
+import { ShareResultButton } from "@/components/share-result-button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,14 +29,25 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError, type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { publicEnv } from "@/lib/env";
 import { MAX_DAILY_MISTAKES, type DailyGameState } from "@/lib/game/daily-connections";
 import type { Difficulty, Puzzle } from "@/lib/game/schemas";
 import { buildWordConnectionsShareText, formatElapsedTime } from "@/lib/game/share";
+import {
+  requestGuestStartToken,
+  useGuestPreparedClaim,
+} from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
+import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import {
   getWordConnectionsFetchMessage,
   WordConnectionsFetchError,
@@ -50,6 +60,7 @@ interface CompletedRun {
   readonly puzzleId: string;
   readonly puzzle: Puzzle;
   readonly sessionToken: string | null;
+  readonly guestStartToken: string | null;
   readonly outcome: "win" | "loss";
   readonly mistakes: number;
   readonly guesses: readonly (readonly Difficulty[])[];
@@ -77,27 +88,85 @@ function WordConnectionsSurface({
   );
 }
 
-function isShareAbort(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
-}
-
-/**
- * Standalone always-available Word Connections screen (/word-connections):
- * serves puzzles from the approved bank without a daily attempt cap.
- */
 export function WordConnectionsScreen() {
   const { user } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
+  const riyadhToday = useRiyadhToday();
 
   const [round, setRound] = useState(0);
   const [excludeId, setExcludeId] = useState<string | null>(null);
   const [completed, setCompleted] = useState<CompletedRun | null>(null);
+  const [guestStartTokens, setGuestStartTokens] = useState<Record<string, string>>({});
+  const startedKeyRef = useRef<string | null>(null);
+  const requestedGuestKeysRef = useRef<Set<string>>(new Set());
 
   const query = useWordConnectionsNext(round, excludeId, {
     enabled: completed === null,
   });
   const finish = useWordConnectionsFinish();
+  const loadedPuzzleId = query.data?.puzzle.id ?? null;
+
+  useEffect(() => {
+    if (completed !== null || loadedPuzzleId === null) {
+      return;
+    }
+    const startKey = `${round}:${loadedPuzzleId}:${signedIn ? "auth" : "guest"}`;
+    if (startedKeyRef.current !== startKey) {
+      startedKeyRef.current = startKey;
+      trackGameStarted({ game: "word_connections", signedIn });
+    }
+
+    if (!signedIn && !requestedGuestKeysRef.current.has(startKey)) {
+      requestedGuestKeysRef.current.add(startKey);
+      let cancelled = false;
+      void requestGuestStartToken({
+        game: "word_connections",
+        puzzle_id: loadedPuzzleId,
+      }).then((token) => {
+        if (!cancelled && token !== null) {
+          setGuestStartTokens((current) => ({ ...current, [startKey]: token }));
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [completed, loadedPuzzleId, round, signedIn]);
+
+  const activeStartKey =
+    loadedPuzzleId !== null
+      ? `${round}:${loadedPuzzleId}:${signedIn ? "auth" : "guest"}`
+      : null;
+  const activeGuestStartToken =
+    completed !== null
+      ? completed.guestStartToken
+      : activeStartKey !== null
+        ? (guestStartTokens[activeStartKey] ?? null)
+        : null;
+
+  const claimKey =
+    completed !== null
+      ? `wc:${round}:${completed.puzzleId}:${completed.elapsedMs}`
+      : "idle";
+  const { canClaim, handleSignInClick } = useGuestPreparedClaim({
+    enabled: completed !== null && !signedIn && activeGuestStartToken !== null,
+    game: "word_connections",
+    claimKey,
+    signInHref: "/signin?next=/word-connections",
+    buildSubmission: () =>
+      completed === null || activeGuestStartToken === null
+        ? null
+        : {
+            game: "word_connections",
+            guest_start_token: activeGuestStartToken,
+            puzzle_id: completed.puzzleId,
+            outcome: completed.outcome,
+            mistakes: completed.mistakes,
+            elapsed_ms: completed.elapsedMs,
+            guesses: completed.guesses.map((row) => [...row]),
+          },
+  });
 
   const handleLoadNewPuzzle = (currentId: string | null) => {
     finish.reset();
@@ -110,13 +179,25 @@ export function WordConnectionsScreen() {
     puzzleId: string,
     puzzle: Puzzle,
     sessionToken: string | null,
+    guestStartToken: string | null,
   ) => {
     return (attempt: DailyGameState, elapsedMs: number) => {
       const outcome = attempt.status === "won" ? "win" : "loss";
+
+      trackGameFinished({
+        game: "word_connections",
+        signedIn,
+        result: outcome === "win" ? "won" : "lost",
+        mistakes: attempt.mistakes,
+        timeMs: elapsedMs,
+      });
+      markPwaGameCompleted();
+
       setCompleted({
         puzzleId,
         puzzle,
         sessionToken,
+        guestStartToken,
         outcome,
         mistakes: attempt.mistakes,
         guesses: attempt.guesses,
@@ -150,33 +231,6 @@ export function WordConnectionsScreen() {
     };
   };
 
-  const handleShare = async (run: CompletedRun) => {
-    const text = buildWordConnectionsShareText({
-      guesses: run.guesses,
-      mistakes: run.mistakes,
-      timeMs: run.elapsedMs,
-      siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
-    });
-
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (error) {
-        if (isShareAbort(error)) {
-          return;
-        }
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success("نُسِخت نتيجتك.");
-    } catch {
-      toast.error("تعذّر نسخ النتيجة. حاول مرة أخرى.");
-    }
-  };
-
   if (completed !== null) {
     const won = completed.outcome === "win";
     const summary = completed.summary;
@@ -184,6 +238,16 @@ export function WordConnectionsScreen() {
       finish.isError && finish.error instanceof GamePostError
         ? finish.error.code
         : null;
+    const potential = !signedIn
+      ? computeGuestPotentialReward(
+          {
+            game: "word_connections",
+            outcome: completed.outcome,
+            mistakes: completed.mistakes,
+          },
+          riyadhToday,
+        )
+      : null;
 
     return (
       <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
@@ -244,6 +308,22 @@ export function WordConnectionsScreen() {
                   : undefined
               }
               signInHref="/signin?next=/word-connections"
+              showGuestSignInCta
+              guestConversion={
+                potential !== null
+                  ? {
+                      potentialXp: potential.totalPotentialXp,
+                      challengeBonusXp: potential.dailyChallengeBonusXp,
+                      embedded: true,
+                      game: "word_connections",
+                      action: canClaim ? "claim_and_signin" : "signin",
+                      extraNote: canClaim
+                        ? "تُحفظ نتيجة هذه الجولة تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
+                        : undefined,
+                      onSignInClick: canClaim ? handleSignInClick : undefined,
+                    }
+                  : undefined
+              }
               achievementCatalog={me.data?.achievements}
             />
 
@@ -257,16 +337,20 @@ export function WordConnectionsScreen() {
                 <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
                 لغز جديد
               </Button>
-              <Button
-                type="button"
+              <ShareResultButton
+                game="word_connections"
                 variant="outline"
-                size="lg"
+                label="شارك النتيجة"
                 className="h-11 min-w-32"
-                onClick={() => void handleShare(completed)}
-              >
-                <Share2Icon data-icon="inline-start" aria-hidden="true" />
-                شارك النتيجة
-              </Button>
+                buildText={() =>
+                  buildWordConnectionsShareText({
+                    guesses: completed.guesses,
+                    mistakes: completed.mistakes,
+                    timeMs: completed.elapsedMs,
+                    siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                  })
+                }
+              />
               <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
                 <Link href="/">الصفحة الرئيسية</Link>
               </Button>
@@ -424,6 +508,7 @@ export function WordConnectionsScreen() {
             data.puzzle.id,
             data.puzzle.payload,
             data.session_token ?? null,
+            activeGuestStartToken,
           )}
         />
       </div>

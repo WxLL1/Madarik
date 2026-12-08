@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { startClientGameSession } from "@/lib/api/start-game-session";
 import {
@@ -17,9 +21,11 @@ import {
   type NBackLevel,
   type NBackSessionState,
 } from "@/lib/game/n-back";
+import { requestGuestStartToken } from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { NBACK_PROMOTION_SESSIONS } from "@/lib/progression/adaptive";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { NBackStateFetchError } from "@/lib/n-back/fetch-nback-state";
 import { useNBackFinish } from "@/lib/n-back/use-nback-finish";
 import { useNBackState } from "@/lib/n-back/use-nback-state";
@@ -31,6 +37,7 @@ interface ActiveNBackRun {
   readonly id: number;
   readonly state: NBackSessionState;
   readonly sessionToken: string | null;
+  readonly guestStartToken: string | null;
   readonly preSessionUnlockedLevel: NBackLevel;
   readonly preSessionQualifyingSessions: number | null;
 }
@@ -71,7 +78,7 @@ export function NBackScreen() {
   const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
   const startingRef = useRef(false);
   const nextRunIdRef = useRef(1);
-  const submittedRunIdRef = useRef<number | null>(null);
+  const finishedTrackedRunIdRef = useRef<number | null>(null);
 
   const effectiveSelectedLevel: NBackLevel = isNBackLevelUnlocked(
     selectedLevel,
@@ -127,16 +134,36 @@ export function NBackScreen() {
       const runId = nextRunIdRef.current;
       nextRunIdRef.current += 1;
 
+      trackGameStarted({
+        game: "n_back",
+        signedIn,
+        mode: `${targetLevel}-back`,
+      });
+
       finishReset();
-      submittedRunIdRef.current = null;
+      finishedTrackedRunIdRef.current = null;
       setSelectedLevel(targetLevel);
       setActiveRun({
         id: runId,
         state: createNBackSession(targetLevel),
         sessionToken,
+        guestStartToken: null,
         preSessionUnlockedLevel: baselineUnlockedLevel,
         preSessionQualifyingSessions: baselineQualifyingSessions,
       });
+
+      if (!signedIn) {
+        void requestGuestStartToken({ game: "n_back" }).then((token) => {
+          if (token === null) {
+            return;
+          }
+          setActiveRun((current) =>
+            current !== null && current.id === runId
+              ? { ...current, guestStartToken: token }
+              : current,
+          );
+        });
+      }
     },
     [finishReset, nBackState.data, signedIn, unlockedLevel],
   );
@@ -160,26 +187,32 @@ export function NBackScreen() {
     setActiveRun(null);
   }, [finishReset]);
 
-  // Record a finished signed-in session exactly once when ≥ 1 decision was made.
+  // Record & track finished session exactly once when finished.
   useEffect(() => {
     if (
-      !signedIn ||
       activeRun === null ||
-      activeRun.sessionToken === null ||
       activeRun.state.status !== "finished" ||
-      submittedRunIdRef.current === activeRun.id
+      finishedTrackedRunIdRef.current === activeRun.id
     ) {
       return;
     }
 
+    finishedTrackedRunIdRef.current = activeRun.id;
+    const summary = summarizeNBackSession(activeRun.state);
     const payload = toNBackFinishPayload(activeRun.state);
-    if (payload === null) {
-      submittedRunIdRef.current = activeRun.id;
-      return;
-    }
 
-    submittedRunIdRef.current = activeRun.id;
-    finishMutate({ ...payload, session_token: activeRun.sessionToken });
+    trackGameFinished({
+      game: "n_back",
+      signedIn,
+      result: "completed",
+      score: Math.round(summary.accuracy),
+      mode: `${summary.level}-back`,
+    });
+    markPwaGameCompleted();
+
+    if (signedIn && activeRun.sessionToken !== null && payload !== null) {
+      finishMutate({ ...payload, session_token: activeRun.sessionToken });
+    }
   }, [activeRun, finishMutate, signedIn]);
 
   if (activeRun === null) {
@@ -228,6 +261,9 @@ export function NBackScreen() {
     return (
       <NBackResultState
         summary={summary}
+        runKey={`nback:${activeRun.id}`}
+        guestStartToken={activeRun.guestStartToken}
+        finishPayload={finishPayload}
         signedIn={signedIn}
         finishPending={finish.isPending}
         finishFailure={finishFailure}

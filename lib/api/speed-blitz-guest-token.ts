@@ -8,6 +8,7 @@ import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 const guestBlitzTokenPayloadSchema = z
   .strictObject({
     v: z.literal(1),
+    nonce: z.uuid().optional(),
     issuedIds: z.array(z.number().int().positive()).min(1),
     answeredIds: z.array(z.number().int().positive()),
     startedAtMs: z.number().int().positive(),

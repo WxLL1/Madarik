@@ -20,6 +20,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
+import {
   GamePostError,
   getGamePostMessage,
   type GamePostErrorCode,
@@ -42,6 +46,7 @@ import {
 } from "@/lib/game/sudoku-board";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache";
 import {
   getSudokuFetchMessage,
@@ -61,6 +66,8 @@ interface CompletedSudokuResult {
   readonly elapsedMs: number;
   readonly summary: GameResultSummary | null;
   readonly newlyUnlockedSize: SudokuSize | null;
+  readonly challengeToken: string | null;
+  readonly solution: readonly number[] | null;
 }
 
 const DEFAULT_GUEST_UNLOCKS: SudokuUnlocksSummary = {
@@ -241,11 +248,21 @@ function SudokuPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
+      trackGameFinished({
+        game: "sudoku",
+        signedIn: false,
+        result: "won",
+        timeMs: elapsedMs,
+        mode: String(board.size),
+      });
+      markPwaGameCompleted();
       onComplete({
         size: board.size,
         elapsedMs,
         summary: null,
         newlyUnlockedSize: null,
+        challengeToken: board.challengeToken,
+        solution: [...board.grid],
       });
       return;
     }
@@ -255,12 +272,22 @@ function SudokuPlayableBoard({
       { challenge_token: board.challengeToken, solution: board.grid },
       {
         onSuccess: (summary) => {
+          trackGameFinished({
+            game: "sudoku",
+            signedIn: true,
+            result: "won",
+            timeMs: elapsedMs,
+            mode: String(board.size),
+          });
+          markPwaGameCompleted();
           const { newlyUnlockedSize } = applyOptimisticSudokuSolve(unlocks, board.size);
           onComplete({
             size: board.size,
             elapsedMs,
             summary,
             newlyUnlockedSize,
+            challengeToken: null,
+            solution: null,
           });
         },
         onSettled: () => {
@@ -435,6 +462,28 @@ export function SudokuScreen() {
   const query = useSudokuNext(selectedSize, round, {
     enabled: completedResult === null,
   });
+  const startedChallengeRef = useRef<string | null>(null);
+  const loadedChallengeToken = query.data?.puzzle.challenge_token ?? null;
+  const loadedPuzzleSize = query.data?.puzzle.size ?? null;
+
+  useEffect(() => {
+    if (
+      completedResult !== null ||
+      loadedChallengeToken === null ||
+      loadedPuzzleSize === null
+    ) {
+      return;
+    }
+    if (startedChallengeRef.current === loadedChallengeToken) {
+      return;
+    }
+    startedChallengeRef.current = loadedChallengeToken;
+    trackGameStarted({
+      game: "sudoku",
+      signedIn,
+      mode: String(loadedPuzzleSize),
+    });
+  }, [completedResult, loadedChallengeToken, loadedPuzzleSize, signedIn]);
 
   useEffect(() => {
     if (completedResult !== null) {
@@ -475,6 +524,8 @@ export function SudokuScreen() {
         signedIn={signedIn}
         summary={completedResult.summary}
         newlyUnlockedSize={completedResult.newlyUnlockedSize}
+        challengeToken={completedResult.challengeToken}
+        solution={completedResult.solution}
         achievementCatalog={me.data?.achievements}
         onPlayNext={handlePlayNext}
       />

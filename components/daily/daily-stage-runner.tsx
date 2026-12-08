@@ -20,7 +20,10 @@ interface StageRunnerProps {
   readonly nextGame?: DailyStage["game"] | null;
   readonly isLastStage: boolean;
   readonly finishPending?: boolean;
-  readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onStageComplete: (
+    outcome: DailyStageOutcome,
+    meta?: { readonly skipped?: boolean },
+  ) => void;
 }
 
 const STAGE_PRELOADERS: Readonly<Record<DailyStage["game"], () => Promise<unknown>>> = {

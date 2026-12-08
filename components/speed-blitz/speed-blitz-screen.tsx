@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError, type GamePostErrorCode } from "@/lib/api/game-post";
 import { getSpeedBlitzProgress } from "@/lib/api/me";
 import type { BlitzFinishResponse } from "@/lib/api/speed-blitz";
@@ -16,6 +20,7 @@ import {
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { BLITZ_MAX_RUNS_PER_DAY } from "@/lib/progression/speed-blitz";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { BlitzStateFetchError } from "@/lib/speed-blitz/fetch-blitz-state";
 import {
   useBlitzAnswer,
@@ -133,6 +138,13 @@ export function SpeedBlitzScreen() {
                 session: finishBlitzRunSession(previous.session, { endedEarly }),
               },
         );
+        trackGameFinished({
+          game: "speed_blitz",
+          signedIn: false,
+          result: "completed",
+          score: current.session.score,
+        });
+        markPwaGameCompleted();
         setFinishingTransition(false);
         return;
       }
@@ -147,11 +159,18 @@ export function SpeedBlitzScreen() {
               session: finishBlitzRunSession(previous.session, { endedEarly }),
             },
       );
+      markPwaGameCompleted();
       setFinishingTransition(false);
 
       try {
         const result: BlitzFinishResponse = await finishMutateAsync({
           runId: current.session.runId,
+        });
+        trackGameFinished({
+          game: "speed_blitz",
+          signedIn: true,
+          result: "completed",
+          score: result.run.score,
         });
         commitActiveRun((previous) =>
           previous === null || previous.instanceId !== current.instanceId
@@ -165,6 +184,12 @@ export function SpeedBlitzScreen() {
               },
         );
       } catch {
+        trackGameFinished({
+          game: "speed_blitz",
+          signedIn: true,
+          result: "completed",
+          score: current.session.score,
+        });
         // Error surfaces through finishMutation.error with explicit retry.
       }
     },
@@ -202,6 +227,7 @@ export function SpeedBlitzScreen() {
 
     try {
       const started = await startMutateAsync({ signedIn });
+      trackGameStarted({ game: "speed_blitz", signedIn });
       const instanceId = instanceCounterRef.current;
       instanceCounterRef.current += 1;
 
@@ -423,6 +449,8 @@ export function SpeedBlitzScreen() {
     return (
       <BlitzResultState
         run={activeRun.session}
+        runKey={`blitz:${activeRun.instanceId}`}
+        guestToken={activeRun.guestToken}
         signedIn={signedIn}
         personalBestScore={displayedPersonalBest}
         isNewPersonalBest={isNewPersonalBest}

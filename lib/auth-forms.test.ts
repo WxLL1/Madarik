@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildAuthHref,
   describeAuthError,
   displayNameSchema,
   isValidIanaTimezone,
@@ -71,9 +72,7 @@ describe("describeAuthError", () => {
       "إلغاء",
     );
     expect(describeAuthError({ code: "access_denied" })).toContain("إلغاء");
-    expect(describeAuthError({ code: "account_not_linked" })).toContain(
-      "غير مرتبط",
-    );
+    expect(describeAuthError({ code: "account_not_linked" })).toContain("غير مرتبط");
 
     expect(
       describeAuthError({
@@ -119,5 +118,23 @@ describe("resolveSafeRedirect", () => {
     expect(resolveSafeRedirect("/daily")).toBe("/daily");
     expect(resolveSafeRedirect("/profile")).toBe("/profile");
     expect(resolveSafeRedirect("/daily", "/")).toBe("/daily");
+  });
+});
+
+describe("buildAuthHref", () => {
+  it("appends ?next=<currentPath> for public and game routes", () => {
+    expect(buildAuthHref("/signin", "/")).toBe("/signin?next=/");
+    expect(buildAuthHref("/signin", "/sudoku")).toBe("/signin?next=/sudoku");
+    expect(buildAuthHref("/signup", "/speed-blitz")).toBe("/signup?next=/speed-blitz");
+  });
+
+  it("omits ?next= on auth and offline routes to prevent redirect loops", () => {
+    expect(buildAuthHref("/signin", "/signin")).toBe("/signin");
+    expect(buildAuthHref("/signup", "/signin")).toBe("/signup");
+    expect(buildAuthHref("/signin", "/signup")).toBe("/signin");
+    expect(buildAuthHref("/signin", "/complete-profile")).toBe("/signin");
+    expect(buildAuthHref("/signin", "/offline")).toBe("/signin");
+    expect(buildAuthHref("/signin", null)).toBe("/signin");
+    expect(buildAuthHref("/signin", "//evil.example")).toBe("/signin");
   });
 });

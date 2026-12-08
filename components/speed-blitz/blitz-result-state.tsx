@@ -5,20 +5,32 @@ import Link from "next/link";
 
 import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
+import { ShareResultButton } from "@/components/share-result-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { MeResponse } from "@/lib/api/me";
 import type { BlitzFinishResponse } from "@/lib/api/speed-blitz";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import { publicEnv } from "@/lib/env";
+import { buildSpeedBlitzShareText } from "@/lib/game/share";
 import {
   calculateBlitzAccuracy,
   type BlitzRunSessionState,
 } from "@/lib/game/speed-blitz-run";
+import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
+import { useLeaderboard } from "@/lib/hooks/use-leaderboard";
+import {
+  computeGuestPotentialReward,
+  estimatePotentialBlitzRank,
+} from "@/lib/progression/guest-potential";
 import { BlitzSurface } from "./blitz-surface";
 
 interface BlitzResultStateProps {
   readonly run: BlitzRunSessionState;
+  readonly runKey?: string;
+  readonly guestToken?: string | null;
   readonly signedIn: boolean;
   readonly personalBestScore: number | null;
   readonly isNewPersonalBest: boolean;
@@ -42,6 +54,8 @@ interface BlitzResultStateProps {
  */
 export function BlitzResultState({
   run,
+  runKey = `blitz:${run.runId ?? run.score}`,
+  guestToken = null,
   signedIn,
   personalBestScore,
   isNewPersonalBest,
@@ -57,12 +71,48 @@ export function BlitzResultState({
   onReplay,
   onBackToStart,
 }: BlitzResultStateProps) {
+  const riyadhToday = useRiyadhToday();
+  const weeklyBoard = useLeaderboard("speed_blitz", null, { enabled: !signedIn });
   const displayScore = finishResult?.run.score ?? run.score;
   const displayMaxCombo = finishResult?.run.maxCombo ?? run.maxCombo;
   const displayCorrect = finishResult?.run.correct ?? run.correct;
   const displayWrong = finishResult?.run.wrong ?? run.wrong;
   const accuracy = calculateBlitzAccuracy(displayCorrect, displayWrong);
   const progression = finishResult?.progression ?? null;
+
+  const { canClaim, handleSignInClick } = useGuestPreparedClaim({
+    enabled: !signedIn && guestToken !== null,
+    game: "speed_blitz",
+    claimKey: runKey,
+    signInHref: "/signin?next=/speed-blitz",
+    buildSubmission: () =>
+      guestToken === null
+        ? null
+        : {
+            game: "speed_blitz",
+            guest_token: guestToken,
+          },
+    buildDirectFallbackProof: () =>
+      guestToken === null
+        ? null
+        : {
+            kind: "speed_blitz",
+            guest_token: guestToken,
+          },
+  });
+  const potential = !signedIn
+    ? computeGuestPotentialReward(
+        {
+          game: "speed_blitz",
+          score: displayScore,
+          maxCombo: displayMaxCombo,
+        },
+        riyadhToday,
+      )
+    : null;
+  const potentialBlitzRank = !signedIn
+    ? estimatePotentialBlitzRank(displayScore, weeklyBoard.data?.rows)
+    : null;
 
   return (
     <BlitzSurface wide aria-label="نتيجة التحدّي السريع">
@@ -155,6 +205,21 @@ export function BlitzResultState({
             onRetryFinish={onRetryFinish}
             signInHref="/signin?next=/speed-blitz"
             showGuestSignInCta
+            guestConversion={
+              potential !== null
+                ? {
+                    potentialXp: potential.totalPotentialXp,
+                    challengeBonusXp: potential.dailyChallengeBonusXp,
+                    potentialBlitzRank,
+                    game: "speed_blitz",
+                    action: canClaim ? "claim_and_signin" : "signin",
+                    extraNote: canClaim
+                      ? "تُحفظ نتيجتك وتنضم إلى لوحة صدارة الأسبوع تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
+                      : undefined,
+                    onSignInClick: canClaim ? handleSignInClick : undefined,
+                  }
+                : undefined
+            }
             achievementCatalog={achievementCatalog}
           />
 
@@ -173,6 +238,19 @@ export function BlitzResultState({
               )}
               جولة جديدة
             </Button>
+            <ShareResultButton
+              game="speed_blitz"
+              variant="outline"
+              className="h-11 min-w-32"
+              buildText={() =>
+                buildSpeedBlitzShareText({
+                  score: displayScore,
+                  maxCombo: displayMaxCombo,
+                  accuracy,
+                  siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                })
+              }
+            />
             <Button
               type="button"
               variant="outline"
@@ -193,6 +271,7 @@ export function BlitzResultState({
           currentDisplayName={currentDisplayName}
           signedIn={signedIn}
           deferred={finishPending}
+          showGuestPrompt={false}
           showSignInCta={false}
         />
       </div>

@@ -126,6 +126,179 @@ describe("POST /api/events", () => {
       {
         input: {
           anonId,
+          event: "first_visit",
+          props: { utm_source: "share" },
+        },
+        expected: {
+          anon_id: anonId,
+          event: "first_visit",
+          props: { utm_source: "share" },
+          puzzle_date: null,
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "game_started",
+          props: { game: "speed_blitz", signedIn: false },
+        },
+        expected: {
+          anon_id: anonId,
+          event: "game_started",
+          props: { game: "speed_blitz", signedIn: false },
+          puzzle_date: null,
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "game_finished",
+          props: {
+            game: "daily_puzzle",
+            signedIn: true,
+            result: "won",
+            mistakes: 9,
+            stagesPassed: 6,
+            timeMs: 245_000,
+          },
+          puzzleDate: "2026-01-01",
+        },
+        expected: {
+          anon_id: anonId,
+          event: "game_finished",
+          props: {
+            game: "daily_puzzle",
+            signedIn: true,
+            result: "won",
+            mistakes: 9,
+            stagesPassed: 6,
+            timeMs: 245_000,
+          },
+          puzzle_date: "2026-01-01",
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "daily_stage_completed",
+          props: {
+            stageIndex: 3,
+            game: "logic_grid",
+            difficulty: "easy",
+            passed: true,
+            mistakes: 1,
+            timeMs: 32_000,
+            signedIn: true,
+          },
+          puzzleDate: "2026-01-01",
+        },
+        expected: {
+          anon_id: anonId,
+          event: "daily_stage_completed",
+          props: {
+            stageIndex: 3,
+            game: "logic_grid",
+            difficulty: "easy",
+            passed: true,
+            mistakes: 1,
+            timeMs: 32_000,
+            signedIn: true,
+          },
+          puzzle_date: "2026-01-01",
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "daily_stage_skipped",
+          props: {
+            stageIndex: 2,
+            game: "sudoku",
+            difficulty: "medium",
+            mistakes: 0,
+            timeMs: 14_000,
+            signedIn: false,
+          },
+          puzzleDate: "2026-01-01",
+        },
+        expected: {
+          anon_id: anonId,
+          event: "daily_stage_skipped",
+          props: {
+            stageIndex: 2,
+            game: "sudoku",
+            difficulty: "medium",
+            mistakes: 0,
+            timeMs: 14_000,
+            signedIn: false,
+          },
+          puzzle_date: "2026-01-01",
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "daily_challenge_viewed",
+          props: { surface: "profile", status: "pending", signedIn: true },
+          puzzleDate: "2026-01-01",
+        },
+        expected: {
+          anon_id: anonId,
+          event: "daily_challenge_viewed",
+          props: { surface: "profile", status: "pending", signedIn: true },
+          puzzle_date: "2026-01-01",
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "share_clicked",
+          props: { game: "sudoku" },
+        },
+        expected: {
+          anon_id: anonId,
+          event: "share_clicked",
+          props: { game: "sudoku" },
+          puzzle_date: null,
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "auth_cta_clicked",
+          props: {
+            surface: "result_guest_prompt",
+            action: "claim_and_signin",
+            game: "word_connections",
+          },
+        },
+        expected: {
+          anon_id: anonId,
+          event: "auth_cta_clicked",
+          props: {
+            surface: "result_guest_prompt",
+            action: "claim_and_signin",
+            game: "word_connections",
+          },
+          puzzle_date: null,
+        },
+      },
+      {
+        input: {
+          anonId,
+          event: "pwa_install_action",
+          props: { action: "dismissed", platform: "chromium" },
+        },
+        expected: {
+          anon_id: anonId,
+          event: "pwa_install_action",
+          props: { action: "dismissed", platform: "chromium" },
+          puzzle_date: null,
+        },
+      },
+      {
+        input: {
+          anonId,
           event: "matrix_played",
           props: { level: 7 },
         },
@@ -218,6 +391,35 @@ describe("POST /api/events", () => {
     {
       name: "a non-positive matrix level",
       body: { anonId, event: "matrix_played", props: { level: 0 } },
+    },
+    {
+      name: "PII or invalid utm_source on first_visit",
+      body: {
+        anonId,
+        event: "first_visit",
+        props: { utm_source: "user@example.com" },
+      },
+    },
+    {
+      name: "extra PII field on game_finished",
+      body: {
+        anonId,
+        event: "game_finished",
+        props: {
+          game: "sudoku",
+          signedIn: true,
+          result: "won",
+          email: "hidden@example.com",
+        },
+      },
+    },
+    {
+      name: "unknown game in share_clicked",
+      body: {
+        anonId,
+        event: "share_clicked",
+        props: { game: "unknown_game" },
+      },
     },
   ])("rejects $name without accessing Supabase", async ({ body }) => {
     const response = await POST(createRequest(body));

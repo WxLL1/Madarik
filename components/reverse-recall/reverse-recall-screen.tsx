@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { getReverseRecallProgress } from "@/lib/api/me";
 import { startClientGameSession } from "@/lib/api/start-game-session";
@@ -19,9 +23,11 @@ import {
   type ReverseRecallGameState,
 } from "@/lib/game/reverse-recall";
 import { MeFetchError } from "@/lib/hooks/fetch-me";
+import { requestGuestStartToken } from "@/lib/hooks/use-guest-claim-flow";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { useReverseRecallFinish } from "@/lib/hooks/use-reverse-recall-finish";
+import { markPwaGameCompleted } from "@/lib/pwa/install-state";
 import { ReverseRecallPlayStage } from "./reverse-recall-play-stage";
 import { ReverseRecallResultState } from "./reverse-recall-result-state";
 import { ReverseRecallStartState } from "./reverse-recall-start-state";
@@ -30,6 +36,7 @@ interface ActiveReverseRecallRun {
   readonly id: number;
   readonly state: ReverseRecallGameState;
   readonly sessionToken: string | null;
+  readonly guestStartToken: string | null;
   readonly preSessionBestLength: number | null;
 }
 
@@ -63,7 +70,7 @@ export function ReverseRecallScreen() {
   const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
   const startingRef = useRef(false);
   const nextRunIdRef = useRef(1);
-  const submittedRunIdRef = useRef<number | null>(null);
+  const finishedTrackedRunIdRef = useRef<number | null>(null);
 
   const finishReset = finish.reset;
   const finishMutate = finish.mutate;
@@ -101,12 +108,15 @@ export function ReverseRecallScreen() {
       const runId = nextRunIdRef.current;
       nextRunIdRef.current += 1;
 
+      trackGameStarted({ game: "reverse_recall", signedIn });
+
       finishReset();
-      submittedRunIdRef.current = null;
+      finishedTrackedRunIdRef.current = null;
       setActiveRun({
         id: runId,
         state: createReverseRecallSession(),
         sessionToken,
+        guestStartToken: null,
         preSessionBestLength:
           baselineBestLength !== undefined
             ? baselineBestLength
@@ -114,6 +124,19 @@ export function ReverseRecallScreen() {
               ? bestLength
               : null,
       });
+
+      if (!signedIn) {
+        void requestGuestStartToken({ game: "reverse_recall" }).then((token) => {
+          if (token === null) {
+            return;
+          }
+          setActiveRun((current) =>
+            current !== null && current.id === runId
+              ? { ...current, guestStartToken: token }
+              : current,
+          );
+        });
+      }
     },
     [bestLength, finishReset, me.data, signedIn],
   );
@@ -165,23 +188,28 @@ export function ReverseRecallScreen() {
 
   useEffect(() => {
     if (
-      !signedIn ||
       activeRun === null ||
-      activeRun.sessionToken === null ||
       activeRun.state.status !== "game_over" ||
-      submittedRunIdRef.current === activeRun.id
+      finishedTrackedRunIdRef.current === activeRun.id
     ) {
       return;
     }
 
+    finishedTrackedRunIdRef.current = activeRun.id;
+    const summary = summarizeReverseRecallSession(activeRun.state);
     const payload = toReverseRecallFinishPayload(activeRun.state);
-    if (payload === null) {
-      submittedRunIdRef.current = activeRun.id;
-      return;
-    }
 
-    submittedRunIdRef.current = activeRun.id;
-    finishMutate({ ...payload, session_token: activeRun.sessionToken });
+    trackGameFinished({
+      game: "reverse_recall",
+      signedIn,
+      result: "completed",
+      score: summary.bestLength,
+    });
+    markPwaGameCompleted();
+
+    if (signedIn && activeRun.sessionToken !== null && payload !== null) {
+      finishMutate({ ...payload, session_token: activeRun.sessionToken });
+    }
   }, [activeRun, finishMutate, signedIn]);
 
   if (activeRun === null) {
@@ -220,6 +248,9 @@ export function ReverseRecallScreen() {
     return (
       <ReverseRecallResultState
         summary={summary}
+        runKey={`reverse:${activeRun.id}`}
+        guestStartToken={activeRun.guestStartToken}
+        finishPayload={finishPayload}
         lastRound={activeRun.state.lastRound}
         personalBestLength={displayedBestLength}
         isNewBest={isNewBest}

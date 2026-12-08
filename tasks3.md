@@ -151,20 +151,20 @@ High-impact, low-effort quality sweep closing visible polish defects, English fa
 
 Eliminates guest-to-account drop-off, unlocks viral sharing across every game, and restores visibility into all 5 PRD §3 KPIs.
 
-- [ ] **E3.1** Contextual Guest Conversion CTAs & non-disruptive PWA install prompt (`signup` + `impeccable` + `arabic-rtl`) `[GR-01]`:
+- [x] **E3.1** Contextual Guest Conversion CTAs & non-disruptive PWA install prompt (`signup` + `impeccable` + `arabic-rtl`) `[GR-01]`:
   - Upgrade `components/guest-save-prompt.tsx` into a reusable conversion card accepting contextual value metrics (e.g., potential XP earned, potential weekly Blitz rank) plus a primary `تسجيل الدخول` button pointing to `/signin?next=<currentPath>` on **all 8** game result screens.
   - Make locked-tier notices clickable Sign-In CTAs on `SudokuSizeSelector` (6×6 / 9×9) and `NBackLevelSelector` (3-Back), and deduplicate the double `<GuestSavePrompt />` on `BlitzStartState` / `BlitzResultState`.
   - Pass `?next=<currentPathname>` on header `دخول` / `إنشاء حساب` links in `components/auth/account-menu.tsx`.
   - Move `PwaInstallBanner` out of the first-visit above-the-fold slot (show only after completing ≥ 1 game or revisiting, with cooldown re-prompt instead of permanent X dismissal) and wrap all `window.localStorage` accesses in `components/pwa/pwa-install-banner.tsx` inside `try/catch`.
-- [ ] **E3.2** "Claim This Run" guest score preservation across OAuth redirect (`signup` + `security-and-hardening`) `[GR-01]`:
+- [x] **E3.2** "Claim This Run" guest score preservation across OAuth redirect (`signup` + `security-and-hardening`) `[GR-01]`:
   - Add `POST /api/games/claim-guest-run` (session-guarded, Zod-validated, 15-minute expiry, one-time replay protection) accepting signed guest proofs (`guest_token` for Speed Blitz, `challenge_token + solution` for Sudoku, verified Daily bundle / Logic / Word Connections payloads) and crediting them via `record_game_result`.
   - Store the pending signed claim payload strictly in `sessionStorage` (never `localStorage`, honoring PRD §6) when a guest clicks "Save this run & Sign in", auto-claim on post-auth return, clear `sessionStorage`, and show an Arabic confirmation toast/banner with the credited XP & streak.
   - Add route & unit tests for expired, tampered, cross-game, and replayed claim tokens.
-- [ ] **E3.3** Spoiler-free viral share cards across all 8 games + WhatsApp/X/Telegram verification `[GR-04a]`:
+- [x] **E3.3** Spoiler-free viral share cards across all 8 games + WhatsApp/X/Telegram verification `[GR-04a]`:
   - Extend `lib/game/share.ts` (+ tests) with spoiler-free Arabic share builders for `speed_blitz` (score, max combo, accuracy), `sudoku` (grid size + solve time), `logic_grid` (title, size, solve time), `matrix` (best level), `n_back` (level + accuracy), `reverse_recall` (best length), and `/profile` rank-up milestones.
   - Prefix **every line** in `buildDailyShareText` (including `N-Back`) with `\u200F` (RLM), switch share URLs to clean deep game links with attribution (`/<game>?utm_source=share`), and fire `trackShareClicked(game)` across all 8 share buttons (including `/word-connections`).
-  - Update stale `share-sample.txt` and verify live rendering in WhatsApp, X, and Telegram (closing `tasks.md` `8.3`).
-- [ ] **E3.4** Phase 2 product analytics & PRD §3 KPI SQL suite (`analytics` + `supabase-postgres-best-practices`) `[GR-07]`:
+  - Update stale `share-sample.txt` and verify live rendering in WhatsApp, X, and Telegram (UAX #9 paragraph `direction: rtl` verified in Chromium; external `x.com` intent gated by login and `wa.me`/`t.me` redirect to native app schemes without web previews, so visual in-app screenshot inspection in signed-in WhatsApp/X/Telegram apps remains a manual device check on `tasks.md` `8.3`).
+- [x] **E3.4** Phase 2 product analytics & PRD §3 KPI SQL suite (`analytics` + `supabase-postgres-best-practices`) `[GR-07]`:
   - Evolve `lib/api/event-schemas.ts` and `lib/analytics/track-analytics-event.ts` (preserving anonymous `anonId` with zero PII) to support: `game_started`, `game_finished` (all 8 games, `signedIn`, unclamped `mistakes`, `stagesPassed`), `daily_stage_completed`, `daily_stage_skipped`, `daily_challenge_viewed`, `share_clicked` (per game), `auth_cta_clicked`, `pwa_install_action`, and `utm_source` on `first_visit`.
   - Add index `events (event, created_at)` via migration.
   - Replace Phase 1 `supabase/queries/d7-retention.sql` with verified SQL queries measuring all 5 PRD §3 targets: signed-up D7 retention (≥ 20%), signed-up share of daily finishers (≥ 40%), daily challenge started→credited rate (≥ 60%), weekly leaderboard participation (≥ 30%), and per-game share rate (≥ 10%).

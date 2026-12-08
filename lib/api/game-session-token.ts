@@ -16,6 +16,7 @@ import {
 import { MATRIX_REVEAL_DURATION_MS, MATRIX_STARTING_LIVES } from "@/lib/game/matrix";
 import { NBACK_SESSION_STEPS, NBACK_STEP_DURATION_MS } from "@/lib/game/n-back";
 import type { CivilDate } from "@/lib/game/riyadh-date";
+import { type GameKey } from "@/lib/progression/daily-challenges";
 import {
   REVERSE_RECALL_LIVES,
   REVERSE_RECALL_MAX_LENGTH,
@@ -321,21 +322,35 @@ function pruneInMemoryNonces(nowMs: number): void {
   }
 }
 
+type NonceTokenIdentity =
+  | GameSessionTokenPayload
+  | {
+      readonly nonce: string;
+      readonly userId: string;
+      readonly game: GameKey;
+      readonly issuedAtMs: number;
+      readonly ttlMs?: number;
+    };
+
 /**
  * Atomically claims a session nonce so a finished session token can never be
  * replayed for duplicate XP/progression writes. Fails closed on DB error.
  */
 export async function claimSessionNonce(options: {
   readonly client: SessionNonceRpcClient;
-  readonly token: GameSessionTokenPayload;
+  readonly token: NonceTokenIdentity;
   readonly nowMs?: number;
   readonly forceRpc?: boolean;
 }): Promise<NonceClaimStatus> {
   const nowMs = options.nowMs ?? Date.now();
-  const expiresAtMs =
-    options.token.issuedAtMs +
-    getSessionTtlMs(options.token.game) +
-    NONCE_PRUNE_GRACE_MS;
+  const ttlMs =
+    "ttlMs" in options.token && options.token.ttlMs !== undefined
+      ? options.token.ttlMs
+      : options.token.game === "daily_puzzle" ||
+          options.token.game === "word_connections"
+        ? LONG_SESSION_TTL_MS
+        : STANDALONE_SESSION_TTL_MS;
+  const expiresAtMs = options.token.issuedAtMs + ttlMs + NONCE_PRUNE_GRACE_MS;
 
   if (process.env.VITEST === "true" && !options.forceRpc) {
     pruneInMemoryNonces(nowMs);
@@ -374,7 +389,7 @@ export async function claimSessionNonce(options: {
  */
 export async function releaseSessionNonce(options: {
   readonly client: SessionNonceRpcClient;
-  readonly token: GameSessionTokenPayload;
+  readonly token: NonceTokenIdentity;
   readonly forceRpc?: boolean;
 }): Promise<void> {
   if (process.env.VITEST === "true" && !options.forceRpc) {

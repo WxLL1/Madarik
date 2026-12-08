@@ -5,18 +5,17 @@ import {
   CheckCircle2Icon,
   CircleCheckIcon,
   CircleXIcon,
-  Share2Icon,
   XCircleIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
 
 import { GameProgressionSummary } from "@/components/game-progression-summary";
+import { ShareResultButton } from "@/components/share-result-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { trackShareClicked } from "@/lib/analytics/track-analytics-event";
 import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
+import type { GuestProofSubmission } from "@/lib/api/guest-claim-schemas";
 import type { MeResponse } from "@/lib/api/me";
 import { formatCountdown } from "@/lib/daily/countdown";
 import type { DailyRecord } from "@/lib/daily/daily-record";
@@ -28,7 +27,9 @@ import {
 } from "@/lib/game/daily-bundle";
 import { getNextRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
+import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { useMe } from "@/lib/hooks/use-me";
+import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { DailyDifficultyBadge } from "./daily-difficulty-badge";
 import { DailySurface } from "./daily-surface";
 
@@ -38,13 +39,10 @@ interface DailyResultStateProps {
   readonly payload: DailyBundlePayload | null;
   readonly signedIn: boolean;
   readonly finishSummary?: GameResultSummary | null;
+  readonly guestClaimSubmission?: GuestProofSubmission | null;
   readonly achievementCatalog?: MeResponse["achievements"];
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly onRetryFinish?: () => void;
-}
-
-function isShareAbort(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
 }
 
 const RAMP_VARIABLES = ["--d1", "--d2", "--d3", "--d4"] as const;
@@ -84,6 +82,7 @@ export function DailyResultState({
   payload,
   signedIn,
   finishSummary = null,
+  guestClaimSubmission = null,
   achievementCatalog,
   finishFailure,
   onRetryFinish,
@@ -91,6 +90,16 @@ export function DailyResultState({
   const me = useMe();
   const stagesPassed = record.completedStages.filter((stage) => stage.passed).length;
   const won = record.status === "won";
+  const { canClaim, handleSignInClick } = useGuestPreparedClaim({
+    enabled: !signedIn && guestClaimSubmission !== null,
+    game: "daily_puzzle",
+    claimKey: `daily:${puzzleDate}:${record.timeMs}:${stagesPassed}`,
+    signInHref: "/signin?next=/daily",
+    buildSubmission: () => guestClaimSubmission,
+  });
+  const potential = !signedIn
+    ? computeGuestPotentialReward({ game: "daily_puzzle", stagesPassed }, puzzleDate)
+    : null;
 
   const [nextPuzzleInMs, setNextPuzzleInMs] = useState(() => {
     const now = new Date();
@@ -131,39 +140,6 @@ export function DailyResultState({
       cancelled = true;
     };
   }, [won]);
-
-  const handleShare = async () => {
-    if (payload === null) {
-      return;
-    }
-
-    trackShareClicked(puzzleDate);
-
-    const text = buildDailyShareText({
-      puzzleNumber: payload.number,
-      stages: record.completedStages,
-      timeMs: record.timeMs,
-      siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
-    });
-
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (error) {
-        if (isShareAbort(error)) {
-          return;
-        }
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success("نُسِخت نتيجتك.");
-    } catch {
-      toast.error("تعذّر نسخ النتيجة. حاول مرة أخرى.");
-    }
-  };
 
   return (
     <DailySurface wide aria-label="نتيجة لغز اليوم">
@@ -218,20 +194,40 @@ export function DailyResultState({
             onRetryFinish={onRetryFinish}
             signInHref="/signin?next=/daily"
             showGuestSignInCta
+            guestConversion={
+              potential !== null
+                ? {
+                    potentialXp: potential.totalPotentialXp,
+                    challengeBonusXp: potential.dailyChallengeBonusXp,
+                    embedded: true,
+                    game: "daily_puzzle",
+                    action: canClaim ? "claim_and_signin" : "signin",
+                    extraNote: canClaim
+                      ? "تُحفظ نتيجة هذه الجولة تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
+                      : undefined,
+                    onSignInClick: canClaim ? handleSignInClick : undefined,
+                  }
+                : undefined
+            }
             achievementCatalog={achievementCatalog}
           />
 
           <div className="flex flex-wrap justify-start gap-2 pt-1">
-            <Button
-              type="button"
-              size="lg"
-              className="h-11 min-w-32"
-              onClick={() => void handleShare()}
-              disabled={payload === null}
-            >
-              <Share2Icon data-icon="inline-start" aria-hidden="true" />
-              شارك النتيجة
-            </Button>
+            {payload !== null && (
+              <ShareResultButton
+                game="daily_puzzle"
+                puzzleDate={puzzleDate}
+                label="شارك النتيجة"
+                buildText={() =>
+                  buildDailyShareText({
+                    puzzleNumber: payload.number,
+                    stages: record.completedStages,
+                    timeMs: record.timeMs,
+                    siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                  })
+                }
+              />
+            )}
             <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
               <Link href="/">الصفحة الرئيسية</Link>
             </Button>

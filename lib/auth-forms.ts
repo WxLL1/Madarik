@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { buildAuthHref, resolveSafeRedirect } from "@/lib/auth-links";
+
+export { buildAuthHref, resolveSafeRedirect };
+
 /**
  * Pure auth & profile-identity contracts: Zod schemas for the Arabic site
  * display name and IANA timezone, the Arabic mapping of Better Auth error
@@ -114,27 +118,4 @@ export function describeAuthError(error?: AuthClientError | null): string {
   }
 
   return "تعذّر إكمال العملية. تحقق من الاتصال ثم أعد المحاولة.";
-}
-
-/**
- * Resolves a `?next=` value from the query string into an internal path, or
- * the fallback. Rejects protocol-relative URLs (`//host`), backslashes
- * (browsers read `/\host` as `//host`), and control characters — the classic
- * open-redirect escapes.
- */
-export function resolveSafeRedirect(
-  value: string | null | undefined,
-  fallback = "/",
-): string {
-  if (
-    !value ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.includes("\\") ||
-    /[\u0000-\u001f]/.test(value)
-  ) {
-    return fallback;
-  }
-
-  return value;
 }

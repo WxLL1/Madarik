@@ -1670,6 +1670,8 @@ or dead code anywhere.
 > run; all interception restored afterwards (native clipboard method and
 > prototype state verified).
 - [ ] 8.3 RLM prefix + `<bdi>`/`dir="auto"`; verify output in WhatsApp, X, Telegram.
+
+> 8.3 verification note (E3.3): every share builder in `lib/game/share.ts` (all 8 games + `/profile` rank milestone) and `share-sample.txt` now prefixes every line (including `N-Back` and `https://madarik.app/...`) with `\u200F`, verified by `lib/game/share.test.ts` (24 tests) and real Chromium UAX #9 paragraph `direction: rtl` evaluation across WhatsApp/X/Telegram container layouts. Unauthenticated browser inspection of `x.com/intent/tweet` (login dialog), `t.me/share/url` (`tg://msg_url` app handoff), and `wa.me/?text=` (`whatsapp://send` app handoff; note `api.whatsapp.com` URL redirect replaced UTF-8 emojis with `U+FFFD` while preserving `\u200F` and Arabic text) confirms web compose previews are gated behind signed-in/native apps — in-app real-device visual inspection remains pending.
 - [x] 8.4 Commit streak on finish (win or loss), idempotent same day.
 
 > 8.4 notes: the engine (`updateStreak`, outcome-agnostic by design) and the

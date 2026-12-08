@@ -12,19 +12,31 @@ import { cn } from "cn";
 
 import { ArabicCount } from "@/components/arabic-count";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
+import { ShareResultButton } from "@/components/share-result-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
+import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import { publicEnv } from "@/lib/env";
 import type {
   ReverseRecallRoundFeedback,
   ReverseRecallSessionSummary,
 } from "@/lib/game/reverse-recall";
+import { buildReverseRecallShareText } from "@/lib/game/share";
+import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
+import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { ReverseRecallSurface } from "./reverse-recall-surface";
 
 interface ReverseRecallResultStateProps {
   readonly summary: ReverseRecallSessionSummary;
+  readonly runKey?: string;
+  readonly guestStartToken?: string | null;
+  readonly finishPayload?: {
+    readonly levels_completed: number;
+    readonly best_length: number;
+  } | null;
   readonly lastRound: ReverseRecallRoundFeedback | null;
   readonly personalBestLength: number | null;
   readonly isNewBest: boolean;
@@ -41,11 +53,14 @@ interface ReverseRecallResultStateProps {
 /**
  * End-of-session summary for /reverse-recall (PRD §5.15): displays the reached
  * length, completed levels, final-round comparison, server-recorded XP/streak/
- * daily-challenge/achievements for signed-in players, or the pinned sign-in
- * prompt for guests.
+ * daily-challenge/achievements for signed-in players, or contextual guest
+ * conversion + auto-claim across OAuth.
  */
 export function ReverseRecallResultState({
   summary,
+  runKey = `reverse:${summary.bestLength}:${summary.levelsCompleted}`,
+  guestStartToken = null,
+  finishPayload = null,
   lastRound,
   personalBestLength,
   isNewBest,
@@ -59,6 +74,33 @@ export function ReverseRecallResultState({
   onBackToStart,
 }: ReverseRecallResultStateProps) {
   const expectedReverse = lastRound !== null ? [...lastRound.sequence].reverse() : null;
+  const riyadhToday = useRiyadhToday();
+  const hasProof = guestStartToken !== null && finishPayload !== null;
+  const { canClaim, handleSignInClick } = useGuestPreparedClaim({
+    enabled: !signedIn && hasProof,
+    game: "reverse_recall",
+    claimKey: runKey,
+    signInHref: "/signin?next=/reverse-recall",
+    buildSubmission: () =>
+      !hasProof
+        ? null
+        : {
+            game: "reverse_recall",
+            guest_start_token: guestStartToken,
+            levels_completed: finishPayload.levels_completed,
+            best_length: finishPayload.best_length,
+          },
+  });
+  const potential = !signedIn
+    ? computeGuestPotentialReward(
+        {
+          game: "reverse_recall",
+          levelsCompleted: summary.levelsCompleted,
+          bestLength: summary.bestLength,
+        },
+        riyadhToday,
+      )
+    : null;
 
   return (
     <ReverseRecallSurface
@@ -126,6 +168,21 @@ export function ReverseRecallResultState({
             finishFailure={finishFailure ?? null}
             onRetryFinish={onRetryFinish}
             signInHref="/signin?next=/reverse-recall"
+            showGuestSignInCta
+            guestConversion={
+              potential !== null
+                ? {
+                    potentialXp: potential.totalPotentialXp,
+                    challengeBonusXp: potential.dailyChallengeBonusXp,
+                    game: "reverse_recall",
+                    action: canClaim ? "claim_and_signin" : "signin",
+                    extraNote: canClaim
+                      ? "تُحفظ نتيجة هذه الجلسة تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
+                      : undefined,
+                    onSignInClick: canClaim ? handleSignInClick : undefined,
+                  }
+                : undefined
+            }
             achievementCatalog={achievementCatalog}
           />
 
@@ -139,6 +196,17 @@ export function ReverseRecallResultState({
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
               جلسة جديدة
             </Button>
+            <ShareResultButton
+              game="reverse_recall"
+              variant="outline"
+              className="h-11 min-w-32"
+              buildText={() =>
+                buildReverseRecallShareText({
+                  bestLength: summary.bestLength,
+                  siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                })
+              }
+            />
             <Button
               type="button"
               variant="outline"

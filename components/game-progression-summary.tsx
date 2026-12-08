@@ -8,7 +8,10 @@ import {
 } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import {
+  GuestSavePrompt,
+  type GuestSavePromptProps,
+} from "@/components/guest-save-prompt";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +39,7 @@ export interface GameProgressionSummaryProps {
   readonly onRetryFinish?: () => void;
   readonly signInHref?: string;
   readonly showGuestSignInCta?: boolean;
+  readonly guestConversion?: Omit<GuestSavePromptProps, "signInHref">;
   readonly achievementCatalog?: MeResponse["achievements"];
   readonly children?: ReactNode;
 }
@@ -44,7 +48,7 @@ export interface GameProgressionSummaryProps {
  * Shared post-game progression block across all 8 Madarik game result screens:
  * renders server-computed XP (or daily cap), streak summary, daily challenge
  * credit (`+50`), grammatically inflected streak milestones, unlocked
- * achievements, retryable save errors, or the guest sign-in prompt.
+ * achievements, retryable save errors, or the contextual guest conversion card.
  */
 export function GameProgressionSummary({
   signedIn,
@@ -56,25 +60,17 @@ export function GameProgressionSummary({
   finishFailure = null,
   onRetryFinish,
   signInHref,
-  showGuestSignInCta = false,
+  showGuestSignInCta = true,
+  guestConversion,
   achievementCatalog,
   children,
 }: GameProgressionSummaryProps) {
   if (!signedIn) {
     if (!showGuestSignInCta || signInHref === undefined) {
-      return <GuestSavePrompt />;
+      return <GuestSavePrompt {...guestConversion} />;
     }
 
-    return (
-      <div className="flex flex-col gap-2">
-        <GuestSavePrompt />
-        <div>
-          <Button asChild variant="outline" size="lg" className="h-11">
-            <Link href={signInHref}>تسجيل الدخول</Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <GuestSavePrompt {...guestConversion} signInHref={signInHref} />;
   }
 
   const resolvedStreak = fallbackStreak ?? summary?.streak ?? null;

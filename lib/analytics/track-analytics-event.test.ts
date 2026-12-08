@@ -1,10 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  trackAuthCtaClicked,
+  trackDailyChallengeViewed,
   trackDailyFinished,
+  trackDailyStageCompleted,
+  trackDailyStageSkipped,
   trackDailyStarted,
   trackFirstVisit,
+  trackGameFinished,
+  trackGameStarted,
   trackMatrixPlayed,
+  trackPwaInstallAction,
   trackShareClicked,
 } from "./track-analytics-event";
 
@@ -35,66 +42,215 @@ function expectPosted(
 }
 
 describe("trackAnalyticsEvent", () => {
-  it("posts first_visit with the store's anonymous id and no puzzle date", () => {
-    const options = createOptions();
-
-    trackFirstVisit(options);
-
-    expectPosted(options, {
+  it("posts first_visit with optional utm_source and no puzzle date", () => {
+    const plain = createOptions();
+    trackFirstVisit(plain);
+    expectPosted(plain, {
       anonId: ANON_ID,
       event: "first_visit",
       props: {},
     });
+
+    const attributed = createOptions();
+    trackFirstVisit({ ...attributed, utmSource: "share" });
+    expectPosted(attributed, {
+      anonId: ANON_ID,
+      event: "first_visit",
+      props: { utm_source: "share" },
+    });
   });
 
-  it("posts daily_started with the puzzle date", () => {
-    const options = createOptions();
+  it("posts game_started and game_finished across all 8 games with signedIn and unclamped daily metrics", () => {
+    const startOpts = createOptions();
+    trackGameStarted(
+      { game: "sudoku", signedIn: true, mode: "6", puzzleDate: PUZZLE_DATE },
+      startOpts,
+    );
+    expectPosted(startOpts, {
+      anonId: ANON_ID,
+      event: "game_started",
+      props: { game: "sudoku", signedIn: true, mode: "6" },
+      puzzleDate: PUZZLE_DATE,
+    });
 
-    trackDailyStarted(PUZZLE_DATE, options);
+    const finishOpts = createOptions();
+    trackGameFinished(
+      {
+        game: "daily_puzzle",
+        signedIn: false,
+        result: "lost",
+        mistakes: 12,
+        stagesPassed: 4,
+        timeMs: 185_000,
+        puzzleDate: PUZZLE_DATE,
+      },
+      finishOpts,
+    );
+    expectPosted(finishOpts, {
+      anonId: ANON_ID,
+      event: "game_finished",
+      props: {
+        game: "daily_puzzle",
+        signedIn: false,
+        result: "lost",
+        mistakes: 12,
+        stagesPassed: 4,
+        timeMs: 185_000,
+      },
+      puzzleDate: PUZZLE_DATE,
+    });
+  });
 
-    expectPosted(options, {
+  it("posts daily_stage_completed, daily_stage_skipped, and daily_challenge_viewed", () => {
+    const completedOpts = createOptions();
+    trackDailyStageCompleted(
+      {
+        puzzleDate: PUZZLE_DATE,
+        stageIndex: 1,
+        game: "matrix",
+        difficulty: "hard",
+        passed: true,
+        mistakes: 0,
+        timeMs: 19_000,
+        signedIn: true,
+      },
+      completedOpts,
+    );
+    expectPosted(completedOpts, {
+      anonId: ANON_ID,
+      event: "daily_stage_completed",
+      props: {
+        stageIndex: 1,
+        game: "matrix",
+        difficulty: "hard",
+        passed: true,
+        mistakes: 0,
+        timeMs: 19_000,
+        signedIn: true,
+      },
+      puzzleDate: PUZZLE_DATE,
+    });
+
+    const skippedOpts = createOptions();
+    trackDailyStageSkipped(
+      {
+        puzzleDate: PUZZLE_DATE,
+        stageIndex: 2,
+        game: "sudoku",
+        difficulty: "medium",
+        mistakes: 3,
+        timeMs: 42_000,
+        signedIn: false,
+      },
+      skippedOpts,
+    );
+    expectPosted(skippedOpts, {
+      anonId: ANON_ID,
+      event: "daily_stage_skipped",
+      props: {
+        stageIndex: 2,
+        game: "sudoku",
+        difficulty: "medium",
+        mistakes: 3,
+        timeMs: 42_000,
+        signedIn: false,
+      },
+      puzzleDate: PUZZLE_DATE,
+    });
+
+    const viewedOpts = createOptions();
+    trackDailyChallengeViewed(
+      {
+        surface: "home_strip",
+        status: "pending",
+        signedIn: true,
+        puzzleDate: PUZZLE_DATE,
+      },
+      viewedOpts,
+    );
+    expectPosted(viewedOpts, {
+      anonId: ANON_ID,
+      event: "daily_challenge_viewed",
+      props: {
+        surface: "home_strip",
+        status: "pending",
+        signedIn: true,
+      },
+      puzzleDate: PUZZLE_DATE,
+    });
+  });
+
+  it("posts share_clicked per game, auth_cta_clicked, and pwa_install_action", () => {
+    const shareDaily = createOptions();
+    trackShareClicked("daily_puzzle", { puzzleDate: PUZZLE_DATE, ...shareDaily });
+    expectPosted(shareDaily, {
+      anonId: ANON_ID,
+      event: "share_clicked",
+      props: { game: "daily_puzzle" },
+      puzzleDate: PUZZLE_DATE,
+    });
+
+    const shareBlitz = createOptions();
+    trackShareClicked("speed_blitz", shareBlitz);
+    expectPosted(shareBlitz, {
+      anonId: ANON_ID,
+      event: "share_clicked",
+      props: { game: "speed_blitz" },
+    });
+
+    const authOpts = createOptions();
+    trackAuthCtaClicked(
+      {
+        surface: "result_guest_prompt",
+        action: "claim_and_signin",
+        game: "sudoku",
+      },
+      authOpts,
+    );
+    expectPosted(authOpts, {
+      anonId: ANON_ID,
+      event: "auth_cta_clicked",
+      props: {
+        surface: "result_guest_prompt",
+        action: "claim_and_signin",
+        game: "sudoku",
+      },
+    });
+
+    const pwaOpts = createOptions();
+    trackPwaInstallAction({ action: "accepted", platform: "chromium" }, pwaOpts);
+    expectPosted(pwaOpts, {
+      anonId: ANON_ID,
+      event: "pwa_install_action",
+      props: { action: "accepted", platform: "chromium" },
+    });
+  });
+
+  it("preserves legacy daily_started, daily_finished, and matrix_played", () => {
+    const dailyStart = createOptions();
+    trackDailyStarted(PUZZLE_DATE, dailyStart);
+    expectPosted(dailyStart, {
       anonId: ANON_ID,
       event: "daily_started",
       props: {},
       puzzleDate: PUZZLE_DATE,
     });
-  });
 
-  it("posts daily_finished with the outcome and metrics", () => {
-    const options = createOptions();
-
+    const dailyFinish = createOptions();
     trackDailyFinished(
       { puzzleDate: PUZZLE_DATE, result: "won", mistakes: 2, timeMs: 134_000 },
-      options,
+      dailyFinish,
     );
-
-    expectPosted(options, {
+    expectPosted(dailyFinish, {
       anonId: ANON_ID,
       event: "daily_finished",
       props: { result: "won", mistakes: 2, timeMs: 134_000 },
       puzzleDate: PUZZLE_DATE,
     });
-  });
 
-  it("posts share_clicked with the puzzle date", () => {
-    const options = createOptions();
-
-    trackShareClicked(PUZZLE_DATE, options);
-
-    expectPosted(options, {
-      anonId: ANON_ID,
-      event: "share_clicked",
-      props: {},
-      puzzleDate: PUZZLE_DATE,
-    });
-  });
-
-  it("posts matrix_played with the reached level", () => {
-    const options = createOptions();
-
-    trackMatrixPlayed(7, options);
-
-    expectPosted(options, {
+    const matrixOpts = createOptions();
+    trackMatrixPlayed(7, matrixOpts);
+    expectPosted(matrixOpts, {
       anonId: ANON_ID,
       event: "matrix_played",
       props: { level: 7 },
@@ -140,7 +296,8 @@ describe("trackAnalyticsEvent", () => {
     });
 
     expect(() =>
-      trackShareClicked(PUZZLE_DATE, {
+      trackShareClicked("daily_puzzle", {
+        puzzleDate: PUZZLE_DATE,
         fetchImplementation,
         getAnonId: () => ANON_ID,
       }),

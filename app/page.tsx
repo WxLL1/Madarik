@@ -34,8 +34,6 @@ export default function Home() {
         </p>
       </section>
 
-      <PwaInstallBanner />
-
       <section aria-label="التحديات المميّزة" className="flex flex-col gap-4">
         <ImportOffer />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch lg:gap-6">
@@ -75,6 +73,8 @@ export default function Home() {
           <HomeLeaderboardSection />
         </HomeLeaderboardPrefetch>
       </Suspense>
+
+      <PwaInstallBanner />
     </div>
   );
 }

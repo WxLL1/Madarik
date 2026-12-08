@@ -1,6 +1,6 @@
 "use client";
 
-import { utmSourceSchema } from "@/lib/api/event-schemas";
+const UTM_SOURCE_PATTERN = /^[a-zA-Z0-9._-]+$/;
 
 /** Storage key holding the anonId that has already sent first_visit. */
 export const FIRST_VISIT_STORAGE_KEY = "madarik:v1:first-visit";
@@ -60,8 +60,12 @@ export function readFirstVisitUtmSource(search: string): string | undefined {
       return undefined;
     }
 
-    const parsed = utmSourceSchema.safeParse(candidate);
-    return parsed.success ? parsed.data : undefined;
+    const trimmed = candidate.trim();
+    return trimmed.length >= 1 &&
+      trimmed.length <= 64 &&
+      UTM_SOURCE_PATTERN.test(trimmed)
+      ? trimmed
+      : undefined;
   } catch {
     return undefined;
   }

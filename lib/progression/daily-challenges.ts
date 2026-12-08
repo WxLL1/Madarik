@@ -4,6 +4,7 @@
 // qualification rules are the pure reference for the server-side detection in
 // record_game_result (P2.2); there is no claim step.
 
+import { DAILY_STAGE_GAME_LABELS, type DailyStageGame } from "../game/daily-constants";
 import { getWeekday, type CivilDate } from "../game/riyadh-date";
 
 /**
@@ -23,6 +24,16 @@ export const GAME_KEYS = [
 ] as const;
 
 export type GameKey = (typeof GAME_KEYS)[number];
+
+const GAME_ARABIC_TITLES: Readonly<Record<GameKey, string>> = {
+  ...DAILY_STAGE_GAME_LABELS,
+  daily_puzzle: "لغز اليوم",
+  speed_blitz: "التحدّي السريع",
+};
+
+export function getArabicGameTitle(game: GameKey | DailyStageGame): string {
+  return GAME_ARABIC_TITLES[game];
+}
 
 export type DailyChallengeTarget =
   | { readonly game: "sudoku"; readonly kind: "any_solve" }

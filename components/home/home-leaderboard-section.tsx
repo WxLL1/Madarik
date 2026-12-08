@@ -10,7 +10,6 @@ import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { Button } from "@/components/ui/button";
 import type { LeaderboardGame } from "@/lib/api/leaderboards";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
-import { useMe } from "@/lib/hooks/use-me";
 import {
   DEFAULT_HOME_LEADERBOARD_GAME,
   HOME_LEADERBOARD_TABS,
@@ -43,10 +42,6 @@ const getDesktopViewportServerSnapshot = (): boolean | null => null;
 export function HomeLeaderboardSection() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const signedIn = user !== null;
-  const me = useMe();
-  const currentDisplayName = signedIn
-    ? (me.data?.profile.displayName ?? user?.name ?? null)
-    : null;
   const isDesktop = useSyncExternalStore(
     subscribeDesktopViewport,
     getDesktopViewportSnapshot,
@@ -104,95 +99,88 @@ export function HomeLeaderboardSection() {
         </p>
       </div>
 
-      {isDesktop !== true && (
-        <div className="lg:hidden">
-          <div
-            role="tablist"
-            aria-label="أقسام لوحة الصدارة"
-            className="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-muted-foreground"
-          >
-            {HOME_LEADERBOARD_TABS.map((tab, index) => {
-              const isActive = activeTab.game === tab.game;
-              return (
-                <button
-                  key={tab.game}
-                  ref={(node) => {
-                    tabRefs.current[index] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`${baseId}-tab-${tab.game}`}
-                  aria-selected={isActive}
-                  aria-controls={`${baseId}-panel-${tab.game}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => setSelectedGame(tab.game)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={cn(
-                    "inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap select-none outline-none motion-safe:transition-[background-color,color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
-                    isActive
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-foreground/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                  )}
-                >
-                  {tab.game === "speed_blitz" ? (
-                    <ZapIcon className="size-3.5 text-primary" aria-hidden="true" />
-                  ) : (
-                    <AwardIcon className="size-3.5 text-primary" aria-hidden="true" />
-                  )}
-                  {tab.labelBidi ? <bdi>{tab.label}</bdi> : tab.label}
-                </button>
-              );
-            })}
-          </div>
+      <div
+        role="tablist"
+        aria-label="أقسام لوحة الصدارة"
+        className="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-muted-foreground lg:hidden"
+      >
+        {HOME_LEADERBOARD_TABS.map((tab, index) => {
+          const isActive = activeTab.game === tab.game;
+          return (
+            <button
+              key={tab.game}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${tab.game}`}
+              aria-selected={isActive}
+              aria-controls={`${baseId}-panel-${tab.game}`}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => setSelectedGame(tab.game)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+              className={cn(
+                "inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap select-none outline-none motion-safe:transition-[background-color,color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm",
+                isActive
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-foreground/70 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+              )}
+            >
+              {tab.game === "speed_blitz" ? (
+                <ZapIcon className="size-3.5 text-primary" aria-hidden="true" />
+              ) : (
+                <AwardIcon className="size-3.5 text-primary" aria-hidden="true" />
+              )}
+              {tab.labelBidi ? <bdi>{tab.label}</bdi> : tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-          <div
-            role="tabpanel"
-            id={`${baseId}-panel-${activeTab.game}`}
-            aria-labelledby={`${baseId}-tab-${activeTab.game}`}
-            className="mt-3"
-          >
-            <LeaderboardPanel
-              game={activeTab.game}
-              currentDisplayName={currentDisplayName}
-              signedIn={signedIn}
-              sessionPending={sessionPending}
-              deferred={false}
-              headingAs="h3"
-              signInNext="/"
-            />
-          </div>
-        </div>
-      )}
-
-      {isDesktop !== false && (
-        <div className="hidden lg:flex lg:flex-col lg:gap-4">
-          <div className="grid grid-cols-3 items-start gap-5">
-            {HOME_LEADERBOARD_TABS.map((tab) => (
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 lg:gap-5">
+        {HOME_LEADERBOARD_TABS.map((tab) => {
+          const isActive = activeTab.game === tab.game;
+          if (isDesktop === false && !isActive) {
+            return null;
+          }
+          return (
+            <div
+              key={tab.game}
+              role={isDesktop !== true ? "tabpanel" : undefined}
+              id={`${baseId}-panel-${tab.game}`}
+              aria-labelledby={
+                isDesktop !== true ? `${baseId}-tab-${tab.game}` : undefined
+              }
+              className={isActive ? undefined : "hidden lg:block"}
+            >
               <LeaderboardPanel
-                key={tab.game}
                 game={tab.game}
-                currentDisplayName={currentDisplayName}
                 signedIn={signedIn}
                 sessionPending={sessionPending}
-                deferred={
-                  isDesktop !== true && tab.game !== DEFAULT_HOME_LEADERBOARD_GAME
-                }
+                deferred={false}
                 showGuestPrompt={false}
                 headingAs="h3"
                 signInNext="/"
               />
-            ))}
-          </div>
-          {!sessionPending && !signedIn && (
-            <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
-              <GuestSavePrompt />
-              <Button asChild variant="outline" size="lg" className="h-11 shrink-0">
-                <Link href="/signin?next=/" prefetch={false}>
-                  تسجيل الدخول
-                </Link>
-              </Button>
             </div>
-          )}
+          );
+        })}
+      </div>
+
+      {!sessionPending && !signedIn && (
+        <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+          <GuestSavePrompt />
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="h-11 shrink-0 self-start lg:self-auto"
+          >
+            <Link href="/signin?next=/" prefetch={false}>
+              تسجيل الدخول
+            </Link>
+          </Button>
         </div>
       )}
     </section>

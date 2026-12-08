@@ -5,8 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { NBackFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 import { NBACK_STATE_QUERY_KEY } from "./use-nback-state";
 
 /**
@@ -25,9 +25,7 @@ export function useNBackFinish() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
       void queryClient.invalidateQueries({ queryKey: [NBACK_STATE_QUERY_KEY] });
-      void queryClient.invalidateQueries({
-        queryKey: [LEADERBOARDS_QUERY_KEY, "n_back"],
-      });
+      invalidateGameLeaderboards(queryClient);
     },
   });
 }

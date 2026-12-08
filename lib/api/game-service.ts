@@ -242,7 +242,11 @@ export async function recordGameResult(options: {
     return { ok: false, response: createGameErrorResponse("INTERNAL_ERROR") };
   }
 
-  safeRevalidateLeaderboard(options.game === "speed_blitz" ? "speed_blitz" : "xp");
+  safeRevalidateLeaderboard(
+    options.game === "speed_blitz"
+      ? ["speed_blitz", "xp", "weekly_xp"]
+      : ["xp", "weekly_xp"],
+  );
   return { ok: true, data: parsed.data };
 }
 

@@ -2,7 +2,7 @@ import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import type { GamePostErrorCode } from "@/lib/api/game-post";
 import { sudokuNextResponseSchema, type SudokuNextResponse } from "@/lib/api/sudoku";
 import { formatArabicRemainingSolves } from "@/lib/arabic-format";
-import type { SudokuSize } from "@/lib/game/sudoku";
+import type { SudokuSize } from "@/lib/game/sudoku-core";
 
 /**
  * Client-side reasons a Sudoku puzzle load can fail. Mirrors the route error

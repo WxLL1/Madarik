@@ -5,8 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReverseRecallFinishRequestInput } from "@/lib/api/game-payloads";
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
-import { LEADERBOARDS_QUERY_KEY } from "./use-leaderboard";
-import { ME_QUERY_KEY } from "./use-me";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Signed-in Reverse Sequence Recall submission (PRD §5.15): posts
@@ -23,9 +23,7 @@ export function useReverseRecallFinish() {
     retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
-      void queryClient.invalidateQueries({
-        queryKey: [LEADERBOARDS_QUERY_KEY, "reverse_recall"],
-      });
+      invalidateGameLeaderboards(queryClient);
     },
   });
 }

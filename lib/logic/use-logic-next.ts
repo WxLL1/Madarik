@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {
   fetchLogicNext,

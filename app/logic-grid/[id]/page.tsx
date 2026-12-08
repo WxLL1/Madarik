@@ -18,7 +18,7 @@ import {
   getCachedLogicPuzzleById,
 } from "@/lib/api/public-cache";
 import { publicEnv } from "@/lib/env";
-import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid";
+import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid-core";
 import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
 import { GAME_GUIDES } from "@/lib/seo/game-guides";
 import { buildLogicPuzzleJsonLd } from "@/lib/seo/json-ld";

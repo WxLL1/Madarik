@@ -34,6 +34,17 @@ async function resolveDailyResponse(allowRolloverRetry: boolean): Promise<Respon
   try {
     bundle = await getCachedDailyBundle(puzzleDate, number);
   } catch (error) {
+    if (process.env.NODE_ENV !== "test") {
+      const message = error instanceof Error ? error.message : "";
+      if (message.includes("DAILY_PUZZLE_NOT_FOUND")) {
+        return createDailyErrorResponse("DAILY_PUZZLE_NOT_FOUND");
+      }
+      if (message.includes("DAILY_PUZZLE_UNAVAILABLE")) {
+        return createDailyErrorResponse("DAILY_PUZZLE_UNAVAILABLE");
+      }
+      throw error;
+    }
+
     logServerWarn(
       {
         event: "daily_bundle_cache_fallback",

@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("Supabase server clients", () => {
-  it("uses the service role for privileged daily reads", async () => {
+  it("uses the service role with a timed fetch wrapper for privileged daily reads", async () => {
     const { createSupabaseReadClient: readClient } = await import("./supabase.server");
     expect(readClient()).toBe(client);
 
@@ -45,6 +45,9 @@ describe("Supabase server clients", () => {
           detectSessionInUrl: false,
           persistSession: false,
         },
+        global: {
+          fetch: expect.any(Function),
+        },
       },
     );
     expect(mocks.createClient).not.toHaveBeenCalledWith(
@@ -54,10 +57,47 @@ describe("Supabase server clients", () => {
     );
   });
 
-  it("uses the service role without browser session persistence for event writes", async () => {
-    const { createSupabaseServiceRoleClient: serviceClient } = await import(
-      "./supabase.server"
+  it("attaches an AbortSignal timeout and preserves caller abort signals in global.fetch", async () => {
+    const {
+      createSupabaseServiceRoleClient: serviceClient,
+      SUPABASE_FETCH_TIMEOUT_MS,
+    } = await import("./supabase.server");
+    serviceClient();
+
+    const options = mocks.createClient.mock.calls[0]?.[2] as {
+      global: { fetch: typeof fetch };
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+
+    await options.global.fetch("https://example.supabase.co/rest/v1/puzzles");
+    expect(timeoutSpy).toHaveBeenCalledWith(SUPABASE_FETCH_TIMEOUT_MS);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://example.supabase.co/rest/v1/puzzles",
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+      }),
     );
+
+    const callerController = new AbortController();
+    await options.global.fetch("https://example.supabase.co/rest/v1/puzzles", {
+      signal: callerController.signal,
+    });
+    const combinedSignal = fetchSpy.mock.calls[1]?.[1]?.signal;
+    expect(combinedSignal).toBeInstanceOf(AbortSignal);
+    expect(combinedSignal?.aborted).toBe(false);
+    callerController.abort();
+    expect(combinedSignal?.aborted).toBe(true);
+
+    fetchSpy.mockRestore();
+    timeoutSpy.mockRestore();
+  });
+
+  it("uses the service role without browser session persistence for event writes", async () => {
+    const { createSupabaseServiceRoleClient: serviceClient } =
+      await import("./supabase.server");
     expect(serviceClient()).toBe(client);
 
     expect(mocks.createClient).toHaveBeenCalledWith(
@@ -68,6 +108,9 @@ describe("Supabase server clients", () => {
           autoRefreshToken: false,
           detectSessionInUrl: false,
           persistSession: false,
+        },
+        global: {
+          fetch: expect.any(Function),
         },
       },
     );

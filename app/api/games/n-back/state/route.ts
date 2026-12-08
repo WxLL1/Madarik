@@ -8,7 +8,7 @@ import {
   withGameRoute,
 } from "@/lib/api/game-service";
 import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
-import { buildNBackStateFromRpc } from "@/lib/api/n-back";
+import { fetchNBackStateForUser } from "@/lib/api/user-state-server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 const nbackStateRateLimiter = new DistributedRateLimiter("nback_state", 60, 60_000);
@@ -36,16 +36,10 @@ async function handleGET(): Promise<Response> {
     return createRateLimitErrorResponse(rateLimit.retryAfterSeconds);
   }
 
-  const client = createSupabaseServiceRoleClient();
-  const { data, error } = await client.rpc("get_nback_state", {
-    p_user_id: session.userId,
-  });
-
-  if (error || data === null) {
-    return createGameErrorResponse("INTERNAL_ERROR");
-  }
-
-  const response = buildNBackStateFromRpc(data);
+  const response = await fetchNBackStateForUser(
+    createSupabaseServiceRoleClient(),
+    session.userId,
+  );
   if (response === null) {
     return createGameErrorResponse("INTERNAL_ERROR");
   }

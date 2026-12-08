@@ -2,11 +2,8 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
-import {
-  LEADERBOARDS_QUERY_KEY,
-  ME_QUERY_KEY,
-  SUDOKU_NEXT_QUERY_KEY,
-} from "@/lib/query-keys";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY, SUDOKU_NEXT_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Drops cached Sudoku puzzle/unlock responses whenever the signed-in identity
@@ -20,7 +17,7 @@ export function clearSudokuSessionCache(queryClient: QueryClient): void {
 /**
  * Marks cached Sudoku queries stale without background refetching while the
  * result screen is mounted (SudokuScreen evicts spent tokens once disabled)
- * and refreshes account summary and Sudoku leaderboard queries after a solve.
+ * and refreshes account summary and XP leaderboard queries after a solve.
  */
 export function invalidateSudokuAfterSolve(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({
@@ -28,7 +25,5 @@ export function invalidateSudokuAfterSolve(queryClient: QueryClient): void {
     refetchType: "none",
   });
   void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
-  void queryClient.invalidateQueries({
-    queryKey: [LEADERBOARDS_QUERY_KEY, "sudoku"],
-  });
+  invalidateGameLeaderboards(queryClient);
 }

@@ -26,7 +26,6 @@ import { BlitzSurface } from "./blitz-surface";
 
 interface BlitzStartStateProps {
   readonly signedIn: boolean;
-  readonly currentDisplayName?: string | null;
   readonly statsPending: boolean;
   readonly stateErrorCode: BlitzStateFetchErrorCode | null;
   readonly isRetryingState: boolean;
@@ -46,7 +45,6 @@ interface BlitzStartStateProps {
  */
 export function BlitzStartState({
   signedIn,
-  currentDisplayName,
   statsPending,
   stateErrorCode,
   isRetryingState,
@@ -261,7 +259,6 @@ export function BlitzStartState({
 
         <LeaderboardPanel
           game="speed_blitz"
-          currentDisplayName={currentDisplayName}
           signedIn={signedIn}
           showGuestPrompt={false}
         />

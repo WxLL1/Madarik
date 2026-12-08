@@ -9,6 +9,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { buildAuthHref } from "@/lib/auth-links";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 
+export interface AccountHeaderSummary {
+  readonly displayName: string | null;
+  readonly totalXp: number;
+}
+
 const AccountSignedInMenu = dynamic(
   () => import("./account-signed-in-menu").then((mod) => mod.AccountSignedInMenu),
   {
@@ -23,14 +28,25 @@ const AccountSignedInMenu = dynamic(
  * - Signed-in: dynamically loads AccountSignedInMenu (avatar trigger, rank
  *   dropdown, /profile navigation, and sign-out).
  */
-export function AccountMenu() {
+export function AccountMenu({
+  initialSummary = null,
+}: {
+  readonly initialSummary?: AccountHeaderSummary | null;
+} = {}) {
   const pathname = usePathname();
   const { user, isPending } = useMadarikSession();
 
-  // Reserve the trigger's 44px box during the session fetch: no layout shift,
+  // Reserve the exact rendered box during the session fetch: no layout shift,
   // no guest flash before the real state arrives.
   if (isPending) {
-    return <Skeleton className="size-11 rounded-full" aria-hidden="true" />;
+    return (
+      <Skeleton
+        className={
+          initialSummary !== null ? "size-11 rounded-full" : "h-11 w-28 rounded-md"
+        }
+        aria-hidden="true"
+      />
+    );
   }
 
   if (!user) {
@@ -47,7 +63,7 @@ export function AccountMenu() {
     };
 
     return (
-      <Button asChild className="h-11 min-w-11 px-3 text-sm">
+      <Button asChild className="h-11 w-28 px-3 text-sm">
         <Link href={signInHref} prefetch={false} onClick={trackHeaderClick}>
           تسجيل الدخول
         </Link>
@@ -55,5 +71,5 @@ export function AccountMenu() {
     );
   }
 
-  return <AccountSignedInMenu user={user} />;
+  return <AccountSignedInMenu user={user} initialSummary={initialSummary} />;
 }

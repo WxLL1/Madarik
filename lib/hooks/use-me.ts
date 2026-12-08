@@ -20,13 +20,13 @@ export { ME_QUERY_KEY };
  * first account's numbers. A 401 (expired session) surfaces as a typed
  * UNAUTHORIZED error — an honest guest state, never fabricated data.
  */
-export function useMe() {
+export function useMe(options?: { readonly enabled?: boolean }) {
   const { user, isPending } = useMadarikSession();
 
   return useQuery({
     queryKey: [ME_QUERY_KEY, user?.id ?? null],
     queryFn: () => fetchMe(),
-    enabled: !isPending && user !== null,
+    enabled: (options?.enabled ?? true) && !isPending && user !== null,
     staleTime: 30_000,
     retry: (failureCount, error) =>
       error instanceof MeFetchError && !isRetryableMeFetchErrorCode(error.code)

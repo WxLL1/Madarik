@@ -9,7 +9,7 @@ import {
   isCellEditable,
   rowOf,
   type SudokuSize,
-} from "@/lib/game/sudoku";
+} from "@/lib/game/sudoku-core";
 import {
   moveSudokuSelection,
   type SudokuBoardState,

@@ -128,8 +128,18 @@ async function handlePOST(request: Request): Promise<Response> {
         ) {
           cachedPuzzleId = bundleStage.puzzleId;
         }
-      } catch {
-        // Fallback to direct DB resolution when cache store is unavailable (e.g. unit tests).
+      } catch (error) {
+        if (process.env.NODE_ENV !== "test") {
+          const message = error instanceof Error ? error.message : "";
+          if (
+            message.includes("DAILY_PUZZLE_NOT_FOUND") ||
+            message.includes("DAILY_PUZZLE_UNAVAILABLE")
+          ) {
+            return createGameErrorResponse("PUZZLE_UNAVAILABLE");
+          }
+          throw error;
+        }
+        // Fallback to direct DB resolution when cache store is unavailable in unit tests.
       }
 
       const logicCheck =

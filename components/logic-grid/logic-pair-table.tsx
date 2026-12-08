@@ -5,7 +5,7 @@ import { CheckCircle2Icon, CheckIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
-import type { LogicCategory, LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicCategory, LogicGridSize } from "@/lib/game/logic-grid-core";
 import { logicCellKey, type LogicCellMark } from "@/lib/game/logic-grid-board";
 
 interface LogicPairTableProps {

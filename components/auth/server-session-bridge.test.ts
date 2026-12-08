@@ -91,8 +91,8 @@ describe("toClientSessionUser", () => {
 });
 
 describe("ClientSessionHydrator prop contract", () => {
-  it("only accepts user ({ id, name }) and me — never session or session.token", () => {
-    expectTypeOf<keyof ClientSessionHydratorProps>().toEqualTypeOf<"user" | "me">();
+  it("only accepts user ({ id, name }) — never session, session.token, or duplicate me payloads", () => {
+    expectTypeOf<keyof ClientSessionHydratorProps>().toEqualTypeOf<"user">();
     expectTypeOf<keyof ClientSessionUser>().toEqualTypeOf<"id" | "name">();
     expectTypeOf<
       ClientSessionHydratorProps["user"]
@@ -107,14 +107,14 @@ describe("ClientSessionHydrator prop contract", () => {
 });
 
 describe("ServerSessionBridge", () => {
-  it("passes null user and null me for guests", async () => {
+  it("passes null user for guests", async () => {
     mocks.getSession.mockResolvedValue(null);
 
     const element = await ServerSessionBridge();
 
     expect(element.type).toBe(ClientSessionHydrator);
-    expect(element.props).toEqual({ user: null, me: null });
-    expect(Object.keys(element.props)).toEqual(["user", "me"]);
+    expect(element.props).toEqual({ user: null });
+    expect(Object.keys(element.props)).toEqual(["user"]);
   });
 
   it("handles getSession failures gracefully as guest", async () => {
@@ -123,23 +123,21 @@ describe("ServerSessionBridge", () => {
     const element = await ServerSessionBridge();
 
     expect(element.type).toBe(ClientSessionHydrator);
-    expect(element.props).toEqual({ user: null, me: null });
+    expect(element.props).toEqual({ user: null });
   });
 
-  it("passes strictly { id, name } to ClientSessionHydrator and strips session token, IP, UA, and email", async () => {
+  it("passes strictly { id, name } to ClientSessionHydrator and strips session token, IP, UA, and email without duplicating MeResponse", async () => {
     mocks.getSession.mockResolvedValue(fullServerSession);
-    mocks.getCachedRequestMeSummary.mockResolvedValue(sampleMe);
 
     const element = await ServerSessionBridge();
 
     expect(element.type).toBe(ClientSessionHydrator);
-    expect(Object.keys(element.props)).toEqual(["user", "me"]);
+    expect(Object.keys(element.props)).toEqual(["user"]);
     expect(element.props.user).toEqual({
       id: "user-42",
       name: "خالد العتيبي",
     });
     expect(Object.keys(element.props.user)).toEqual(["id", "name"]);
-    expect(element.props.me).toEqual(sampleMe);
 
     const serialized = JSON.stringify(element.props);
     expect(serialized).not.toContain(SECRET_TOKEN);

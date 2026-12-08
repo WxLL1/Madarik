@@ -77,8 +77,11 @@ async function handleGET(request: Request): Promise<Response> {
           "Cache-Control": "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
         },
       });
-    } catch {
-      // Fall back to direct RPC when Next cache store is unavailable (e.g. unit tests).
+    } catch (error) {
+      if (process.env.NODE_ENV !== "test") {
+        throw error;
+      }
+      // Fall back to direct RPC when Next cache store is unavailable in unit tests.
     }
   }
 

@@ -80,7 +80,7 @@ async function handlePOST(request: Request): Promise<Response> {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
 
-  safeRevalidateLeaderboard();
+  safeRevalidateLeaderboard(["speed_blitz", "xp", "weekly_xp"]);
   return createGameSuccessResponse({
     run: {
       runId: summary.data.run_id,

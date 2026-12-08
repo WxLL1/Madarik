@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { domMax, LazyMotion, m, useReducedMotion } from "motion/react";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import {
   ArrowRightIcon,
   CircleCheckIcon,
@@ -212,10 +212,15 @@ export function WordConnectionsBoard({
           ))}
         </div>
       )}
-      <LazyMotion features={domMax}>
+      <LazyMotion features={domAnimation}>
         <ul className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="كلمات اللغز">
           {gameState.remainingWords.map((word) => (
-            <m.li key={word} layout={reducedMotion !== true}>
+            <m.li
+              key={word}
+              initial={reducedMotion === true ? false : { opacity: 0.9, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.16 }}
+            >
               <DailyTile
                 word={word}
                 selected={gameState.selectedWords.includes(word)}

@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { getGamePostMessage, type GamePostErrorCode } from "@/lib/api/game-post";
-import type { BlitzQuestionType } from "@/lib/game/speed-blitz";
+import type { BlitzQuestionType } from "@/lib/game/speed-blitz-core";
 import {
   formatBlitzCountdown,
   parseBlitzQuestionDisplay,
@@ -44,11 +44,204 @@ const QUESTION_TYPE_LABELS: Readonly<Record<BlitzQuestionType, string>> = {
   pattern: "إكمال النمط",
 };
 
+const BLITZ_TIMER_CRITICAL_MS = 10_000;
+
+interface BlitzCountdownTimerProps {
+  readonly durationMs: number;
+  readonly stopped: boolean;
+  readonly onTimeUp: () => void;
+}
+
 /**
- * Active 90-second Speed Blitz loop (PRD §5.16): monotonic countdown timer,
- * GPU-only linear scaleX progress bar with reduced-motion fallback, instant
- * per-answer server ack reconciliation, and 1–4 keyboard shortcuts with zero
- * animation on rapid question swaps or answer buttons.
+ * Isolated 1 Hz countdown badge so 1-second ticks never re-render the
+ * surrounding Speed Blitz question, buttons, or score UI. Syncs immediately
+ * when a backgrounded tab becomes visible again.
+ */
+function BlitzCountdownTimer({
+  durationMs,
+  stopped,
+  onTimeUp,
+}: BlitzCountdownTimerProps) {
+  const startedPerfRef = useRef<number | null>(null);
+  const timeUpFiredRef = useRef(false);
+  const onTimeUpRef = useRef(onTimeUp);
+  const [remainingSeconds, setRemainingSeconds] = useState(() =>
+    Math.ceil(durationMs / 1000),
+  );
+
+  useEffect(() => {
+    onTimeUpRef.current = onTimeUp;
+  }, [onTimeUp]);
+
+  useEffect(() => {
+    if (stopped) {
+      return;
+    }
+
+    const origin = startedPerfRef.current ?? performance.now();
+    startedPerfRef.current = origin;
+
+    let tickTimeout: number | null = null;
+    let expireTimeout: number | null = null;
+
+    const triggerTimeUp = () => {
+      if (timeUpFiredRef.current) {
+        return;
+      }
+      timeUpFiredRef.current = true;
+      setRemainingSeconds(0);
+      onTimeUpRef.current();
+    };
+
+    const syncClock = () => {
+      if (tickTimeout !== null) {
+        window.clearTimeout(tickTimeout);
+        tickTimeout = null;
+      }
+      if (expireTimeout !== null) {
+        window.clearTimeout(expireTimeout);
+        expireTimeout = null;
+      }
+
+      const elapsed = Math.max(0, performance.now() - origin);
+      const remaining = Math.max(0, durationMs - elapsed);
+      setRemainingSeconds(Math.ceil(remaining / 1000));
+
+      if (remaining <= 0) {
+        triggerTimeUp();
+        return;
+      }
+
+      expireTimeout = window.setTimeout(triggerTimeUp, remaining);
+      const msToNextSecondBoundary = remaining % 1000;
+      const delay = (msToNextSecondBoundary === 0 ? 1000 : msToNextSecondBoundary) + 16;
+      tickTimeout = window.setTimeout(syncClock, Math.min(remaining, delay));
+    };
+
+    syncClock();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncClock();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      if (tickTimeout !== null) {
+        window.clearTimeout(tickTimeout);
+      }
+      if (expireTimeout !== null) {
+        window.clearTimeout(expireTimeout);
+      }
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [durationMs, stopped]);
+
+  const formatted = formatBlitzCountdown(remainingSeconds * 1000);
+  const isCriticalTime = remainingSeconds * 1000 <= BLITZ_TIMER_CRITICAL_MS;
+
+  return (
+    <div
+      role="timer"
+      aria-label={`الوقت المتبقي ${formatted}`}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-base font-bold leading-snug sm:px-3",
+        isCriticalTime
+          ? "border-destructive/50 bg-destructive/10 text-destructive"
+          : "border-primary/40 bg-primary/10 text-primary",
+      )}
+    >
+      <ClockIcon className="size-4" aria-hidden="true" />
+      <bdi className="tabular-nums">{formatted}</bdi>
+    </div>
+  );
+}
+
+interface BlitzRunProgressStripProps {
+  readonly durationMs: number;
+  readonly reducedMotion: boolean;
+}
+
+/**
+ * GPU-only linear scaleX progress bar that re-anchors to wall-clock elapsed
+ * time whenever a backgrounded tab returns to visibility.
+ */
+function BlitzRunProgressStrip({
+  durationMs,
+  reducedMotion,
+}: BlitzRunProgressStripProps) {
+  const startedPerfRef = useRef<number | null>(null);
+  const [barSync, setBarSync] = useState<{
+    readonly key: number;
+    readonly startScale: number;
+    readonly durationSeconds: number;
+  }>(() => ({
+    key: 0,
+    startScale: 1,
+    durationSeconds: durationMs / 1000,
+  }));
+
+  useEffect(() => {
+    if (reducedMotion) {
+      return;
+    }
+
+    const origin = startedPerfRef.current ?? performance.now();
+    startedPerfRef.current = origin;
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+      const elapsed = Math.max(0, performance.now() - origin);
+      const remaining = Math.max(0, durationMs - elapsed);
+      setBarSync((previous) => ({
+        key: previous.key + 1,
+        startScale: Math.max(0, Math.min(1, remaining / durationMs)),
+        durationSeconds: Math.max(0, remaining / 1000),
+      }));
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [durationMs, reducedMotion]);
+
+  return (
+    <LazyMotion features={domAnimation}>
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+      >
+        {reducedMotion ? (
+          <div className="h-full w-full bg-primary/45" />
+        ) : (
+          <>
+            <m.div
+              key={barSync.key}
+              initial={{ transform: `scaleX(${barSync.startScale})` }}
+              animate={{ transform: "scaleX(0)" }}
+              transition={{
+                duration: barSync.durationSeconds,
+                ease: "linear",
+              }}
+              className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+            />
+            <div className="hidden h-full w-full bg-primary/45 motion-reduce:block" />
+          </>
+        )}
+      </div>
+    </LazyMotion>
+  );
+}
+
+/**
+ * Active 90-second Speed Blitz loop (PRD §5.16): isolated 1 Hz countdown leaf,
+ * GPU-only linear scaleX progress bar with reduced-motion + visibility re-sync,
+ * instant per-answer server ack reconciliation, and 1–4 keyboard shortcuts with
+ * zero animation on rapid question swaps or answer buttons.
  */
 export function BlitzPlayStage({
   run,
@@ -60,51 +253,20 @@ export function BlitzPlayStage({
   onEndEarly,
 }: BlitzPlayStageProps) {
   const reducedMotion = useReducedMotion() === true;
-  const startedPerfRef = useRef<number | null>(null);
-  const timeUpFiredRef = useRef(false);
+  const [timeUp, setTimeUp] = useState(false);
   const onTimeUpRef = useRef(onTimeUp);
-  const [remainingMs, setRemainingMs] = useState(BLITZ_RUN_DURATION_MS);
 
   useEffect(() => {
     onTimeUpRef.current = onTimeUp;
   }, [onTimeUp]);
 
-  useEffect(() => {
-    const startPerf = performance.now();
-    startedPerfRef.current = startPerf;
-    timeUpFiredRef.current = false;
-
-    const syncClock = () => {
-      const origin = startedPerfRef.current ?? startPerf;
-      const nextRemaining = Math.max(
-        0,
-        BLITZ_RUN_DURATION_MS - (performance.now() - origin),
-      );
-      setRemainingMs(nextRemaining);
-
-      if (nextRemaining <= 0 && !timeUpFiredRef.current) {
-        timeUpFiredRef.current = true;
-        onTimeUpRef.current();
-      }
-    };
-
-    const interval = window.setInterval(syncClock, 100);
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        syncClock();
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, []);
+  const handleTimerExpire = () => {
+    setTimeUp(true);
+    onTimeUpRef.current();
+  };
 
   const question = run.currentQuestion;
-  const inputsDisabled =
-    answerPending || finishing || remainingMs <= 0 || question === null;
+  const inputsDisabled = answerPending || finishing || timeUp || question === null;
 
   useEffect(() => {
     if (inputsDisabled || question === null) {
@@ -140,26 +302,17 @@ export function BlitzPlayStage({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [inputsDisabled, question, onAnswer]);
 
-  const isCriticalTime = remainingMs <= 10_000;
   const display =
     question !== null ? parseBlitzQuestionDisplay(question.payload) : null;
 
   return (
     <BlitzSurface aria-label="جولة التحدّي السريع">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="timer"
-          aria-label={`الوقت المتبقي ${formatBlitzCountdown(remainingMs)}`}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-base font-bold leading-snug sm:px-3",
-            isCriticalTime
-              ? "border-destructive/50 bg-destructive/10 text-destructive"
-              : "border-primary/40 bg-primary/10 text-primary",
-          )}
-        >
-          <ClockIcon className="size-4" aria-hidden="true" />
-          <bdi className="tabular-nums">{formatBlitzCountdown(remainingMs)}</bdi>
-        </div>
+        <BlitzCountdownTimer
+          durationMs={BLITZ_RUN_DURATION_MS}
+          stopped={finishing || timeUp}
+          onTimeUp={handleTimerExpire}
+        />
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <div className="rounded-lg border bg-card px-2 py-1 text-center sm:px-2.5">
@@ -200,29 +353,10 @@ export function BlitzPlayStage({
       </div>
 
       {/* 90-second run progress strip: GPU-only linear scaleX with static reduced-motion fallback. */}
-      <LazyMotion features={domAnimation}>
-        <div
-          aria-hidden="true"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-        >
-          {reducedMotion ? (
-            <div className="h-full w-full bg-primary/45" />
-          ) : (
-            <>
-              <m.div
-                initial={{ transform: "scaleX(1)" }}
-                animate={{ transform: "scaleX(0)" }}
-                transition={{
-                  duration: BLITZ_RUN_DURATION_MS / 1000,
-                  ease: "linear",
-                }}
-                className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-              />
-              <div className="hidden h-full w-full bg-primary/45 motion-reduce:block" />
-            </>
-          )}
-        </div>
-      </LazyMotion>
+      <BlitzRunProgressStrip
+        durationMs={BLITZ_RUN_DURATION_MS}
+        reducedMotion={reducedMotion}
+      />
 
       <div className="flex items-center justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
         <span>

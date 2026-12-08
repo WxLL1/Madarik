@@ -16,8 +16,8 @@ import {
   type BlitzIssuedQuestion,
   type BlitzRunMode,
 } from "@/lib/game/speed-blitz-run";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 import { BLITZ_STATE_QUERY_KEY } from "./use-blitz-state";
 
 export interface StartedBlitzRun {
@@ -142,7 +142,7 @@ export function useBlitzFinish() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
       void queryClient.invalidateQueries({ queryKey: [BLITZ_STATE_QUERY_KEY] });
-      void queryClient.invalidateQueries({ queryKey: [LEADERBOARDS_QUERY_KEY] });
+      invalidateGameLeaderboards(queryClient, { includeSpeedBlitz: true });
     },
   });
 }

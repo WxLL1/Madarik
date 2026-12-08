@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2Icon,
   Link2Icon,
@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { LogicCatalogItem } from "@/lib/api/logic";
-import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid";
+import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid-core";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { fetchLogicNext } from "@/lib/logic/fetch-logic-next";
 import {
@@ -199,20 +199,36 @@ export function LogicPuzzlePicker({
     [dialogSize, paginated.items],
   );
 
+  const prefetchTimerRef = useRef<number | null>(null);
+
+  const cancelPendingPrefetch = () => {
+    if (prefetchTimerRef.current !== null) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelPendingPrefetch, []);
+
   const prefetchPuzzle = (item: LogicCatalogItem) => {
-    void queryClient.prefetchQuery({
-      queryKey: buildLogicNextQueryKey({
-        userId,
-        size: null,
-        puzzleId: item.id,
-        round: 0,
-      }),
-      queryFn: () => fetchLogicNext({ size: null, puzzleId: item.id }),
-      staleTime: Infinity,
-    });
+    cancelPendingPrefetch();
+    prefetchTimerRef.current = window.setTimeout(() => {
+      prefetchTimerRef.current = null;
+      void queryClient.prefetchQuery({
+        queryKey: buildLogicNextQueryKey({
+          userId,
+          size: null,
+          puzzleId: item.id,
+          round: 0,
+        }),
+        queryFn: () => fetchLogicNext({ size: null, puzzleId: item.id }),
+        staleTime: Infinity,
+      });
+    }, 150);
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
+    cancelPendingPrefetch();
     if (nextOpen) {
       setDialogSize(activeSizeFilter);
       setSolvedFilter("all");
@@ -223,6 +239,7 @@ export function LogicPuzzlePicker({
   };
 
   const handleSelectPuzzle = (item: LogicCatalogItem) => {
+    cancelPendingPrefetch();
     setOpen(false);
     onSelectPuzzle(item);
   };

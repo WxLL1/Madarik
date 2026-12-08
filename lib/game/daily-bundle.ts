@@ -4,6 +4,8 @@ import {
   DAILY_DIFFICULTY_SEQUENCE,
   DAILY_STAGE_COUNT,
   DAILY_STAGE_DIFFICULTIES,
+  DAILY_STAGE_DIFFICULTY_LABELS,
+  DAILY_STAGE_GAME_LABELS,
   DAILY_STAGE_GAMES,
   type DailyStageDifficulty,
   type DailyStageGame,
@@ -19,26 +21,11 @@ export {
   DAILY_DIFFICULTY_SEQUENCE,
   DAILY_STAGE_COUNT,
   DAILY_STAGE_DIFFICULTIES,
+  DAILY_STAGE_DIFFICULTY_LABELS,
+  DAILY_STAGE_GAME_LABELS,
   DAILY_STAGE_GAMES,
   type DailyStageDifficulty,
   type DailyStageGame,
-};
-
-export const DAILY_STAGE_GAME_LABELS: Readonly<Record<DailyStageGame, string>> = {
-  word_connections: "الربط اللغوي",
-  matrix: "ذاكرة المصفوفة",
-  sudoku: "سودوكو",
-  logic_grid: "الألغاز المنطقية",
-  n_back: "N-Back",
-  reverse_recall: "الاستدعاء العكسي",
-};
-
-export const DAILY_STAGE_DIFFICULTY_LABELS: Readonly<
-  Record<DailyStageDifficulty, string>
-> = {
-  easy: "سهل",
-  medium: "متوسط",
-  hard: "صعب",
 };
 
 export const DAILY_WORD_CONNECTIONS_MISTAKES: Readonly<

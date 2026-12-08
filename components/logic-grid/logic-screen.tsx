@@ -35,7 +35,7 @@ import {
 } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { LogicCatalogItem, LogicNextPuzzle } from "@/lib/api/logic";
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 import {
   countLogicPrimaryProgress,
   createLogicBoardState,
@@ -92,7 +92,9 @@ function LogicHeader({
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Heading className="text-2xl font-bold leading-snug">الألغاز المنطقية</Heading>
+          <Heading className="text-2xl font-bold leading-snug">
+            الألغاز المنطقية
+          </Heading>
           {size !== undefined && (
             <Badge variant="secondary" className="tabular-nums">
               <bdi>
@@ -124,13 +126,14 @@ function LogicLoadingBody() {
         <Skeleton className="h-11 rounded-lg" />
       </div>
       <div
-        className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
+        className="grid min-h-80 grid-cols-1 gap-5 lg:min-h-[42rem] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:items-start lg:gap-6"
         aria-hidden="true"
       >
-        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-72 w-full rounded-xl" />
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-56 w-full rounded-xl" />
-          <Skeleton className="h-56 w-full rounded-xl" />
+          <Skeleton className="h-80 w-full rounded-xl" />
+          <Skeleton className="h-80 w-full rounded-xl" />
+          <Skeleton className="h-80 w-full rounded-xl" />
         </div>
       </div>
       <p className="sr-only">جارٍ تحميل اللغز المنطقي…</p>

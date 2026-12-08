@@ -6,7 +6,7 @@ import {
   type LogicGridSize,
   type LogicPayload,
   type LogicRelation,
-} from "@/lib/game/logic-grid";
+} from "@/lib/game/logic-grid-core";
 
 /** Tri-state association mark in a Logic Grid sub-table (PRD §5.13). */
 export type LogicCellMark = "unknown" | "yes" | "no";

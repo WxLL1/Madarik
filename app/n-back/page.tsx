@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
+import {
+  NBackPrefetch,
+  NBackPrefetchFallback,
+} from "@/components/n-back/nback-prefetch";
 import { NBackScreen } from "@/components/n-back/nback-screen";
 import { GameGuideSection } from "@/components/seo/game-guide-section";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -30,7 +35,11 @@ export default function NBackPage() {
           ogImagePath: "/api/og?game=n_back",
         })}
       />
-      <NBackScreen />
+      <Suspense fallback={<NBackPrefetchFallback />}>
+        <NBackPrefetch>
+          <NBackScreen />
+        </NBackPrefetch>
+      </Suspense>
       <GameGuideSection game="n_back" />
     </>
   );

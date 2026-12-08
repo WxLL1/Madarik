@@ -33,15 +33,25 @@ import {
   buildBlitzStateResponse,
   type BlitzStateResponse,
 } from "@/lib/api/speed-blitz";
+import { buildNBackStateFromRpc, type NBackStateResponse } from "@/lib/api/n-back";
 import {
   getCachedLogicBaseCatalog,
   getCachedLogicPuzzleById,
   getCachedWordConnectionsPool,
 } from "@/lib/api/public-cache";
 import { logServerError } from "@/lib/api/server-log";
+import {
+  sudokuNextResponseSchema,
+  type SudokuNextResponse,
+  type SudokuUnlocksSummary,
+} from "@/lib/api/sudoku";
+import { createSudokuChallengeToken } from "@/lib/api/sudoku-challenge-token";
 import type { WordConnectionsNextResponse } from "@/lib/api/word-connections";
 import { getRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
+import type { SudokuSize } from "@/lib/game/sudoku";
+import { generateUniqueSudoku } from "@/lib/game/sudoku-generator";
+import { resolveSudokuUnlocks, type SudokuSolves } from "@/lib/progression/adaptive";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
@@ -288,37 +298,32 @@ async function fetchApprovedLogicPuzzleById(
   };
 }
 
-const solvedLogicResultRowSchema = z.strictObject({
-  payload: z.strictObject({
-    puzzle_id: z.number().int().positive(),
-  }),
-});
-
-const solvedWordConnectionsRowSchema = z.strictObject({
-  payload: z.strictObject({
-    puzzle_id: z.uuid(),
-  }),
+const solvedPuzzleIdRowSchema = z.strictObject({
+  puzzle_id: z.string().min(1),
 });
 
 async function fetchSolvedLogicIds(
   client: SupabaseClient<Database>,
   userId: string,
 ): Promise<Set<number> | null> {
-  const { data, error } = await client
-    .from("game_results")
-    .select("payload")
-    .eq("user_id", userId)
-    .eq("game", "logic_grid");
+  const { data, error } = await client.rpc("get_user_solved_puzzle_ids", {
+    p_user: userId,
+    p_game: "logic_grid",
+  });
 
-  if (error) {
+  if (error || !Array.isArray(data)) {
     return null;
   }
 
   const solved = new Set<number>();
-  for (const row of data ?? []) {
-    const parsed = solvedLogicResultRowSchema.safeParse(row);
-    if (parsed.success) {
-      solved.add(parsed.data.payload.puzzle_id);
+  for (const row of data) {
+    const parsed = solvedPuzzleIdRowSchema.safeParse(row);
+    if (!parsed.success) {
+      continue;
+    }
+    const id = Number(parsed.data.puzzle_id);
+    if (Number.isSafeInteger(id) && id > 0) {
+      solved.add(id);
     }
   }
   return solved;
@@ -431,12 +436,10 @@ export async function fetchCachedWordConnectionsNextForUser(options: {
     getCachedWordConnectionsPool(today),
     userId !== null
       ? Promise.resolve().then(() =>
-          client
-            .from("game_results")
-            .select("payload")
-            .eq("user_id", userId)
-            .eq("game", "word_connections")
-            .eq("score", 1),
+          client.rpc("get_user_solved_puzzle_ids", {
+            p_user: userId,
+            p_game: "word_connections",
+          }),
         )
       : Promise.resolve(null),
   ]);
@@ -455,16 +458,19 @@ export async function fetchCachedWordConnectionsNextForUser(options: {
     return null;
   }
 
-  if (solvedResult !== null && solvedResult.error) {
+  if (
+    solvedResult !== null &&
+    (solvedResult.error || !Array.isArray(solvedResult.data))
+  ) {
     return null;
   }
 
   const poolIds = new Set(pool.map((item) => item.id));
   const solvedIds = new Set<string>();
   for (const row of solvedResult?.data ?? []) {
-    const parsed = solvedWordConnectionsRowSchema.safeParse(row);
-    if (parsed.success && poolIds.has(parsed.data.payload.puzzle_id)) {
-      solvedIds.add(parsed.data.payload.puzzle_id);
+    const parsed = solvedPuzzleIdRowSchema.safeParse(row);
+    if (parsed.success && poolIds.has(parsed.data.puzzle_id)) {
+      solvedIds.add(parsed.data.puzzle_id);
     }
   }
 
@@ -492,6 +498,119 @@ export async function fetchCachedWordConnectionsNextForUser(options: {
           })
         : null,
   };
+}
+
+export async function fetchNBackStateForUser(
+  client: SupabaseClient<Database>,
+  userId: string,
+): Promise<NBackStateResponse | null> {
+  const { data, error } = await client.rpc("get_nback_state", {
+    p_user_id: userId,
+  });
+
+  if (error || data === null) {
+    return null;
+  }
+
+  return buildNBackStateFromRpc(data);
+}
+
+const sudokuSolvesRpcSchema = z.strictObject({
+  "4": z.number().int().min(0),
+  "6": z.number().int().min(0),
+  "9": z.number().int().min(0),
+});
+
+function toSudokuUnlocksSummary(solves: SudokuSolves): {
+  readonly unlocked: ReturnType<typeof resolveSudokuUnlocks>["unlocked"];
+  readonly summary: SudokuUnlocksSummary;
+} {
+  const unlocks = resolveSudokuUnlocks(solves);
+  return {
+    unlocked: unlocks.unlocked,
+    summary: {
+      unlocked: {
+        "4": unlocks.unlocked[4],
+        "6": unlocks.unlocked[6],
+        "9": unlocks.unlocked[9],
+      },
+      solves: {
+        "4": solves[4],
+        "6": solves[6],
+        "9": solves[9],
+      },
+      remainingToNext: unlocks.remainingToNext,
+    },
+  };
+}
+
+export type SudokuNextServerResult =
+  | { readonly ok: true; readonly data: SudokuNextResponse }
+  | {
+      readonly ok: false;
+      readonly code: "ADAPTIVE_LOCKED";
+      readonly remainingToNext: number;
+    }
+  | { readonly ok: false; readonly code: "PUZZLE_UNAVAILABLE" };
+
+export async function fetchSudokuNextForUser(options: {
+  readonly userId: string | null;
+  readonly requestedSize: SudokuSize;
+  readonly getClient?: () => SupabaseClient<Database>;
+}): Promise<SudokuNextServerResult> {
+  let solves: SudokuSolves = { 4: 0, 6: 0, 9: 0 };
+
+  if (options.userId !== null) {
+    const client = options.getClient
+      ? options.getClient()
+      : createSupabaseServiceRoleClient();
+    const { data, error } = await client.rpc("get_sudoku_solves", {
+      p_user_id: options.userId,
+    });
+
+    if (error) {
+      return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+    }
+
+    const parsedSolves = sudokuSolvesRpcSchema.safeParse(data);
+    if (!parsedSolves.success) {
+      return { ok: false, code: "PUZZLE_UNAVAILABLE" };
+    }
+
+    solves = {
+      4: parsedSolves.data["4"],
+      6: parsedSolves.data["6"],
+      9: parsedSolves.data["9"],
+    };
+  }
+
+  const { unlocked, summary } = toSudokuUnlocksSummary(solves);
+  if (!unlocked[options.requestedSize]) {
+    return {
+      ok: false,
+      code: "ADAPTIVE_LOCKED",
+      remainingToNext: summary.remainingToNext ?? 0,
+    };
+  }
+
+  const generated = generateUniqueSudoku(options.requestedSize);
+  const challengeToken = createSudokuChallengeToken({
+    userId: options.userId,
+    size: generated.size,
+    solution: generated.solution,
+  });
+
+  const payload = sudokuNextResponseSchema.parse({
+    puzzle: {
+      challenge_token: challengeToken,
+      size: generated.size,
+      payload: { givens: generated.givens },
+    },
+    repeat: false,
+    unlocks: summary,
+  });
+
+  return { ok: true, data: payload };
 }
 
 export async function fetchLogicNextForUser(options: {

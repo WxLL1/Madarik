@@ -11,21 +11,16 @@
 
 import { z } from "zod";
 
-export type BlitzQuestionTier = 1 | 2 | 3;
+import {
+  BLITZ_ARITHMETIC_OPERATORS,
+  BLITZ_OPTION_COUNT,
+  BLITZ_QUESTION_TYPES,
+  type ArithmeticOperator,
+  type BlitzQuestionTier,
+  type BlitzQuestionType,
+} from "./speed-blitz-core";
 
-export const BLITZ_TIERS = [1, 2, 3] as const;
-
-export const BLITZ_QUESTION_TYPES = [
-  "arithmetic",
-  "sequence",
-  "odd_one_out",
-  "pattern",
-] as const;
-
-export type BlitzQuestionType = (typeof BLITZ_QUESTION_TYPES)[number];
-
-/** Every question shows exactly four choices. */
-export const BLITZ_OPTION_COUNT = 4;
+export * from "./speed-blitz-core";
 
 const nonEmptyTextSchema = z
   .string()
@@ -44,11 +39,6 @@ export const optionTextSchema = z
     "Must use Western digits 0-9, never Arabic-Indic numerals",
   )
   .refine((value) => value.length <= 60, "Must stay within 60 characters");
-
-/** Display glyphs for the arithmetic operators (proper −, ×, ÷ signs). */
-export const BLITZ_ARITHMETIC_OPERATORS = ["+", "−", "×", "÷"] as const;
-
-export type ArithmeticOperator = (typeof BLITZ_ARITHMETIC_OPERATORS)[number];
 
 export const blitzArithmeticPayloadSchema = z.strictObject({
   kind: z.literal("arithmetic"),

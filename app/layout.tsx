@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { DirectionProvider } from "@/components/ui/direction";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Toaster } from "@/components/ui/sonner";
+import { DeferredToaster } from "@/components/deferred-toaster";
 import { FirstVisitTracker } from "@/components/first-visit-tracker";
 import { GuestRunAutoClaimer } from "@/components/guest-run-auto-claimer";
 import { MobileBottomNav } from "@/components/pwa/mobile-bottom-nav";
@@ -89,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 accountMenu={
                   <Suspense
                     fallback={
-                      <Skeleton className="size-11 rounded-full" aria-hidden="true" />
+                      <Skeleton className="h-11 w-28 rounded-md" aria-hidden="true" />
                     }
                   >
                     <ServerAccountMenu />
@@ -103,7 +103,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <main className="flex flex-1 flex-col">{children}</main>
               <SiteFooter />
               <MobileBottomNav />
-              <Toaster position="bottom-center" />
+              <DeferredToaster position="bottom-center" />
               <FirstVisitTracker />
               <ServiceWorkerRegister />
             </QueryProvider>

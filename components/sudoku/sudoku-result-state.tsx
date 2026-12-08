@@ -13,7 +13,7 @@ import type { MeResponse } from "@/lib/api/me";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { publicEnv } from "@/lib/env";
 import { buildSudokuShareText, formatElapsedTime } from "@/lib/game/share";
-import type { SudokuSize } from "@/lib/game/sudoku";
+import type { SudokuSize } from "@/lib/game/sudoku-core";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { SudokuSurface } from "./sudoku-surface";

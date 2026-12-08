@@ -9,7 +9,7 @@ import { SudokuKeypad } from "@/components/sudoku/sudoku-keypad";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { verifyDailyStage } from "@/lib/daily/verify-daily-stage";
 import type { DailyStageOutcome, DailySudokuStage } from "@/lib/game/daily-bundle";
-import { isCellEditable } from "@/lib/game/sudoku";
+import { isCellEditable } from "@/lib/game/sudoku-core";
 import {
   clearSudokuCell,
   countSudokuRemainingCells,

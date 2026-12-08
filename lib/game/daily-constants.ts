@@ -29,3 +29,20 @@ export const DAILY_DIFFICULTY_SEQUENCE: readonly DailyStageDifficulty[] = [
 ] as const;
 
 export const DAILY_STAGE_COUNT = 6;
+
+export const DAILY_STAGE_GAME_LABELS: Readonly<Record<DailyStageGame, string>> = {
+  word_connections: "الربط اللغوي",
+  matrix: "ذاكرة المصفوفة",
+  sudoku: "سودوكو",
+  logic_grid: "الألغاز المنطقية",
+  n_back: "N-Back",
+  reverse_recall: "الاستدعاء العكسي",
+};
+
+export const DAILY_STAGE_DIFFICULTY_LABELS: Readonly<
+  Record<DailyStageDifficulty, string>
+> = {
+  easy: "سهل",
+  medium: "متوسط",
+  hard: "صعب",
+};

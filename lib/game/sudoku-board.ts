@@ -6,7 +6,7 @@ import {
   isCompleteSolution,
   rowOf,
   type SudokuSize,
-} from "@/lib/game/sudoku";
+} from "@/lib/game/sudoku-core";
 import { resolveSudokuUnlocks } from "@/lib/progression/adaptive";
 import type { SudokuUnlocksSummary } from "@/lib/api/sudoku";
 

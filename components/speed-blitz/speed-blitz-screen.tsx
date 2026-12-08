@@ -49,7 +49,6 @@ export function SpeedBlitzScreen() {
   const { user, isPending: sessionPending } = useMadarikSession();
   const signedIn = user !== null;
   const me = useMe();
-  const currentDisplayName = me.data?.profile.displayName ?? user?.name ?? null;
   const blitzState = useBlitzState();
   const startMutation = useBlitzStart();
   const answerMutation = useBlitzAnswer();
@@ -295,23 +294,17 @@ export function SpeedBlitzScreen() {
             answer,
           });
 
-          let shouldFinishExhausted = false;
           commitActiveRun((previous) => {
             if (previous === null || previous.instanceId !== current.instanceId) {
               return previous;
             }
             const nextSession = applyBlitzAnswerAck(previous.session, outcome.ack);
-            shouldFinishExhausted = nextSession.exhausted;
             return {
               ...previous,
               session: nextSession,
               guestToken: outcome.nextGuestToken ?? previous.guestToken,
             };
           });
-
-          if (shouldFinishExhausted) {
-            void finalizeRun(false);
-          }
         } catch (error) {
           const code =
             error instanceof GamePostError ? error.code : ("INTERNAL_ERROR" as const);
@@ -389,7 +382,6 @@ export function SpeedBlitzScreen() {
     return (
       <BlitzStartState
         signedIn={signedIn}
-        currentDisplayName={currentDisplayName}
         statsPending={statsPending}
         stateErrorCode={stateErrorCode}
         isRetryingState={blitzState.isFetching}
@@ -456,7 +448,6 @@ export function SpeedBlitzScreen() {
         isNewPersonalBest={isNewPersonalBest}
         weeklyBestScore={displayedWeeklyBest}
         remainingRunsToday={remainingRunsToday}
-        currentDisplayName={currentDisplayName}
         finishPending={finishMutation.isPending}
         finishFailure={finishFailure}
         finishResult={finishResult}

@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { SudokuNextPuzzle, SudokuUnlocksSummary } from "@/lib/api/sudoku";
-import { isCellEditable, type SudokuSize } from "@/lib/game/sudoku";
+import { isCellEditable, type SudokuSize } from "@/lib/game/sudoku-core";
 import {
   applyOptimisticSudokuSolve,
   clearSudokuCell,

@@ -123,6 +123,60 @@ function MedalBadgeIcon({ tier }: { readonly tier: DailyMedalTier }) {
 }
 
 /**
+ * Isolated client-mounted 1 Hz Riyadh midnight countdown leaf so updating
+ * every second never re-renders the finished daily result card or share UI.
+ */
+function DailyMidnightCountdown({
+  userTimezone,
+}: {
+  readonly userTimezone: string | null;
+}) {
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const syncClock = () => setNowMs(Date.now());
+    const initialFrame = window.requestAnimationFrame(syncClock);
+    const interval = window.setInterval(syncClock, 1000);
+    return () => {
+      window.cancelAnimationFrame(initialFrame);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const nextPuzzleInMs =
+    nowMs === null
+      ? null
+      : Math.max(0, getNextRiyadhMidnight(new Date(nowMs)).getTime() - nowMs);
+  const localizedMidnight =
+    nowMs !== null && userTimezone !== null
+      ? formatLocalizedRiyadhMidnight(new Date(nowMs), userTimezone)
+      : null;
+
+  return (
+    <p className="text-sm leading-relaxed text-muted-foreground">
+      {nextPuzzleInMs !== null ? (
+        <>
+          لغز جديد بعد{" "}
+          <bdi className="tabular-nums font-semibold text-foreground">
+            {formatCountdown(nextPuzzleInMs)}
+          </bdi>{" "}
+          عند منتصف الليل بتوقيت الرياض
+          {localizedMidnight !== null ? (
+            <>
+              {" "}
+              (<bdi className="tabular-nums">{localizedMidnight}</bdi> بتوقيتك)
+            </>
+          ) : null}
+          .
+        </>
+      ) : (
+        "يتجدّد اللغز يوميًا عند منتصف الليل بتوقيت الرياض."
+      )}
+    </p>
+  );
+}
+
+/**
  * Finished day result screen showing total stages passed (X/6), per-stage
  * breakdown with difficulty badges, XP/streak/achievements, share text, and
  * the Riyadh midnight countdown.
@@ -154,28 +208,7 @@ export function DailyResultState({
 
   const medal = resolveDailyMedal(stagesPassed, record.totalMistakes);
   const badgeStyle = medalBadgeStyle(medal.tier);
-
-  const [nowMs, setNowMs] = useState<number | null>(null);
-
-  useEffect(() => {
-    const syncClock = () => setNowMs(Date.now());
-    const initialFrame = window.requestAnimationFrame(syncClock);
-    const interval = window.setInterval(syncClock, 1000);
-    return () => {
-      window.cancelAnimationFrame(initialFrame);
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  const nextPuzzleInMs =
-    nowMs === null
-      ? null
-      : Math.max(0, getNextRiyadhMidnight(new Date(nowMs)).getTime() - nowMs);
   const userTimezone = signedIn ? (me.data?.profile.timezone ?? null) : null;
-  const localizedMidnight =
-    nowMs !== null && userTimezone !== null
-      ? formatLocalizedRiyadhMidnight(new Date(nowMs), userTimezone)
-      : null;
 
   useEffect(() => {
     if (!won) {
@@ -290,26 +323,7 @@ export function DailyResultState({
             </Button>
           </div>
 
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {nextPuzzleInMs !== null ? (
-              <>
-                لغز جديد بعد{" "}
-                <bdi className="tabular-nums font-semibold text-foreground">
-                  {formatCountdown(nextPuzzleInMs)}
-                </bdi>{" "}
-                عند منتصف الليل بتوقيت الرياض
-                {localizedMidnight !== null ? (
-                  <>
-                    {" "}
-                    (<bdi className="tabular-nums">{localizedMidnight}</bdi> بتوقيتك)
-                  </>
-                ) : null}
-                .
-              </>
-            ) : (
-              "يتجدّد اللغز يوميًا عند منتصف الليل بتوقيت الرياض."
-            )}
-          </p>
+          <DailyMidnightCountdown userTimezone={userTimezone} />
         </div>
 
         <div className="flex flex-col gap-3" aria-label="ملخّص المراحل الست">

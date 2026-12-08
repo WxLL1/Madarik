@@ -128,66 +128,6 @@ function isOneAway(puzzle: Puzzle, selectedWords: readonly string[]): boolean {
   );
 }
 
-/** The persisted attempt fields an in-progress restore needs (M2 schema). */
-export interface DailyAttemptRecord {
-  readonly guesses: readonly (readonly Difficulty[])[];
-  readonly mistakes: number;
-}
-
-/**
- * Rebuilds an in-progress attempt from its persisted record. Revealed groups
- * derive from correct — uniform — guess rows in submission order; the current
- * selection and the tile order are not part of the record schema, so a
- * restored attempt starts with an empty selection and the board applies a
- * fresh shuffle. A puzzle whose groups share a difficulty level restores its
- * same-level groups in board order, one per correct row of that level.
- */
-export function restoreDailyAttempt(
-  puzzle: Puzzle,
-  puzzleDate: CivilDate,
-  record: DailyAttemptRecord,
-): DailyGameState {
-  const revealedGroups: PuzzleGroup[] = [];
-
-  for (const guess of record.guesses) {
-    const difficulty = guess[0];
-    const isUniformCorrectRow =
-      guess.length === DAILY_SELECTION_SIZE &&
-      difficulty !== undefined &&
-      guess.every((value) => value === difficulty);
-
-    if (!isUniformCorrectRow) {
-      continue;
-    }
-
-    const group = puzzle.groups.find(
-      (candidate) =>
-        candidate.difficulty === difficulty && !revealedGroups.includes(candidate),
-    );
-
-    if (group !== undefined) {
-      revealedGroups.push(group);
-    }
-  }
-
-  const solvedWords = new Set(revealedGroups.flatMap((group) => group.words));
-  const remainingWords = puzzle.groups
-    .flatMap((group) => group.words)
-    .filter((word) => !solvedWords.has(word));
-
-  return {
-    puzzle,
-    puzzleDate,
-    status: "in_progress",
-    remainingWords,
-    selectedWords: [],
-    revealedGroups,
-    guesses: record.guesses,
-    mistakes: record.mistakes,
-    oneAway: false,
-  };
-}
-
 /**
  * Resolves one four-word guess. Invalid and post-terminal submissions return
  * the original state. Reaching `maxMistakes` (default 4) reveals every group in
@@ -284,36 +224,5 @@ export function isValidDailyFinishFacts(
     (facts.outcome === "win"
       ? uniformRows.length === DAILY_SELECTION_SIZE && facts.mistakes < maxMistakes
       : facts.mistakes === maxMistakes && uniformRows.length < DAILY_SELECTION_SIZE)
-  );
-}
-
-/** The in-progress draft facts the draft route receives. */
-export interface DailyDraftFacts {
-  readonly mistakes: number;
-  readonly guesses: readonly (readonly Difficulty[])[];
-}
-
-/**
- * The draft contract: terminal guesses are never drafted — they go straight
- * to the finish route — so a draft carries at most three solved groups and
- * `maxMistakes - 1` mistakes, and stays internally consistent the same way. A
- * draft can therefore never hold a game-over state that restore would have to unwind.
- */
-export function isValidDailyDraftFacts(
-  facts: DailyDraftFacts,
-  maxMistakes = MAX_DAILY_MISTAKES,
-): boolean {
-  const uniformRows = facts.guesses.filter(isUniformDailyRow);
-  const uniformDifficulties = new Set(uniformRows.map((row) => row[0]!));
-  const mistakes = facts.guesses.length - uniformRows.length;
-  const maxGroupProgress = DAILY_SELECTION_SIZE - 1;
-  const maxMistakeProgress = maxMistakes - 1;
-
-  return (
-    facts.mistakes >= 0 &&
-    facts.mistakes <= maxMistakeProgress &&
-    mistakes === facts.mistakes &&
-    uniformRows.length <= maxGroupProgress &&
-    uniformDifficulties.size === uniformRows.length
   );
 }

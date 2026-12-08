@@ -15,7 +15,6 @@ import {
   type LogicCatalogItem,
   type LogicNextPuzzle,
 } from "@/lib/api/logic";
-import { meAchievementCatalogRowSchema } from "@/lib/api/me";
 import type { DailyBundlePayload } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import { puzzleSchema, type Puzzle } from "@/lib/game/schemas";
@@ -101,35 +100,18 @@ export async function getCachedLeaderboard(
   });
 }
 
-/**
- * Caches the static achievements catalog so /api/me avoids re-reading it on
- * every user request.
- */
-export async function getCachedAchievementsCatalog() {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("achievements-catalog");
-
-  const { data, error } = await createSupabaseServiceRoleClient()
-    .from("achievements")
-    .select("key, title, description");
-
-  if (error) {
-    throw new Error("Achievements catalog query failed");
-  }
-
-  return (data ?? []).flatMap((row) => {
-    const parsed = meAchievementCatalogRowSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
-
 /** Best-effort tag invalidation after a score write; safe outside Next runtime. */
-export function safeRevalidateLeaderboard(game?: LeaderboardGame): void {
+export function safeRevalidateLeaderboard(
+  games?: LeaderboardGame | readonly LeaderboardGame[],
+): void {
   try {
-    revalidateTag("leaderboard", "max");
-    if (game !== undefined) {
-      revalidateTag(`leaderboard:${game}`, "max");
+    if (games === undefined) {
+      revalidateTag("leaderboard", "max");
+      return;
+    }
+    const targets = Array.isArray(games) ? games : [games];
+    for (const target of targets) {
+      revalidateTag(`leaderboard:${target}`, "max");
     }
   } catch {
     // Route unit tests invoke handlers outside a Next.js cache store.
@@ -197,10 +179,13 @@ const wcEligibleRowSchema = z.strictObject({
   payload: puzzleSchema,
 });
 
+const WORD_CONNECTIONS_PAGE_SIZE = 1000;
+const WORD_CONNECTIONS_MAX_PAGES = 100;
+
 /**
  * Caches the eligible Word Connections puzzle pool for a given Riyadh civil day
- * (`usage = 'bank'` or past `publish_date < today`), never leaking today's or
- * future daily puzzles.
+ * (`usage = 'bank'` or past `publish_date < today`), paginating past PostgREST's
+ * 1,000-row cap while never leaking today's or future daily puzzles.
  */
 export async function getCachedWordConnectionsPool(
   today: CivilDate,
@@ -209,19 +194,36 @@ export async function getCachedWordConnectionsPool(
   cacheLife({ revalidate: 3600, expire: 86400 });
   cacheTag("word-connections", `word-connections:${today}`);
 
-  const { data, error } = await createSupabaseReadClient()
-    .from("puzzles")
-    .select("id, payload")
-    .eq("type", "word_connections")
-    .eq("status", "approved")
-    .or(`usage.eq.bank,and(usage.eq.daily,publish_date.lt.${today})`);
+  const client = createSupabaseReadClient();
+  const rows: Array<{ readonly id: string; readonly payload: Puzzle }> = [];
 
-  if (error || !Array.isArray(data)) {
-    throw new Error("Word connections pool query failed");
+  for (let page = 0; page < WORD_CONNECTIONS_MAX_PAGES; page += 1) {
+    const from = page * WORD_CONNECTIONS_PAGE_SIZE;
+    const to = from + WORD_CONNECTIONS_PAGE_SIZE - 1;
+    const { data, error } = await client
+      .from("puzzles")
+      .select("id, payload")
+      .eq("type", "word_connections")
+      .eq("status", "approved")
+      .or(`usage.eq.bank,and(usage.eq.daily,publish_date.lt.${today})`)
+      .order("id", { ascending: true })
+      .range(from, to);
+
+    if (error || !Array.isArray(data)) {
+      throw new Error("Word connections pool query failed");
+    }
+
+    for (const row of data) {
+      const parsed = wcEligibleRowSchema.safeParse(row);
+      if (parsed.success) {
+        rows.push(parsed.data);
+      }
+    }
+
+    if (data.length < WORD_CONNECTIONS_PAGE_SIZE) {
+      break;
+    }
   }
 
-  return data.flatMap((row) => {
-    const parsed = wcEligibleRowSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
-  });
+  return rows;
 }

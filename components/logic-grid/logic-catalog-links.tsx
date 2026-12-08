@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { getCachedLogicBaseCatalog } from "@/lib/api/public-cache";
-import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid";
+import { LOGIC_XP_REWARD, type LogicGridSize } from "@/lib/game/logic-grid-core";
 
 interface LogicCatalogLinksProps {
   readonly currentPuzzleId?: number;

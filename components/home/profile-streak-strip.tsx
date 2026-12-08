@@ -85,10 +85,10 @@ export function ProfileStreakStrip() {
       <section
         aria-label="ملخص الحساب والسلسلة"
         aria-busy="true"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+        className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
       >
-        <Skeleton className="h-5 w-64 max-w-full" />
-        <Skeleton className="h-11 w-32" />
+        <Skeleton className="h-6 w-64 max-w-full" />
+        <Skeleton className="h-11 w-32 shrink-0" />
         <p className="sr-only">جارٍ تحميل ملخص الحساب…</p>
       </section>
     );

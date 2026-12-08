@@ -1,6 +1,5 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCwIcon, TriangleAlertIcon, TrophyIcon } from "lucide-react";
 import { cn } from "cn";
@@ -29,14 +28,10 @@ import { useLeaderboard, useLeaderboardMe } from "@/lib/hooks/use-leaderboard";
 import {
   formatLeaderboardMetric,
   GAME_LEADERBOARD_CONFIGS,
-  resolveInitialLeaderboardCategory,
 } from "@/lib/leaderboards/game-leaderboard";
 
 interface LeaderboardPanelProps {
   readonly game: LeaderboardGame;
-  /** Optional starting category tab (falls back to the game's first category). */
-  readonly initialCategory?: string | null;
-  readonly currentDisplayName?: string | null;
   readonly signedIn: boolean;
   /** Suppresses the guest prompt flash until auth session state settles. */
   readonly sessionPending?: boolean;
@@ -282,14 +277,13 @@ function LeaderboardBody({
 }
 
 /**
- * DB-backed top-20 leaderboard view (PRD §5.11, docs/design.md): neutral
- * rows, rank distinction via ink weight and position (never medal hues),
- * soft indigo tint on the signed-in player's row, and ungated category tabs
- * for multi-tier games. Guests see the board with the pinned sign-in prompt.
+ * DB-backed top-20 leaderboard view (PRD §5.11, docs/design.md): neutral rows,
+ * rank distinction via ink weight and position (never medal hues), soft indigo
+ * tint on the signed-in player's row. Guests see the board with the pinned
+ * sign-in prompt.
  */
 export function LeaderboardPanel({
   game,
-  initialCategory,
   signedIn,
   sessionPending = false,
   deferred = false,
@@ -303,49 +297,6 @@ export function LeaderboardPanel({
 }: LeaderboardPanelProps) {
   const config = GAME_LEADERBOARD_CONFIGS[game];
   const HeadingTag = headingAs;
-  const baseId = useId();
-  const categoryTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(() =>
-    resolveInitialLeaderboardCategory(game, initialCategory),
-  );
-  const categories = config.categories;
-  const activeCategory =
-    categories !== null
-      ? (categories.find((option) => option.value === selectedCategory)?.value ??
-        config.defaultCategory ??
-        categories[0]?.value ??
-        null)
-      : null;
-
-  const handleCategoryTabKeyDown = (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) => {
-    if (categories === null || categories.length === 0) {
-      return;
-    }
-    const count = categories.length;
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowLeft") {
-      nextIndex = (index + 1) % count;
-    } else if (event.key === "ArrowRight") {
-      nextIndex = (index - 1 + count) % count;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = count - 1;
-    }
-    if (nextIndex === null) {
-      return;
-    }
-    event.preventDefault();
-    const nextOption = categories[nextIndex];
-    if (!nextOption) {
-      return;
-    }
-    setSelectedCategory(nextOption.value);
-    categoryTabRefs.current[nextIndex]?.focus();
-  };
 
   return (
     <section
@@ -374,72 +325,14 @@ export function LeaderboardPanel({
         </div>
       )}
 
-      {categories !== null && activeCategory !== null ? (
-        <div className="flex flex-col gap-2">
-          <div
-            role="tablist"
-            aria-label="فئات لوحة الصدارة"
-            className="flex w-full items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground"
-          >
-            {categories.map((option, index) => {
-              const isSelected = option.value === activeCategory;
-              return (
-                <button
-                  key={option.value}
-                  ref={(node) => {
-                    categoryTabRefs.current[index] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`${baseId}-tab-${option.value}`}
-                  aria-selected={isSelected}
-                  aria-controls={`${baseId}-panel-${option.value}`}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setSelectedCategory(option.value)}
-                  onKeyDown={(event) => handleCategoryTabKeyDown(event, index)}
-                  className={cn(
-                    "inline-flex min-h-11 flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap select-none outline-none motion-safe:transition-[background-color,color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-                    isSelected
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-foreground/75 [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                  )}
-                >
-                  {option.isBidi ? (
-                    <bdi className="tabular-nums">{option.label}</bdi>
-                  ) : (
-                    option.label
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            role="tabpanel"
-            id={`${baseId}-panel-${activeCategory}`}
-            aria-labelledby={`${baseId}-tab-${activeCategory}`}
-            className="pt-1"
-          >
-            <LeaderboardBody
-              game={game}
-              category={activeCategory}
-              signedIn={signedIn}
-              deferred={deferred}
-              variant={variant}
-              emptyMessage={config.emptyMessage}
-            />
-          </div>
-        </div>
-      ) : (
-        <LeaderboardBody
-          game={game}
-          category={null}
-          signedIn={signedIn}
-          deferred={deferred}
-          variant={variant}
-          emptyMessage={config.emptyMessage}
-        />
-      )}
+      <LeaderboardBody
+        game={game}
+        category={null}
+        signedIn={signedIn}
+        deferred={deferred}
+        variant={variant}
+        emptyMessage={config.emptyMessage}
+      />
 
       {showGuestPrompt ? (
         sessionPending ? (

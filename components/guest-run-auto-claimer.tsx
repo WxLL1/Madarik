@@ -4,18 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2Icon, XIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { toast } from "sonner";
 
 import { ArabicCount } from "@/components/arabic-count";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
-import type { GameKey } from "@/lib/progression/daily-challenges";
-import { getArabicGameTitle } from "@/lib/progression/guest-potential";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { getArabicGameTitle, type GameKey } from "@/lib/progression/daily-challenges";
 import {
   BLITZ_STATE_QUERY_KEY,
   DAILY_STATE_QUERY_KEY,
-  LEADERBOARDS_QUERY_KEY,
   LOGIC_NEXT_QUERY_KEY,
   ME_QUERY_KEY,
   NBACK_STATE_QUERY_KEY,
@@ -73,10 +71,12 @@ export function GuestRunAutoClaimer() {
         { clearPendingGuestClaim, readPendingGuestClaim },
         { postGameJson, GamePostError },
         { claimGuestRunResponseSchema },
+        { toast },
       ] = await Promise.all([
         import("@/lib/guest-claim/pending-guest-claim"),
         import("@/lib/api/game-post"),
         import("@/lib/api/guest-claim-schemas"),
+        import("sonner"),
       ]);
 
       if (cancelled) {
@@ -126,13 +126,15 @@ export function GuestRunAutoClaimer() {
 
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] }),
-          queryClient.invalidateQueries({ queryKey: [LEADERBOARDS_QUERY_KEY] }),
           queryClient.invalidateQueries({ queryKey: [DAILY_STATE_QUERY_KEY] }),
           queryClient.invalidateQueries({ queryKey: [SUDOKU_NEXT_QUERY_KEY] }),
           queryClient.invalidateQueries({ queryKey: [LOGIC_NEXT_QUERY_KEY] }),
           queryClient.invalidateQueries({ queryKey: [NBACK_STATE_QUERY_KEY] }),
           queryClient.invalidateQueries({ queryKey: [BLITZ_STATE_QUERY_KEY] }),
         ]);
+        invalidateGameLeaderboards(queryClient, {
+          includeSpeedBlitz: result.game === "speed_blitz",
+        });
 
         if (cancelled) {
           return;

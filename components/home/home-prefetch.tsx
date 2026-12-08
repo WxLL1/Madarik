@@ -39,9 +39,12 @@ export function TodayPuzzleCardFallback() {
       className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 lg:h-full"
       aria-busy="true"
     >
-      <Skeleton className="h-7 w-40" />
-      <Skeleton className="h-6 w-56" />
-      <Skeleton className="mt-auto h-11 w-40" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-24" />
+      </div>
+      <Skeleton className="h-12 w-full sm:h-6 sm:w-5/6" />
+      <Skeleton className="mt-auto h-11 w-32" />
       <p className="sr-only">جارٍ تحميل لغز اليوم…</p>
     </div>
   );
@@ -52,10 +55,10 @@ export function ProfileStreakStripFallback() {
     <section
       aria-label="ملخص الحساب والسلسلة"
       aria-busy="true"
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <Skeleton className="h-5 w-64 max-w-full" />
-      <Skeleton className="h-11 w-32" />
+      <Skeleton className="h-6 w-64 max-w-full" />
+      <Skeleton className="h-11 w-32 shrink-0" />
       <p className="sr-only">جارٍ تحميل ملخص الحساب…</p>
     </section>
   );
@@ -216,17 +219,11 @@ export async function HomeLeaderboardPrefetch({
 
   const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   if (session !== null) {
-    const [me, leaderboardMe] = await Promise.all([
-      getCachedRequestMeSummary(session.user.id, today),
-      fetchLeaderboardMeForUser(
-        createSupabaseServiceRoleClient(),
-        session.user.id,
-        today,
-      ),
-    ]);
-    if (me !== null) {
-      queryClient.setQueryData([ME_QUERY_KEY, session.user.id], me);
-    }
+    const leaderboardMe = await fetchLeaderboardMeForUser(
+      createSupabaseServiceRoleClient(),
+      session.user.id,
+      today,
+    );
     if (leaderboardMe !== null) {
       queryClient.setQueryData(
         [LEADERBOARDS_QUERY_KEY, "me", session.user.id, today],

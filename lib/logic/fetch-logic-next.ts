@@ -1,6 +1,6 @@
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { logicNextResponseSchema, type LogicNextResponse } from "@/lib/api/logic";
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 
 import { LOGIC_NEXT_QUERY_KEY } from "@/lib/query-keys";
 

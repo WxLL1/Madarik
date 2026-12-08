@@ -5,11 +5,29 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getServerEnv, type ServerEnv } from "@/lib/env.server";
 import type { Database } from "@/lib/supabase/database.types";
 
+export const SUPABASE_FETCH_TIMEOUT_MS = 8_000;
+
+function fetchWithTimeout(
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1],
+): ReturnType<typeof fetch> {
+  const timeoutSignal = AbortSignal.timeout(SUPABASE_FETCH_TIMEOUT_MS);
+  const signal =
+    init?.signal !== undefined && init.signal !== null
+      ? AbortSignal.any([init.signal, timeoutSignal])
+      : timeoutSignal;
+
+  return fetch(input, { ...init, signal });
+}
+
 const serverClientOptions = {
   auth: {
     autoRefreshToken: false,
     detectSessionInUrl: false,
     persistSession: false,
+  },
+  global: {
+    fetch: fetchWithTimeout,
   },
 } as const;
 

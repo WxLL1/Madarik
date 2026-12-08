@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { postGameJson } from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 import { LOGIC_NEXT_QUERY_KEY } from "./use-logic-next";
 
 /**
@@ -25,9 +25,7 @@ export function useLogicSubmit() {
     retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
-      void queryClient.invalidateQueries({
-        queryKey: [LEADERBOARDS_QUERY_KEY, "logic_grid"],
-      });
+      invalidateGameLeaderboards(queryClient);
       void queryClient.invalidateQueries({
         queryKey: [LOGIC_NEXT_QUERY_KEY],
         refetchType: "none",

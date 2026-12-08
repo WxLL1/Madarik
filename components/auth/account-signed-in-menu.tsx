@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { AwardIcon, LogOutIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 
+import type { AccountHeaderSummary } from "@/components/auth/account-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,25 +23,37 @@ import {
 import type { SessionHintUser } from "@/lib/hooks/server-session-hint";
 import { useMe } from "@/lib/hooks/use-me";
 import { useSignOut } from "@/lib/hooks/use-sign-out";
+import { getRankProgress } from "@/lib/progression/ranks";
 
 interface AccountSignedInMenuProps {
   readonly user: SessionHintUser;
+  readonly initialSummary?: AccountHeaderSummary | null;
 }
 
-export function AccountSignedInMenu({ user }: AccountSignedInMenuProps) {
-  const me = useMe();
+export function AccountSignedInMenu({
+  user,
+  initialSummary = null,
+}: AccountSignedInMenuProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const me = useMe({ enabled: menuOpen });
   const { signingOut, error: signOutError, clearError, signOut } = useSignOut();
 
-  const identity = resolveProfileIdentity(me.data?.profile.displayName, user.name);
+  const identity = resolveProfileIdentity(
+    me.data?.profile.displayName ?? initialSummary?.displayName,
+    user.name,
+  );
+  const rankProgress =
+    me.data?.rank ??
+    (initialSummary !== null ? getRankProgress(initialSummary.totalXp) : null);
+  const totalXp = me.data?.xp.total ?? initialSummary?.totalXp ?? 0;
   const rankDisplay =
-    me.data !== undefined
-      ? formatRankProgressDisplay(me.data.rank, me.data.xp.total)
-      : null;
+    rankProgress !== null ? formatRankProgressDisplay(rankProgress, totalXp) : null;
 
   return (
     <DropdownMenu
       modal={false}
       onOpenChange={(open) => {
+        setMenuOpen(open);
         if (!open) {
           clearError();
         }
@@ -79,7 +93,7 @@ export function AccountSignedInMenu({ user }: AccountSignedInMenuProps) {
               {identity.displayName}
             </span>
 
-            {me.isPending ? (
+            {rankDisplay === null && me.isPending ? (
               <Skeleton className="h-9 w-full rounded-md" aria-hidden="true" />
             ) : rankDisplay !== null ? (
               <div className="flex flex-col gap-1.5 rounded-md bg-muted/50 px-2.5 py-2">

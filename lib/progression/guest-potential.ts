@@ -1,12 +1,11 @@
-import { DAILY_STAGE_GAME_LABELS, type DailyStageGame } from "@/lib/game/daily-bundle";
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 import type { NBackLevel } from "@/lib/game/n-back";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import type { SudokuSize } from "@/lib/game/sudoku";
+import type { SudokuSize } from "@/lib/game/sudoku-core";
 import {
   challengeQualifiesResult,
+  getArabicGameTitle,
   getDailyChallengesForDate,
-  type GameKey,
 } from "@/lib/progression/daily-challenges";
 import {
   blitzRunXp,
@@ -142,12 +141,4 @@ export function estimatePotentialBlitzRank(
   return candidateRank;
 }
 
-const GAME_ARABIC_TITLES: Readonly<Record<GameKey, string>> = {
-  ...DAILY_STAGE_GAME_LABELS,
-  daily_puzzle: "لغز اليوم",
-  speed_blitz: "التحدّي السريع",
-};
-
-export function getArabicGameTitle(game: GameKey | DailyStageGame): string {
-  return GAME_ARABIC_TITLES[game];
-}
+export { getArabicGameTitle };

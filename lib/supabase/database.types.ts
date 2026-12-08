@@ -742,6 +742,19 @@ export type Database = {
           saved: boolean;
         };
       };
+      get_user_solved_puzzle_ids: {
+        Args: {
+          p_user: string;
+          p_game: string;
+        };
+        Returns: Array<{
+          puzzle_id: string;
+        }>;
+      };
+      cleanup_expired_retention_rows: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
     };
   };
 };

@@ -85,8 +85,11 @@ async function handleGET(request: Request): Promise<Response> {
       excludeId,
     });
     cacheServed = true;
-  } catch {
-    // Fall back to direct RPC when Next cache store is unavailable (e.g. unit tests).
+  } catch (error) {
+    if (process.env.NODE_ENV !== "test") {
+      throw error;
+    }
+    // Fall back to direct RPC when Next cache store is unavailable in unit tests.
   }
 
   if (cacheServed) {

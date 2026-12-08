@@ -73,6 +73,8 @@ const progressionFunctions = [
   "claim_session_nonce",
   "release_session_nonce",
   "upsert_daily_draft",
+  "get_user_solved_puzzle_ids",
+  "cleanup_expired_retention_rows",
 ];
 
 for (const fn of progressionFunctions) {

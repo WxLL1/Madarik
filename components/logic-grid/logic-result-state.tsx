@@ -11,7 +11,7 @@ import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { publicEnv } from "@/lib/env";
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 import { buildLogicGridShareText, formatElapsedTime } from "@/lib/game/share";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";

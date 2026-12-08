@@ -27,24 +27,32 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 export function SpeedBlitzPrefetchFallback() {
   return (
     <BlitzSurface wide aria-busy="true" aria-label="التحدّي السريع">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-10">
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <p className="text-2xl font-bold leading-snug sm:text-3xl">التحدّي السريع</p>
-            <p className="leading-relaxed text-muted-foreground">
-              أجب عن أكبر عدد من الأسئلة الذهنية في{" "}
-              <bdi className="tabular-nums">90</bdi> ثانية وابنِ سلسلة الإجابات
-              المتتالية.
-            </p>
-          </div>
-          <Skeleton className="h-14 w-full rounded-xl" />
-          <Skeleton className="h-11 w-40" />
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-2xl font-bold leading-snug sm:text-3xl">التحدّي السريع</p>
+          <Skeleton className="h-7 w-20 rounded-full" aria-hidden="true" />
         </div>
-        <div
-          className="flex flex-col gap-2 rounded-xl border bg-card p-4"
-          aria-hidden="true"
-        >
+        <p className="leading-relaxed text-muted-foreground">
+          تحدٍّ سريع متواصل لمدّة <bdi className="tabular-nums">90</bdi> ثانية: أجب بدقّة
+          وسرعة لرفع الكومبو ونقاط كل سؤال.
+        </p>
+      </div>
+
+      <div
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8"
+        aria-hidden="true"
+      >
+        <div className="flex flex-col gap-5">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-44 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-lg" />
+          <Skeleton className="h-11 w-40 rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-2.5 rounded-xl border bg-card p-4">
           <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />

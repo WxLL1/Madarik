@@ -7,11 +7,15 @@ import type {
   DailyDraftRequestInput,
   DailyFinishRequestInput,
 } from "@/lib/api/game-payloads";
-import { postGameJson } from "@/lib/api/game-post";
+import {
+  GamePostError,
+  isRetryableGamePostErrorCode,
+  postGameJson,
+} from "@/lib/api/game-post";
 import { gameResultSummarySchema } from "@/lib/api/game-result";
 import { DAILY_STATE_QUERY_KEY } from "@/lib/daily/use-daily-state";
-import { LEADERBOARDS_QUERY_KEY } from "@/lib/hooks/use-leaderboard";
-import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
+import { invalidateGameLeaderboards } from "@/lib/leaderboards/invalidate-leaderboards";
+import { ME_QUERY_KEY } from "@/lib/query-keys";
 
 /**
  * Server write path for signed-in /daily runs: saves stage-by-stage drafts
@@ -24,7 +28,9 @@ export function useDailyAttemptSync() {
   const draftSync = useMutation({
     mutationFn: (draft: DailyDraftRequestInput) =>
       postGameJson("/api/games/daily/draft", draft, dailyDraftResponseSchema),
-    retry: 2,
+    retry: (failureCount, error) =>
+      failureCount < 2 &&
+      (!(error instanceof GamePostError) || isRetryableGamePostErrorCode(error.code)),
   });
 
   const finish = useMutation({
@@ -34,7 +40,7 @@ export function useDailyAttemptSync() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
       void queryClient.invalidateQueries({ queryKey: [DAILY_STATE_QUERY_KEY] });
-      void queryClient.invalidateQueries({ queryKey: [LEADERBOARDS_QUERY_KEY] });
+      invalidateGameLeaderboards(queryClient);
     },
   });
 

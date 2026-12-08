@@ -5,7 +5,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { SudokuSize } from "@/lib/game/sudoku";
+import type { SudokuSize } from "@/lib/game/sudoku-core";
 
 interface SudokuKeypadProps {
   readonly size: SudokuSize;

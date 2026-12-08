@@ -1,7 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { GameGuideSection } from "@/components/seo/game-guide-section";
 import { JsonLd } from "@/components/seo/json-ld";
+import {
+  SudokuPrefetch,
+  SudokuPrefetchFallback,
+} from "@/components/sudoku/sudoku-prefetch";
 import { SudokuScreen } from "@/components/sudoku/sudoku-screen";
 import { publicEnv } from "@/lib/env";
 import { buildGameOgImage, buildPageMetadata } from "@/lib/seo";
@@ -30,7 +35,11 @@ export default function SudokuPage() {
           ogImagePath: "/api/og?game=sudoku",
         })}
       />
-      <SudokuScreen />
+      <Suspense fallback={<SudokuPrefetchFallback />}>
+        <SudokuPrefetch>
+          <SudokuScreen />
+        </SudokuPrefetch>
+      </Suspense>
       <GameGuideSection game="sudoku" />
     </>
   );

@@ -9,16 +9,24 @@ import { z } from "zod";
 import {
   BLITZ_OPTION_COUNT,
   BLITZ_QUESTION_TYPES,
-  optionTextSchema,
   type BlitzQuestionType,
-} from "./speed-blitz";
+} from "./speed-blitz-core";
 import { getBlitzTierForCombo, type BlitzTier } from "../progression/speed-blitz";
+
+const publicOptionTextSchema = z
+  .string()
+  .refine((value) => value.trim().length > 0, "Must not be empty")
+  .refine(
+    (value) => !/[\u0660-\u0669]/.test(value),
+    "Must use Western digits 0-9, never Arabic-Indic numerals",
+  )
+  .refine((value) => value.length <= 60, "Must stay within 60 characters");
 
 /** Public display-only question payload (machine metadata stripped server-side). */
 export const blitzPublicPayloadSchema = z.strictObject({
   kind: z.enum(BLITZ_QUESTION_TYPES),
   prompt: z.string().refine((value) => value.trim().length > 0, "Must not be empty"),
-  options: z.array(optionTextSchema).length(BLITZ_OPTION_COUNT),
+  options: z.array(publicOptionTextSchema).length(BLITZ_OPTION_COUNT),
 });
 export type BlitzPublicPayload = z.infer<typeof blitzPublicPayloadSchema>;
 

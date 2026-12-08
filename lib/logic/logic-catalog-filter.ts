@@ -1,5 +1,5 @@
 import type { LogicCatalogItem } from "@/lib/api/logic";
-import type { LogicGridSize } from "@/lib/game/logic-grid";
+import type { LogicGridSize } from "@/lib/game/logic-grid-core";
 import { normalizeArabic } from "@/lib/game/normalize";
 
 export const LOGIC_PICKER_PAGE_SIZE = 15;

@@ -47,9 +47,9 @@ const STAGE_PRELOADERS: Readonly<Record<DailyStage["game"], () => Promise<unknow
 
 function StageLoadingSkeleton() {
   return (
-    <div className="flex min-h-112 flex-col gap-3" aria-busy="true">
+    <div className="flex min-h-104 flex-col gap-3" aria-busy="true">
       <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-88 w-full rounded-xl" />
       <p className="sr-only">جارٍ تجهيز المرحلة…</p>
     </div>
   );
@@ -188,50 +188,52 @@ export function DailyStageRunner({
         {DAILY_STAGE_DIFFICULTY_LABELS[stage.difficulty]}
       </div>
 
-      {stage.game === "word_connections" ? (
-        <DailyWordConnectionsStage
-          puzzleDate={puzzleDate}
-          stage={stage}
-          continueLabel={continueLabel}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      ) : stage.game === "matrix" ? (
-        <DailyMatrixStage
-          stage={stage}
-          continueLabel={continueLabel}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      ) : stage.game === "sudoku" ? (
-        <DailySudokuStageView
-          stage={stage}
-          finishPending={finishPending}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      ) : stage.game === "logic_grid" ? (
-        <DailyLogicStageView
-          stage={stage}
-          finishPending={finishPending}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      ) : stage.game === "n_back" ? (
-        <DailyNBackStageView
-          stage={stage}
-          continueLabel={continueLabel}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      ) : (
-        <DailyReverseRecallStageView
-          stage={stage}
-          continueLabel={continueLabel}
-          onStageComplete={onStageComplete}
-          onProgressChange={handleProgressChange}
-        />
-      )}
+      <div className="flex min-h-104 flex-col">
+        {stage.game === "word_connections" ? (
+          <DailyWordConnectionsStage
+            puzzleDate={puzzleDate}
+            stage={stage}
+            continueLabel={continueLabel}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        ) : stage.game === "matrix" ? (
+          <DailyMatrixStage
+            stage={stage}
+            continueLabel={continueLabel}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        ) : stage.game === "sudoku" ? (
+          <DailySudokuStageView
+            stage={stage}
+            finishPending={finishPending}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        ) : stage.game === "logic_grid" ? (
+          <DailyLogicStageView
+            stage={stage}
+            finishPending={finishPending}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        ) : stage.game === "n_back" ? (
+          <DailyNBackStageView
+            stage={stage}
+            continueLabel={continueLabel}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        ) : (
+          <DailyReverseRecallStageView
+            stage={stage}
+            continueLabel={continueLabel}
+            onStageComplete={onStageComplete}
+            onProgressChange={handleProgressChange}
+          />
+        )}
+      </div>
 
       {!stageResolved ? (
         <div className="flex justify-center border-t pt-3">

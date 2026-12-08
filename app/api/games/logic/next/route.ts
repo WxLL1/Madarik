@@ -84,7 +84,10 @@ async function handleGET(request: Request): Promise<Response> {
       requestedSize,
       requestedId,
     });
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV !== "test") {
+      throw error;
+    }
     result = await fetchLogicNextForUser({
       client,
       userId,

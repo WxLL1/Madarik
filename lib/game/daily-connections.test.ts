@@ -5,10 +5,8 @@ import {
   DAILY_SELECTION_SIZE,
   deselectAll,
   isUniformDailyRow,
-  isValidDailyDraftFacts,
   isValidDailyFinishFacts,
   MAX_DAILY_MISTAKES,
-  restoreDailyAttempt,
   startDailyAttempt,
   submitDailyGuess,
   toggleDailySelection,
@@ -499,85 +497,6 @@ describe("terminal states", () => {
   });
 });
 
-describe("restoreDailyAttempt", () => {
-  it("rebuilds a fresh-equivalent attempt from an empty record", () => {
-    const restored = restoreDailyAttempt(createTestPuzzle(), PUZZLE_DATE, {
-      guesses: [],
-      mistakes: 0,
-    });
-
-    expect(restored.status).toBe("in_progress");
-    expect(restored.remainingWords).toHaveLength(16);
-    expect(restored.revealedGroups).toHaveLength(0);
-    expect(restored.selectedWords).toHaveLength(0);
-    expect(restored.mistakes).toBe(0);
-    expect(restored.oneAway).toBe(false);
-    expect(startDailyAttempt(createTestPuzzle(), PUZZLE_DATE, restored)).toBe(restored);
-  });
-
-  it("restores revealed groups from correct rows and keeps wrong ones", () => {
-    const puzzle = createTestPuzzle();
-    const restored = restoreDailyAttempt(puzzle, PUZZLE_DATE, {
-      guesses: [
-        [1, 1, 1, 1],
-        [2, 2, 2, 1],
-      ],
-      mistakes: 1,
-    });
-
-    expect(restored.revealedGroups).toEqual([puzzle.groups[0]]);
-    expect(restored.remainingWords).toHaveLength(12);
-    expect(restored.remainingWords).not.toContain("شمس");
-    expect(restored.mistakes).toBe(1);
-    expect(restored.guesses).toHaveLength(2);
-  });
-
-  it("reveals groups in submission order across interleaved wrong rows", () => {
-    const puzzle = createTestPuzzle();
-    const restored = restoreDailyAttempt(puzzle, PUZZLE_DATE, {
-      guesses: [
-        [3, 3, 3, 3],
-        [1, 1, 1, 2],
-        [4, 4, 4, 4],
-      ],
-      mistakes: 2,
-    });
-
-    expect(restored.revealedGroups).toEqual([puzzle.groups[2], puzzle.groups[3]]);
-    expect(restored.remainingWords).toHaveLength(8);
-  });
-
-  it("never reveals the same group twice from duplicate rows", () => {
-    const puzzle = createTestPuzzle();
-    const restored = restoreDailyAttempt(puzzle, PUZZLE_DATE, {
-      guesses: [
-        [1, 1, 1, 1],
-        [1, 1, 1, 1],
-      ],
-      mistakes: 0,
-    });
-
-    expect(restored.revealedGroups).toEqual([puzzle.groups[0]]);
-    expect(restored.remainingWords).toHaveLength(12);
-  });
-
-  it("restores an attempt whose every group was solved but not finished", () => {
-    const puzzle = createTestPuzzle();
-    const restored = restoreDailyAttempt(puzzle, PUZZLE_DATE, {
-      guesses: [
-        [1, 1, 1, 1],
-        [2, 2, 2, 2],
-        [3, 3, 3, 3],
-        [4, 4, 4, 4],
-      ],
-      mistakes: 0,
-    });
-
-    expect(restored.revealedGroups).toHaveLength(4);
-    expect(restored.remainingWords).toHaveLength(0);
-  });
-});
-
 describe("daily record consistency", () => {
   const WIN_GUESSES = [
     [1, 1, 1, 1],
@@ -697,44 +616,6 @@ describe("daily record consistency", () => {
           [2, 2, 2, 2],
           [3, 3, 3, 3],
         ],
-      }),
-    ).toBe(false);
-  });
-
-  it("accepts engine-produced in-progress facts as a draft", () => {
-    const midGame = submitWords(createGame(), ["شمس", "قمر", "نجم", "بحر"]);
-
-    expect(midGame.status).toBe("in_progress");
-    expect(
-      isValidDailyDraftFacts({
-        mistakes: midGame.mistakes,
-        guesses: midGame.guesses,
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts an empty draft for a freshly started attempt", () => {
-    expect(isValidDailyDraftFacts({ mistakes: 0, guesses: [] })).toBe(true);
-  });
-
-  it("never accepts a draft that already holds a game-over state", () => {
-    // Four mistakes is the loss boundary — terminal guesses go to finish.
-    expect(
-      isValidDailyDraftFacts({
-        mistakes: 4,
-        guesses: [
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-          [1, 1, 1, 2],
-        ],
-      }),
-    ).toBe(false);
-    // Four uniform rows is a solved board — terminal for the same reason.
-    expect(
-      isValidDailyDraftFacts({
-        mistakes: 0,
-        guesses: WIN_GUESSES.map((row) => [...row]),
       }),
     ).toBe(false);
   });

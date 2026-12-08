@@ -45,11 +45,6 @@ export function wordConnectionsWinXp(mistakes: number): number {
   return Math.max(40, 100 - 10 * mistakes);
 }
 
-/** Alias preserved for shared puzzle win scoring. */
-export function dailyWinXp(mistakes: number): number {
-  return wordConnectionsWinXp(mistakes);
-}
-
 /** 6-stage daily puzzle XP: 20 + 25 × stagesPassed + 30 completion bonus (20–200). */
 export function dailyPuzzleXp(stagesPassed: number): number {
   assertNonNegativeInteger(stagesPassed, "Stages passed");

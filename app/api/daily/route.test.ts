@@ -245,4 +245,16 @@ describe("GET /api/daily", () => {
     const second = dailyBundlePayloadSchema.parse(await (await GET()).json());
     expect(second).toEqual(first);
   });
+
+  it("does not perform a second DB fallback read in production when the cache helper fails", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    createReadClientMock({ wordData: null });
+
+    const response = await GET();
+    expect(response.status).toBe(500);
+    // In Vitest without Next's cache runtime, `getCachedDailyBundle` fails before touching
+    // Supabase; gating the fallback ensures production does not trigger a 2x DB read.
+    expect(mocks.createSupabaseReadClient).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });

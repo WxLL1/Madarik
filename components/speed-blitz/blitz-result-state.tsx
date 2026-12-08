@@ -36,7 +36,6 @@ interface BlitzResultStateProps {
   readonly isNewPersonalBest: boolean;
   readonly weeklyBestScore: number | null;
   readonly remainingRunsToday: number;
-  readonly currentDisplayName: string | null;
   readonly finishPending: boolean;
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly finishResult: BlitzFinishResponse | null;
@@ -61,7 +60,6 @@ export function BlitzResultState({
   isNewPersonalBest,
   weeklyBestScore,
   remainingRunsToday,
-  currentDisplayName,
   finishPending,
   finishFailure,
   finishResult,
@@ -268,7 +266,6 @@ export function BlitzResultState({
 
         <LeaderboardPanel
           game="speed_blitz"
-          currentDisplayName={currentDisplayName}
           signedIn={signedIn}
           deferred={finishPending}
           showGuestPrompt={false}

@@ -5,7 +5,7 @@ import { ChevronDownIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
-import type { LogicClue } from "@/lib/game/logic-grid";
+import type { LogicClue } from "@/lib/game/logic-grid-core";
 
 interface LogicCluesListProps {
   readonly clues: readonly LogicClue[];

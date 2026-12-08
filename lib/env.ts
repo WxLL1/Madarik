@@ -1,25 +1,26 @@
-import { z } from "zod";
-
 /**
- * Public environment: safe to reach the browser, so it is validated eagerly and
- * a bad value fails the build instead of shipping a broken page.
+ * Public environment: safe to reach the browser, validated without Zod so
+ * client routes avoid bundling the schema library solely for `NEXT_PUBLIC_SITE_URL`.
  */
-const publicSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.url(),
-});
-
-const rawPublic = {
-  NEXT_PUBLIC_SITE_URL:
+function parsePublicSiteUrl(): string {
+  const raw =
     process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.NODE_ENV === "production" ? undefined : "http://localhost:3000"),
-};
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
 
-const parsedPublic = publicSchema.safeParse(rawPublic);
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return raw;
+    }
+  } catch {
+    // Throw a consistent Arabic configuration error below.
+  }
 
-if (!parsedPublic.success) {
   throw new Error(
-    `متغيرات البيئة العامة غير صالحة. راجع .env.example:\n${z.prettifyError(parsedPublic.error)}`,
+    "متغيرات البيئة العامة غير صالحة. راجع .env.example:\nNEXT_PUBLIC_SITE_URL: عنوان غير صالح",
   );
 }
 
-export const publicEnv = parsedPublic.data;
+export const publicEnv = {
+  NEXT_PUBLIC_SITE_URL: parsePublicSiteUrl(),
+};

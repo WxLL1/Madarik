@@ -6,7 +6,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import type { SudokuUnlocksSummary } from "@/lib/api/sudoku";
-import { SUDOKU_SIZES, type SudokuSize } from "@/lib/game/sudoku";
+import { SUDOKU_SIZES, type SudokuSize } from "@/lib/game/sudoku-core";
 import { SUDOKU_UNLOCK_SOLVES } from "@/lib/progression/adaptive";
 import { formatRemainingSolvesPhrase } from "@/lib/sudoku/fetch-sudoku-next";
 

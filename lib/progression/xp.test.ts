@@ -4,7 +4,6 @@ import {
   applyDailyXpCap,
   blitzRunXp,
   dailyPuzzleXp,
-  dailyWinXp,
   DAILY_CHALLENGE_XP,
   DAILY_LOSS_XP,
   DAILY_XP_CAP,
@@ -33,7 +32,7 @@ describe("dailyPuzzleXp", () => {
   });
 });
 
-describe("wordConnectionsWinXp & dailyWinXp", () => {
+describe("wordConnectionsWinXp", () => {
   it.each([
     [0, 100],
     [1, 90],
@@ -43,7 +42,6 @@ describe("wordConnectionsWinXp & dailyWinXp", () => {
     [10, 40],
   ])("awards %i XP for %i mistakes (floor 40)", (mistakes, expected) => {
     expect(wordConnectionsWinXp(mistakes)).toBe(expected);
-    expect(dailyWinXp(mistakes)).toBe(expected);
   });
 
   it("pins the loss XP at 20", () => {
@@ -53,7 +51,7 @@ describe("wordConnectionsWinXp & dailyWinXp", () => {
   it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects invalid mistakes %s",
     (mistakes) => {
-      expect(() => dailyWinXp(mistakes)).toThrow(RangeError);
+      expect(() => wordConnectionsWinXp(mistakes)).toThrow(RangeError);
     },
   );
 });

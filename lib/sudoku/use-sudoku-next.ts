@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import type { SudokuSize } from "@/lib/game/sudoku";
+import type { SudokuSize } from "@/lib/game/sudoku-core";
 import { SUDOKU_NEXT_QUERY_KEY } from "@/lib/query-keys";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import {

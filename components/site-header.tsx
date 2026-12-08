@@ -7,6 +7,7 @@ import { cn } from "cn";
 
 import { AccountMenu } from "@/components/auth/account-menu";
 import { MadarikMark } from "@/components/madarik-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const DESKTOP_NAV_LINKS = [
   { href: "/", label: "الرئيسية" },
@@ -24,10 +25,10 @@ export function SiteHeader({
 
   return (
     <header className="pt-safe border-b border-border/70 bg-background">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-1 px-3 sm:h-16 sm:gap-2 sm:px-4">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-1 px-2.5 sm:h-16 sm:gap-2 sm:px-4">
         <Link
           href="/"
-          className="inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-md px-1 -ms-1 text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring sm:gap-2"
         >
           <MadarikMark className="size-6" />
           <span className="text-lg font-bold leading-snug">مدارك</span>
@@ -63,12 +64,13 @@ export function SiteHeader({
         <Link
           href="/about"
           prefetch={false}
-          className="ms-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm md:hidden"
+          className="ms-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm md:hidden"
         >
           عن مدارك
         </Link>
 
-        <div className="ms-1 flex items-center sm:ms-2 md:ms-auto">
+        <div className="flex items-center gap-1 sm:gap-2 md:ms-auto">
+          <ThemeToggle />
           {accountMenu ?? <AccountMenu />}
         </div>
       </div>

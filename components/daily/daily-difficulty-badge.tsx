@@ -1,46 +1,48 @@
-import { FlameIcon, LayersIcon, SproutIcon } from "lucide-react";
+import { cn } from "cn";
 
+import { DIFFICULTY_STYLES } from "@/components/difficulty-legend";
 import { Badge } from "@/components/ui/badge";
 import {
   DAILY_STAGE_DIFFICULTY_LABELS,
   type DailyStageDifficulty,
 } from "@/lib/game/daily-bundle";
-import { cn } from "cn";
+import type { Difficulty } from "@/lib/game/schemas";
 
-const DIFFICULTY_STYLES: Readonly<
+const DAILY_DIFFICULTY_MAP: Readonly<
   Record<
     DailyStageDifficulty,
     {
+      readonly rampLevel: Difficulty;
       readonly className: string;
     }
   >
 > = {
   easy: {
-    className:
-      "border-emerald-600/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+    rampLevel: 1,
+    className: "border-d1/50 bg-d1-soft text-foreground",
   },
   medium: {
-    className:
-      "border-amber-600/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+    rampLevel: 2,
+    className: "border-d2/50 bg-d2-soft text-foreground",
   },
   hard: {
-    className:
-      "border-rose-600/30 bg-rose-500/10 text-rose-800 dark:text-rose-300",
+    rampLevel: 3,
+    className: "border-d3/50 bg-d3-soft text-foreground",
   },
 };
 
-function DifficultyIcon({ difficulty }: { readonly difficulty: DailyStageDifficulty }) {
-  switch (difficulty) {
-    case "easy":
-      return <SproutIcon aria-hidden="true" />;
-    case "medium":
-      return <LayersIcon aria-hidden="true" />;
-    case "hard":
-      return <FlameIcon aria-hidden="true" />;
-  }
+export function DailyDifficultyIcon({
+  difficulty,
+  className,
+}: {
+  readonly difficulty: DailyStageDifficulty;
+  readonly className?: string;
+}) {
+  const Icon = DIFFICULTY_STYLES[DAILY_DIFFICULTY_MAP[difficulty].rampLevel].icon;
+  return <Icon className={className} aria-hidden="true" />;
 }
 
-/** Non-color-only difficulty badge pairing shape icon + Arabic label. */
+/** Non-color-only difficulty badge aligned with the --d1..--d4 sunset ramp. */
 export function DailyDifficultyBadge({
   difficulty,
   className,
@@ -51,9 +53,9 @@ export function DailyDifficultyBadge({
   return (
     <Badge
       variant="outline"
-      className={cn(DIFFICULTY_STYLES[difficulty].className, className)}
+      className={cn(DAILY_DIFFICULTY_MAP[difficulty].className, className)}
     >
-      <DifficultyIcon difficulty={difficulty} />
+      <DailyDifficultyIcon difficulty={difficulty} />
       {DAILY_STAGE_DIFFICULTY_LABELS[difficulty]}
     </Badge>
   );

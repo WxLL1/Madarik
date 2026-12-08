@@ -113,7 +113,7 @@ describe("formatRankProgressDisplay", () => {
 
 describe("formatDailyChallengeDisplay", () => {
   it.each([
-    ["2026-11-29", "sudoku", "/sudoku", "سودكو"],
+    ["2026-11-29", "sudoku", "/sudoku", "سودوكو"],
     ["2026-11-30", "n_back", "/n-back", "N-Back"],
     ["2026-12-01", "matrix", "/matrix", "ذاكرة المصفوفة"],
     ["2026-12-02", "reverse_recall", "/reverse-recall", "الاستدعاء العكسي"],

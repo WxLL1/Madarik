@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,19 +68,6 @@ function noteFirstInteraction(startedAtRef: { current: number | null }): void {
   if (startedAtRef.current === null) {
     startedAtRef.current = Date.now();
   }
-}
-
-function formatRemainingMatchesPhrase(count: number): string {
-  if (count <= 1) {
-    return "ارتباط واحد";
-  }
-  if (count === 2) {
-    return "ارتباطان";
-  }
-  if (count <= 10) {
-    return `${count} ارتباطات`;
-  }
-  return `${count} ارتباطًا`;
 }
 
 function LogicHeader({
@@ -365,11 +353,8 @@ function LogicPlayableBoard({
                   "الجداول الأساسية مكتملة — جاهز للإرسال."
                 ) : (
                   <>
-                    متبقّى{" "}
-                    <bdi className="tabular-nums">
-                      {formatRemainingMatchesPhrase(remainingMatches)}
-                    </bdi>{" "}
-                    في الجداول الأساسية لإكمال الحل.
+                    متبقّى <ArabicCount count={remainingMatches} unit="match" /> في
+                    الجداول الأساسية لإكمال الحل.
                   </>
                 )}
               </p>
@@ -410,7 +395,11 @@ function LogicPlayableBoard({
                 onClick={handleUndo}
                 className="h-11 flex-1"
               >
-                <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+                <Undo2Icon
+                  data-icon="inline-start"
+                  className="rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
                 تراجع
               </Button>
               <Button
@@ -596,10 +585,7 @@ export function LogicScreen() {
 
   return (
     <LogicSurface wide aria-label="الألغاز المنطقية">
-      <LogicHeader
-        title={data.puzzle.payload.title}
-        size={data.puzzle.size}
-      />
+      <LogicHeader title={data.puzzle.payload.title} size={data.puzzle.size} />
       <LogicPlayableBoard
         key={`${data.puzzle.id}-${round}`}
         puzzle={data.puzzle}

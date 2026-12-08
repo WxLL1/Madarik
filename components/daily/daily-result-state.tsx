@@ -2,31 +2,20 @@
 
 import { useEffect, useState } from "react";
 import {
-  AwardIcon,
   CheckCircle2Icon,
   CircleCheckIcon,
   CircleXIcon,
-  RefreshCwIcon,
   Share2Icon,
-  SparklesIcon,
-  TriangleAlertIcon,
   XCircleIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { trackShareClicked } from "@/lib/analytics/track-analytics-event";
-import {
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import { formatCountdown } from "@/lib/daily/countdown";
@@ -40,7 +29,6 @@ import {
 import { getNextRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
 import { useMe } from "@/lib/hooks/use-me";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { DailyDifficultyBadge } from "./daily-difficulty-badge";
 import { DailySurface } from "./daily-surface";
 
@@ -194,7 +182,11 @@ export function DailyResultState({
             variant={won ? "secondary" : "destructive"}
             className="h-7 self-start px-3 text-sm"
           >
-            {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+            {won ? (
+              <CircleCheckIcon aria-hidden="true" />
+            ) : (
+              <CircleXIcon aria-hidden="true" />
+            )}
             {won ? (
               <>
                 أتممت جميع المراحل (<bdi className="tabular-nums">6/6</bdi>)
@@ -217,96 +209,17 @@ export function DailyResultState({
             <bdi className="tabular-nums">{record.totalMistakes}</bdi>.
           </p>
 
-          {signedIn ? (
-            <div className="flex flex-col gap-3">
-              {finishSummary !== null && (
-                <>
-                  {finishSummary.xp_awarded > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      نقاط الخبرة المكتسبة:{" "}
-                      <bdi className="tabular-nums font-semibold text-foreground">
-                        +{finishSummary.xp_awarded}
-                      </bdi>{" "}
-                      نقطة.
-                    </p>
-                  ) : finishSummary.base_xp > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                      <bdi className="tabular-nums">1,000</bdi> نقطة).
-                    </p>
-                  ) : null}
-                </>
-              )}
-
-              {me.data !== undefined ? (
-                <StreakSummary
-                  current={me.data.streak.current}
-                  best={me.data.streak.best}
-                />
-              ) : finishSummary !== null ? (
-                <StreakSummary
-                  current={finishSummary.streak.current}
-                  best={finishSummary.streak.best}
-                />
-              ) : (
-                <Skeleton className="h-5 w-52" />
-              )}
-
-              {finishSummary !== null && (
-                <>
-                  {finishSummary.challenge_credited && (
-                    <Badge variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                    </Badge>
-                  )}
-
-                  {finishSummary.new_milestones.map((days) => (
-                    <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                    </Badge>
-                  ))}
-
-                  {finishSummary.new_achievements.map((key) => (
-                    <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                      <AwardIcon aria-hidden="true" />
-                      إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                    </Badge>
-                  ))}
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <GuestSavePrompt />
-              <div>
-                <Button asChild variant="outline" size="lg" className="h-11">
-                  <Link href="/signin?next=/daily">تسجيل الدخول</Link>
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {finishFailure !== undefined && (
-            <>
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
-              </Alert>
-              {onRetryFinish !== undefined &&
-                isRetryableGamePostErrorCode(finishFailure.code) && (
-                  <Button
-                    size="lg"
-                    className="h-11 min-w-32 self-start"
-                    onClick={onRetryFinish}
-                  >
-                    <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                    أعد الحفظ
-                  </Button>
-                )}
-            </>
-          )}
+          <GameProgressionSummary
+            signedIn={signedIn}
+            summary={finishSummary}
+            fallbackStreak={me.data?.streak ?? null}
+            streakLoading={me.isPending}
+            finishFailure={finishFailure ?? null}
+            onRetryFinish={onRetryFinish}
+            signInHref="/signin?next=/daily"
+            showGuestSignInCta
+            achievementCatalog={achievementCatalog}
+          />
 
           <div className="flex flex-wrap justify-start gap-2 pt-1">
             <Button
@@ -349,10 +262,12 @@ export function DailyResultState({
                     <DailyDifficultyBadge difficulty={stage.difficulty} />
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <bdi className="tabular-nums">{formatElapsedTime(stage.timeMs)}</bdi>
+                    <bdi className="tabular-nums">
+                      {formatElapsedTime(stage.timeMs)}
+                    </bdi>
                     {stage.passed ? (
                       <CheckCircle2Icon
-                        className="size-4 text-emerald-700 dark:text-emerald-400"
+                        className="size-4 text-primary"
                         aria-label="أُنجِزت"
                       />
                     ) : (

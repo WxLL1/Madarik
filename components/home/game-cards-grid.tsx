@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 
+import { BidiText } from "@/components/bidi-text";
 import {
   BRAIN_CHALLENGE_CARDS,
   formatHomeGameCardProgress,
@@ -57,7 +58,7 @@ export function GameCardsGrid() {
               </div>
 
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {card.description}
+                <BidiText segments={card.descriptionParts} />
               </p>
 
               {progress !== null ? (

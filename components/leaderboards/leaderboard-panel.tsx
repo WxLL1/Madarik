@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RefreshCwIcon, TriangleAlertIcon, TrophyIcon } from "lucide-react";
 import { cn } from "cn";
 
+import { BidiText } from "@/components/bidi-text";
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -85,14 +86,13 @@ function LeaderboardBody({
 
   const isWaitingForData = (deferred && board.data === undefined) || board.isPending;
 
-  const liveStatusMessage =
-    isWaitingForData
-      ? "جارٍ تحميل لوحة الصدارة"
-      : errorCode !== null
-        ? getLeaderboardFetchMessage(errorCode)
-        : rows.length === 0
-          ? emptyMessage
-          : `تم عرض ${rows.length} نتائج في لوحة الصدارة.`;
+  const liveStatusMessage = isWaitingForData
+    ? "جارٍ تحميل لوحة الصدارة"
+    : errorCode !== null
+      ? getLeaderboardFetchMessage(errorCode)
+      : rows.length === 0
+        ? emptyMessage
+        : `تم عرض ${rows.length} نتائج في لوحة الصدارة.`;
 
   return (
     <div className="flex flex-col gap-2">
@@ -174,6 +174,7 @@ function LeaderboardBody({
                   <bdi className="tabular-nums">{rank}</bdi>
                 </span>
                 <span
+                  dir="auto"
                   className={cn(
                     "min-w-0 flex-1 truncate text-foreground",
                     isSelf ? "font-semibold" : "font-medium",
@@ -308,7 +309,7 @@ export function LeaderboardPanel({
             ) : null}
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {config.subtitle}
+            <BidiText segments={config.subtitleParts} />
           </p>
         </div>
       )}
@@ -398,7 +399,10 @@ export function LeaderboardPanel({
                 size="lg"
                 className="h-11 touch-manipulation self-start"
               >
-                <Link href={`/signin?next=${signInNext ?? config.route}`} prefetch={false}>
+                <Link
+                  href={`/signin?next=${signInNext ?? config.route}`}
+                  prefetch={false}
+                >
                   تسجيل الدخول
                 </Link>
               </Button>

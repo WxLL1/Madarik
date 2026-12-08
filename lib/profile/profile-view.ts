@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { getGameProgress, type MeResponse } from "@/lib/api/me";
+import { splitArabicBidiTokens, type ArabicBidiSegment } from "@/lib/arabic-format";
 import { DAILY_PUZZLE_HOME_CARD, HOME_GAME_CARDS } from "@/lib/home/game-cards";
 import {
   formatDailyChallengeDisplay,
@@ -59,43 +60,8 @@ export interface ProfileGameBest {
   readonly detailBadges: readonly ProfileGameBestBadge[];
 }
 
-export interface ProfileBidiSegment {
-  readonly text: string;
-  readonly bidi: boolean;
-}
-
-const BIDI_TOKEN_PATTERN =
-  /([0-9]+-[A-Za-z]+|[A-Za-z]+(?:-[A-Za-z0-9]+)*|[0-9]+(?:[×.,][0-9]+)*%?)/g;
-
-/**
- * Splits Arabic text into plain segments and isolated bidi tokens (`3-Back`,
- * `6×6`, `80%`, bare numbers) so mixed LTR/numeric tokens inside RTL sentences
- * render in natural order when wrapped in `<bdi>`.
- */
-export function splitArabicBidiTokens(text: string): readonly ProfileBidiSegment[] {
-  if (!text) {
-    return [];
-  }
-
-  const segments: ProfileBidiSegment[] = [];
-  let lastIndex = 0;
-
-  for (const match of text.matchAll(BIDI_TOKEN_PATTERN)) {
-    const token = match[0];
-    const start = match.index ?? 0;
-    if (start > lastIndex) {
-      segments.push({ text: text.slice(lastIndex, start), bidi: false });
-    }
-    segments.push({ text: token, bidi: true });
-    lastIndex = start + token.length;
-  }
-
-  if (lastIndex < text.length) {
-    segments.push({ text: text.slice(lastIndex), bidi: false });
-  }
-
-  return segments;
-}
+export type ProfileBidiSegment = ArabicBidiSegment;
+export { splitArabicBidiTokens };
 
 export interface ProfileAchievementItem {
   readonly key: string;

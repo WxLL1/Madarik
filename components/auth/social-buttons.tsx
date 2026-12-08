@@ -94,7 +94,7 @@ export function SocialButtons({
   const [pending, setPending] = useState<SocialProvider | null>(null);
   const [error, setError] = useState<string | null>(initialError);
 
-  const hasDisabledProvider = providers.some((provider) => !provider.enabled);
+  const enabledProviders = providers.filter((provider) => provider.enabled);
   const actionVerb = mode === "signup" ? "التسجيل بحساب" : "الدخول بحساب";
 
   const signInWith = async (provider: SocialProvider) => {
@@ -117,48 +117,43 @@ export function SocialButtons({
 
   return (
     <div className="flex flex-col gap-3">
-      {providers.map((provider) => {
-        const isLoading = pending === provider.id;
-        return (
-          <button
-            key={provider.id}
-            type="button"
-            onClick={() => void signInWith(provider.id)}
-            disabled={pending !== null || !provider.enabled}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium leading-relaxed whitespace-nowrap text-foreground motion-safe:transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-          >
-            {isLoading ? (
-              <Spinner className="size-4" />
-            ) : (
-              <ProviderMark provider={provider.id} className="size-4" />
-            )}
-            <span>
-              {isLoading ? (
-                "جارٍ التحويل…"
-              ) : (
-                <>
-                  {actionVerb} <bdi>{PROVIDER_NAMES[provider.id]}</bdi>
-                </>
-              )}
-            </span>
-            {!provider.enabled ? (
-              <span className="text-xs font-normal text-muted-foreground">
-                (غير مفعّل)
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-
-      {hasDisabledProvider ? (
+      {enabledProviders.length === 0 ? (
         <Alert>
           <TriangleAlertIcon className="size-4" aria-hidden="true" />
           <AlertDescription className="leading-relaxed">
-            لتفعيل الدخول عبر <bdi>Google</bdi> أو <bdi>GitHub</bdi>، أضف مفاتيح{" "}
-            <bdi>OAuth</bdi> في ملف البيئة <bdi>.env.local</bdi>.
+            تسجيل الدخول متوقّف مؤقتًا للصيانة. يمكنك اللعب زائرًا الآن والعودة لاحقًا لحفظ
+            تقدّمك.
           </AlertDescription>
         </Alert>
-      ) : null}
+      ) : (
+        enabledProviders.map((provider) => {
+          const isLoading = pending === provider.id;
+          return (
+            <button
+              key={provider.id}
+              type="button"
+              onClick={() => void signInWith(provider.id)}
+              disabled={pending !== null}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium leading-relaxed whitespace-nowrap text-foreground motion-safe:transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Spinner className="size-4" />
+              ) : (
+                <ProviderMark provider={provider.id} className="size-4" />
+              )}
+              <span>
+                {isLoading ? (
+                  "جارٍ التحويل…"
+                ) : (
+                  <>
+                    {actionVerb} <bdi>{PROVIDER_NAMES[provider.id]}</bdi>
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })
+      )}
 
       {error ? (
         <Alert variant="destructive">

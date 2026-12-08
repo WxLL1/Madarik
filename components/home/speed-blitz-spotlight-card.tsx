@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronRightIcon, ZapIcon } from "lucide-react";
 
+import { BidiText } from "@/components/bidi-text";
 import { Badge } from "@/components/ui/badge";
 import {
   formatHomeGameCardProgress,
@@ -47,7 +48,7 @@ export function SpeedBlitzSpotlightCard() {
       </div>
 
       <p className="leading-relaxed text-muted-foreground">
-        {SPEED_BLITZ_HOME_CARD.description}
+        <BidiText segments={SPEED_BLITZ_HOME_CARD.descriptionParts} />
       </p>
 
       {progress !== null ? (

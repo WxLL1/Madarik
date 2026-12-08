@@ -1,13 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRightIcon,
-  CheckCircle2Icon,
-  PlayIcon,
-  XCircleIcon,
-} from "lucide-react";
+import { ArrowRightIcon, CheckCircle2Icon, PlayIcon, XCircleIcon } from "lucide-react";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { MatrixGrid } from "@/components/matrix/matrix-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,13 +84,13 @@ export function DailyMatrixStage({
     return (
       <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          راقب <bdi className="tabular-nums">{stage.litCount}</bdi> بلاطات مضيئة على
-          شبكة{" "}
+          راقب <ArabicCount count={stage.litCount} unit="tile" /> مضيئة على شبكة{" "}
           <bdi className="tabular-nums">
             {stage.gridSize}×{stage.gridSize}
           </bdi>{" "}
           لمدّة ثانيتين، ثم أعد تحديدها (متاح{" "}
-          <bdi className="tabular-nums">{stage.maxAttempts}</bdi> محاولات).
+          <ArabicCount count={stage.maxAttempts} unit="attempt" />
+          ).
         </p>
         <Button
           type="button"
@@ -167,9 +163,17 @@ export function DailyMatrixStage({
           <bdi className="tabular-nums">{stage.maxAttempts}</bdi>
         </span>
         <span aria-live="polite">
-          {phase === "reveal"
-            ? "احفظ مواضع البلاطات المضيئة…"
-            : `اختر ${stage.litCount} بلاطات (${selection.length}/${stage.litCount})`}
+          {phase === "reveal" ? (
+            "احفظ مواضع البلاطات المضيئة…"
+          ) : (
+            <>
+              اختر <ArabicCount count={stage.litCount} unit="tile" /> (
+              <bdi className="tabular-nums">
+                {selection.length}/{stage.litCount}
+              </bdi>
+              )
+            </>
+          )}
         </span>
       </div>
 

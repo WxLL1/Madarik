@@ -128,7 +128,10 @@ export function ProfileStreakStrip() {
             {state.identity.initial || <UserRoundIcon className="size-4" />}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate text-base font-semibold leading-snug text-foreground">
+            <span
+              dir="auto"
+              className="truncate text-base font-semibold leading-snug text-foreground"
+            >
               {state.identity.displayName}
             </span>
             <Badge variant="secondary" className="h-6 px-2.5 text-xs">

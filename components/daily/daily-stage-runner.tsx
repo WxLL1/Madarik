@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
-import { FlameIcon, LayersIcon, SproutIcon } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -10,11 +9,10 @@ import {
   DAILY_STAGE_DIFFICULTY_LABELS,
   DAILY_STAGE_GAME_LABELS,
   type DailyStage,
-  type DailyStageDifficulty,
   type DailyStageOutcome,
 } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import { DailyDifficultyBadge } from "./daily-difficulty-badge";
+import { DailyDifficultyBadge, DailyDifficultyIcon } from "./daily-difficulty-badge";
 
 interface StageRunnerProps {
   readonly puzzleDate: CivilDate;
@@ -84,21 +82,6 @@ function getContinueLabel(isLastStage: boolean): string {
   return isLastStage ? "إنهاء وعرض النتيجة" : "متابعة إلى المرحلة التالية";
 }
 
-function DifficultyHeaderIcon({
-  difficulty,
-}: {
-  readonly difficulty: DailyStageDifficulty;
-}) {
-  switch (difficulty) {
-    case "easy":
-      return <SproutIcon className="size-3.5" aria-hidden="true" />;
-    case "medium":
-      return <LayersIcon className="size-3.5" aria-hidden="true" />;
-    case "hard":
-      return <FlameIcon className="size-3.5" aria-hidden="true" />;
-  }
-}
-
 /**
  * Interactive dispatcher for one active stage (1–6) of the daily gauntlet.
  * Each game stage is loaded dynamically on demand to keep initial /daily JS minimal.
@@ -145,7 +128,7 @@ export function DailyStageRunner({
       </div>
 
       <div className="sr-only">
-        <DifficultyHeaderIcon difficulty={stage.difficulty} />
+        <DailyDifficultyIcon difficulty={stage.difficulty} className="size-3.5" />
         {DAILY_STAGE_DIFFICULTY_LABELS[stage.difficulty]}
       </div>
 

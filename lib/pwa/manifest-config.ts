@@ -67,8 +67,8 @@ export function getMadarikManifest(): MetadataRoute.Manifest {
         ],
       },
       {
-        name: "سودكو",
-        short_name: "سودكو",
+        name: "سودوكو",
+        short_name: "سودوكو",
         url: "/sudoku",
         icons: [
           {

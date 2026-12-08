@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import {
-  AwardIcon,
   CircleCheckIcon,
   CircleXIcon,
   LayersIcon,
   RefreshCwIcon,
   RotateCcwIcon,
   Share2Icon,
-  SparklesIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,8 +15,8 @@ import { toast } from "sonner";
 import { cn } from "cn";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
+import { DifficultyLegend } from "@/components/difficulty-legend";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,12 +30,7 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  GamePostError,
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { GamePostError, type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import { publicEnv } from "@/lib/env";
 import { MAX_DAILY_MISTAKES, type DailyGameState } from "@/lib/game/daily-connections";
@@ -45,7 +38,6 @@ import type { Difficulty, Puzzle } from "@/lib/game/schemas";
 import { buildWordConnectionsShareText, formatElapsedTime } from "@/lib/game/share";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import {
   getWordConnectionsFetchMessage,
   WordConnectionsFetchError,
@@ -221,106 +213,39 @@ export function WordConnectionsScreen() {
               <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
             </p>
 
-            {signedIn ? (
-              <div className="flex flex-col gap-3">
-                {finish.isPending && <Skeleton className="h-12 w-full" />}
-                {summary !== null && (
-                  <>
-                    {summary.xp_awarded > 0 ? (
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        نقاط الخبرة المكتسبة:{" "}
-                        <bdi className="tabular-nums font-semibold text-foreground">
-                          +{summary.xp_awarded}
-                        </bdi>{" "}
-                        نقطة.
-                      </p>
-                    ) : summary.base_xp > 0 ? (
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                        <bdi className="tabular-nums">1,000</bdi> نقطة).
-                      </p>
-                    ) : null}
-
-                    <StreakSummary
-                      current={summary.streak.current}
-                      best={summary.streak.best}
-                    />
-
-                    {summary.challenge_credited && (
-                      <Badge variant="secondary" className="h-7 px-3 text-sm">
-                        <SparklesIcon aria-hidden="true" />
-                        أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">
-                          50
-                        </bdi>{" "}
-                        نقطة)
-                      </Badge>
-                    )}
-
-                    {summary.new_milestones.map((days) => (
-                      <Badge
-                        key={days}
-                        variant="secondary"
-                        className="h-7 px-3 text-sm"
-                      >
-                        <SparklesIcon aria-hidden="true" />
-                        إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                      </Badge>
-                    ))}
-
-                    {summary.new_achievements.map((key) => (
-                      <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                        <AwardIcon aria-hidden="true" />
-                        إنجاز مفتوح:{" "}
-                        {resolveAchievementTitle(key, me.data?.achievements)}
-                      </Badge>
-                    ))}
-                  </>
-                )}
-
-                {finishFailureCode !== null && (
-                  <div className="flex flex-col gap-2">
-                    <Alert variant="destructive">
-                      <TriangleAlertIcon aria-hidden="true" />
-                      <AlertTitle>{getGamePostMessage(finishFailureCode)}</AlertTitle>
-                    </Alert>
-                    {isRetryableGamePostErrorCode(finishFailureCode) &&
-                      completed.sessionToken !== null && (
-                        <Button
-                          type="button"
-                          size="lg"
-                          className="h-11 self-start"
-                          onClick={() => {
-                            finish.mutate(
-                              {
-                                puzzle_id: completed.puzzleId,
-                                outcome: completed.outcome,
-                                mistakes: completed.mistakes,
-                                elapsed_ms: completed.elapsedMs,
-                                guesses: completed.guesses.map((row) => [...row]),
-                                session_token: completed.sessionToken!,
-                              },
-                              {
-                                onSuccess: (nextSummary) => {
-                                  setCompleted((current) =>
-                                    current
-                                      ? { ...current, summary: nextSummary }
-                                      : current,
-                                  );
-                                },
-                              },
+            <GameProgressionSummary
+              signedIn={signedIn}
+              summary={summary}
+              finishPending={finish.isPending}
+              finishFailure={
+                finishFailureCode !== null ? { code: finishFailureCode } : null
+              }
+              onRetryFinish={
+                completed.sessionToken !== null
+                  ? () => {
+                      finish.mutate(
+                        {
+                          puzzle_id: completed.puzzleId,
+                          outcome: completed.outcome,
+                          mistakes: completed.mistakes,
+                          elapsed_ms: completed.elapsedMs,
+                          guesses: completed.guesses.map((row) => [...row]),
+                          session_token: completed.sessionToken!,
+                        },
+                        {
+                          onSuccess: (nextSummary) => {
+                            setCompleted((current) =>
+                              current ? { ...current, summary: nextSummary } : current,
                             );
-                          }}
-                        >
-                          <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-                          أعد الحفظ
-                        </Button>
-                      )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <GuestSavePrompt />
-            )}
+                          },
+                        },
+                      );
+                    }
+                  : undefined
+              }
+              signInHref="/signin?next=/word-connections"
+              achievementCatalog={me.data?.achievements}
+            />
 
             <div className="flex flex-wrap justify-start gap-2 pt-1">
               <Button
@@ -480,6 +405,7 @@ export function WordConnectionsScreen() {
           <p className="text-sm leading-relaxed text-muted-foreground">
             صنّف الكلمات إلى أربع مجموعات خفية، لكل مجموعة أربع كلمات.
           </p>
+          <DifficultyLegend />
 
           {data.repeat && (
             <p

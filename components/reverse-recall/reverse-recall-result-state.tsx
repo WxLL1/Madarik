@@ -1,35 +1,26 @@
 "use client";
 
 import {
-  AwardIcon,
   CheckIcon,
   HeartCrackIcon,
   RotateCcwIcon,
   SparklesIcon,
-  TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { ArabicCount } from "@/components/arabic-count";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import type {
   ReverseRecallRoundFeedback,
   ReverseRecallSessionSummary,
 } from "@/lib/game/reverse-recall";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { ReverseRecallSurface } from "./reverse-recall-surface";
 
 interface ReverseRecallResultStateProps {
@@ -97,7 +88,7 @@ export function ReverseRecallResultState({
                 أعلى طول وصلتَ إليه
               </p>
               <p className="text-xl font-bold leading-snug text-foreground">
-                <bdi className="tabular-nums">{summary.bestLength}</bdi> أرقام
+                <ArabicCount count={summary.bestLength} unit="digit" />
               </p>
             </div>
             <div className="rounded-lg border bg-card px-3 py-2.5">
@@ -110,117 +101,41 @@ export function ReverseRecallResultState({
             </div>
           </div>
 
-          {signedIn ? (
-            <div className="flex flex-col gap-3">
-              {personalBestLength !== null && personalBestLength > 0 && (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  أفضل طول سُجّل لك:{" "}
-                  <bdi className="tabular-nums font-semibold text-foreground">
-                    {personalBestLength}
-                  </bdi>{" "}
-                  أرقام.
-                </p>
-              )}
-
-              {isNewBest && (
-                <Badge variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  أفضل طول جديد
-                </Badge>
-              )}
-
-              {finishPending && (
-                <p
-                  role="status"
-                  className="inline-flex items-center gap-2 text-sm leading-relaxed text-muted-foreground"
-                >
-                  <Spinner aria-hidden="true" />
-                  جارٍ حفظ نتيجة الجلسة…
-                </p>
-              )}
-
-              {finishFailure !== undefined && (
-                <>
-                  <Alert variant="destructive">
-                    <TriangleAlertIcon aria-hidden="true" />
-                    <AlertTitle>
-                      {getGamePostMessage(finishFailure.code)}
-                      {finishFailure.code === "UNAUTHORIZED" && (
-                        <>
-                          {" "}
-                          <Link href="/signin?next=/reverse-recall" className="underline">
-                            تسجيل الدخول
-                          </Link>
-                        </>
-                      )}
-                    </AlertTitle>
-                  </Alert>
-                  {onRetryFinish !== undefined &&
-                    isRetryableGamePostErrorCode(finishFailure.code) && (
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="h-11 min-w-32 self-start"
-                        disabled={finishPending}
-                        onClick={onRetryFinish}
-                      >
-                        أعد الحفظ
-                      </Button>
-                    )}
-                </>
-              )}
-
-              {resultSummary !== null && (
-                <>
-                  {resultSummary.xp_awarded > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      نقاط الخبرة المكتسبة:{" "}
-                      <bdi className="tabular-nums font-semibold text-foreground">
-                        +{resultSummary.xp_awarded}
-                      </bdi>{" "}
-                      نقطة.
-                    </p>
-                  ) : resultSummary.base_xp > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                      <bdi className="tabular-nums">1,000</bdi> نقطة).
-                    </p>
-                  ) : null}
-
-                  <StreakSummary
-                    current={resultSummary.streak.current}
-                    best={resultSummary.streak.best}
-                  />
-
-                  {resultSummary.challenge_credited && (
-                    <Badge variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                    </Badge>
-                  )}
-
-                  {resultSummary.new_milestones.map((days) => (
-                    <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                    </Badge>
-                  ))}
-
-                  {resultSummary.new_achievements.map((key) => (
-                    <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                      <AwardIcon aria-hidden="true" />
-                      إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                    </Badge>
-                  ))}
-                </>
-              )}
-            </div>
-          ) : (
-            <GuestSavePrompt />
+          {signedIn && personalBestLength !== null && personalBestLength > 0 && (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              أفضل طول سُجّل لك:{" "}
+              <span className="font-semibold text-foreground">
+                <ArabicCount count={personalBestLength} unit="digit" />
+              </span>
+              .
+            </p>
           )}
 
+          {signedIn && isNewBest && (
+            <Badge variant="secondary" className="h-7 px-3 text-sm">
+              <SparklesIcon aria-hidden="true" />
+              أفضل طول جديد
+            </Badge>
+          )}
+
+          <GameProgressionSummary
+            signedIn={signedIn}
+            summary={resultSummary}
+            finishPending={finishPending}
+            pendingMessage="جارٍ حفظ نتيجة الجلسة…"
+            finishFailure={finishFailure ?? null}
+            onRetryFinish={onRetryFinish}
+            signInHref="/signin?next=/reverse-recall"
+            achievementCatalog={achievementCatalog}
+          />
+
           <div className="flex flex-wrap justify-start gap-2 pt-1">
-            <Button type="button" size="lg" className="h-11 min-w-32" onClick={onReplay}>
+            <Button
+              type="button"
+              size="lg"
+              className="h-11 min-w-32"
+              onClick={onReplay}
+            >
               <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
               جلسة جديدة
             </Button>

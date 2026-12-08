@@ -268,49 +268,53 @@ export function DailyReverseRecallStageView({
         ))}
       </div>
 
-      <div dir="ltr" className="grid grid-cols-3 gap-2">
-        {REVERSE_RECALL_DIGITS.slice(1).map((digit) => (
+      <div className="flex flex-col gap-2">
+        <div dir="ltr" className="grid grid-cols-3 gap-2">
+          {REVERSE_RECALL_DIGITS.slice(1).map((digit) => (
+            <Button
+              key={digit}
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-12 text-lg tabular-nums"
+              onClick={() => handleDigit(digit)}
+            >
+              {digit}
+            </Button>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
           <Button
-            key={digit}
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-12"
+            onClick={() => setInput((current) => current.slice(0, -1))}
+            disabled={input.length === 0}
+            aria-label="حذف رقم"
+          >
+            <DeleteIcon aria-hidden="true" />
+          </Button>
+          <Button
             type="button"
             variant="outline"
             size="lg"
             className="h-12 text-lg tabular-nums"
-            onClick={() => handleDigit(digit)}
+            onClick={() => handleDigit(0)}
           >
-            {digit}
+            <bdi>0</bdi>
           </Button>
-        ))}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-12"
-          onClick={() => setInput([])}
-          disabled={input.length === 0}
-        >
-          مسح
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-12 text-lg tabular-nums"
-          onClick={() => handleDigit(0)}
-        >
-          0
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-12"
-          onClick={() => setInput((current) => current.slice(0, -1))}
-          disabled={input.length === 0}
-          aria-label="حذف رقم"
-        >
-          <DeleteIcon aria-hidden="true" />
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-12"
+            onClick={() => setInput([])}
+            disabled={input.length === 0}
+          >
+            مسح
+          </Button>
+        </div>
       </div>
 
       <Button

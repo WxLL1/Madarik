@@ -2,6 +2,7 @@ import {
   leaderboardCategories,
   type LeaderboardGame,
 } from "@/lib/api/leaderboard-constants";
+import { splitArabicBidiTokens, type ArabicBidiSegment } from "@/lib/arabic-format";
 
 export interface LeaderboardCategoryOption {
   readonly value: string;
@@ -14,6 +15,7 @@ export interface GameLeaderboardConfig {
   readonly route: string;
   readonly title: string;
   readonly subtitle: string;
+  readonly subtitleParts: readonly ArabicBidiSegment[];
   readonly badgeLabel: string | null;
   readonly emptyMessage: string;
   readonly defaultCategory: string | null;
@@ -40,6 +42,9 @@ export const GAME_LEADERBOARD_CONFIGS: Readonly<
     route: "/speed-blitz",
     title: "لوحة صدارة الأسبوع",
     subtitle: "الأسبوع من الأحد 00:00 إلى السبت 24:00 بتوقيت الرياض.",
+    subtitleParts: splitArabicBidiTokens(
+      "الأسبوع من الأحد 00:00 إلى السبت 24:00 بتوقيت الرياض.",
+    ),
     badgeLabel: "أسبوعيًا",
     emptyMessage: "لا توجد نتائج مسجّلة هذا الأسبوع بعد. كن أول المتصدرين!",
     defaultCategory: null,
@@ -50,6 +55,9 @@ export const GAME_LEADERBOARD_CONFIGS: Readonly<
     route: "/profile",
     title: "لوحة صدارة نقاط الخبرة",
     subtitle: "الترتيب التراكمي لأعلى 20 لاعبًا في مجموع نقاط الخبرة.",
+    subtitleParts: splitArabicBidiTokens(
+      "الترتيب التراكمي لأعلى 20 لاعبًا في مجموع نقاط الخبرة.",
+    ),
     badgeLabel: "تراكميًا",
     emptyMessage: "لا توجد نقاط خبرة مسجّلة بعد.",
     defaultCategory: null,
@@ -71,9 +79,7 @@ export const HOME_LEADERBOARD_TABS: readonly HomeLeaderboardTab[] = [
 ];
 
 export function resolveHomeLeaderboardGame(game?: string | null): LeaderboardGame {
-  return game === "speed_blitz" || game === "xp"
-    ? game
-    : DEFAULT_HOME_LEADERBOARD_GAME;
+  return game === "speed_blitz" || game === "xp" ? game : DEFAULT_HOME_LEADERBOARD_GAME;
 }
 
 export function resolveInitialLeaderboardCategory(

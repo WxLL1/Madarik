@@ -121,29 +121,29 @@ Highest-priority production hardening. Closes confirmed security leaks, prevents
 
 High-impact, low-effort quality sweep closing visible polish defects, English fallbacks, visual collisions, and Arabic/RTL bugs (`arabic-rtl` + `impeccable`; `hallmark` for new error pages).
 
-- [ ] **E2.1** Error shell, developer-leak cleanup & dark-mode alignment `[UX-01]`:
+- [x] **E2.1** Error shell, developer-leak cleanup & dark-mode alignment `[UX-01]`:
   - Create Arabic RTL `app/not-found.tsx`, `app/error.tsx`, and `app/global-error.tsx` matching Madarik's moon-sand/indigo identity with clear recovery actions (`العودة إلى الرئيسية` / `إعادة المحاولة`).
   - Remove the `.env.local` developer alert from `components/auth/social-buttons.tsx`; render only enabled providers cleanly (and a user-facing Arabic maintenance notice if zero providers are enabled).
   - Fix the invisible avatar fallback in `components/profile/profile-screen.tsx` (`MadarikMark` rendered in `text-primary-foreground` instead of `text-primary`).
   - Execute the locked `E0.1` Dark Mode decision: wire `<ThemeProvider attribute="data-scheme" defaultTheme="system" enableSystem>` in `app/layout.tsx` and add an accessible RTL theme toggle (`light` / `dark` / `system`) in the header.
-- [ ] **E2.2** Pure Arabic grammar formatters & unified `<GameProgressionSummary />` (`vercel-composition-patterns` + `arabic-rtl`) `[UX-02]`:
+- [x] **E2.2** Pure Arabic grammar formatters & unified `<GameProgressionSummary />` (`vercel-composition-patterns` + `arabic-rtl`) `[UX-02]`:
   - Create `lib/arabic-format.ts` (+ comprehensive unit tests) for Arabic pluralization (`تَمييز العدد`: `يوم واحد`, `يومان`, `3 أيام`, `14 يومًا`, `30 يومًا`; conflicting cells, empty cells, remaining matches, N-Back dual `قبل خطوتين`).
   - Extract a single `<GameProgressionSummary />` component and replace the copy-pasted XP/cap/streak/challenge/milestone/achievement blocks across all 8 game result screens (`daily`, `word-connections`, `matrix`, `sudoku`, `logic-grid`, `n-back`, `reverse-recall`, `speed-blitz`), fixing in one place:
     - `<bdi dir="ltr">+50</bdi>` bidi direction on daily challenge reward badges.
     - Grammatical streak milestone labels (`14 يومًا` / `30 يومًا`).
     - Consistent `RefreshCwIcon` on `أعد الحفظ` retry buttons.
-- [ ] **E2.3** Root `<Toaster />` & targeted Arabic/RTL/copy fixes `[UX-02]`:
+- [x] **E2.3** Root `<Toaster />` & targeted Arabic/RTL/copy fixes `[UX-02]`:
   - Mount `<Toaster />` once in `app/layout.tsx` and remove duplicate mounts from `/daily`, `/word-connections`, and `/profile` layouts so `<ImportOffer />` confirmation toasts fire reliably on `/`.
   - Fix misleading Matrix rule #3 in `components/matrix/matrix-start-state.tsx` (state that the attempt submits automatically on the final tile tap — no submit button).
   - Fix truncated string `تبدأ المقارنة بعد 2` in `components/daily/stages/nback-stage.tsx` (use proper dual/plural unit) and ordinal phrasing `الإجابة الثالثة المتتالية` in `components/speed-blitz/blitz-start-state.tsx`.
   - Fix RTL violations: move trailing periods outside `<bdi>` in `components/pwa/pwa-install-dialog.tsx`; remove `dir="ltr"` wrapping Arabic `مسح` button in `components/daily/stages/reverse-recall-stage.tsx`; add `rtl:-scale-x-100` to `Undo2Icon` and `SkipForwardIcon`; wrap bare numbers (`lib/home/game-cards.ts`, `lib/leaderboards/game-leaderboard.ts`, `matrix-stage.tsx`, `speed-blitz-prefetch.tsx`) and user `displayName` fields in `<bdi>` / `dir="auto"`; fix physical `left`/`right` slide utilities in `components/ui/dropdown-menu.tsx`.
   - Update `app/about/page.tsx` copy so login methods match reality (`E0.1`) and verify copy-audit tests stay green.
-- [ ] **E2.4** Resolve difficulty color/icon collision & standardize «سودوكو» spelling `[UX-02]`:
+- [x] **E2.4** Resolve difficulty color/icon collision & standardize «سودوكو» spelling `[UX-02]`:
   - Refactor `components/daily/daily-difficulty-badge.tsx`, `daily-stepper.tsx`, and `daily-result-state.tsx` to eliminate raw `emerald/amber/rose` tokens and the `SproutIcon` collision with `DifficultyLegend` (`--d1..--d4` sunset ramp).
   - Remove `<DifficultyLegend />` from Home's `تحديات الدماغ` header (`app/page.tsx`) and render it on `/word-connections` where the 4-color ramp actually applies.
   - Standardize spelling to **«سودوكو»** (replacing all «سودكو» occurrences in `app/sudoku/page.tsx`, `components/site-footer.tsx`, `lib/home/game-cards.ts`, `lib/game/daily-bundle.ts`, `lib/pwa/manifest-config.ts`, `app/about/page.tsx`, and `sudoku-screen.tsx`).
 
-**Exit:** Zero English error/404 fallbacks; zero `.env.local` leak; physical-utility grep clean across `app/` and `components/`; unified «سودوكو» spelling; `<Toaster />` confirmed on `/`; unit & copy-audit tests green.
+**Exit:** Zero English error/404 fallbacks; zero `.env.local` leak; physical-utility grep clean across `app/` and `components/`; unified «سودوكو» spelling; `<Toaster />` confirmed on `/`; unit & copy-audit tests green. ✅ (2026-12-08)
 
 ---
 

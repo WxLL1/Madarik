@@ -104,7 +104,11 @@ export function SudokuKeypad({
           onClick={onUndo}
           className="h-11 min-w-fit flex-1"
         >
-          <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+          <Undo2Icon
+            data-icon="inline-start"
+            className="rtl:-scale-x-100"
+            aria-hidden="true"
+          />
           تراجع
         </Button>
         <Button

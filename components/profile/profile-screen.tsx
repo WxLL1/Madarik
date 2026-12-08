@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 
+import { BidiText } from "@/components/bidi-text";
 import { MadarikMark } from "@/components/madarik-mark";
 import { ProfileDisplayNameEditor } from "@/components/profile/profile-display-name-editor";
 import { ImportOffer } from "@/components/progress-import/import-offer";
@@ -38,27 +39,7 @@ import { resolveProfileIdentity } from "@/lib/home/profile-strip";
 import { MeFetchError } from "@/lib/hooks/fetch-me";
 import { useMe } from "@/lib/hooks/use-me";
 import { useSignOut } from "@/lib/hooks/use-sign-out";
-import {
-  formatProfileDate,
-  resolveProfilePageState,
-  type ProfileBidiSegment,
-} from "@/lib/profile/profile-view";
-
-function BidiText({ parts }: { readonly parts: readonly ProfileBidiSegment[] }) {
-  return (
-    <>
-      {parts.map((part, index) =>
-        part.bidi ? (
-          <bdi key={`${index}-${part.text}`} className="tabular-nums">
-            {part.text}
-          </bdi>
-        ) : (
-          <Fragment key={`${index}-${part.text}`}>{part.text}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
+import { formatProfileDate, resolveProfilePageState } from "@/lib/profile/profile-view";
 
 export interface ProfileInitialUser {
   readonly name: string;
@@ -154,12 +135,17 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
               aria-hidden="true"
               className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-semibold text-primary-foreground"
             >
-              {identity.initial || <MadarikMark className="size-6" />}
+              {identity.initial || (
+                <MadarikMark className="size-6 text-primary-foreground" />
+              )}
             </div>
 
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-2xl font-bold leading-snug text-foreground">
+                <h1
+                  dir="auto"
+                  className="truncate text-2xl font-bold leading-snug text-foreground"
+                >
                   {identity.displayName}
                 </h1>
                 {state.kind === "ready" && (
@@ -567,7 +553,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                               : "text-muted-foreground",
                           )}
                         >
-                          <BidiText parts={achievement.titleParts} />
+                          <BidiText segments={achievement.titleParts} />
                         </h3>
                       </div>
 
@@ -596,7 +582,7 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                           : "text-muted-foreground",
                       )}
                     >
-                      <BidiText parts={achievement.descriptionParts} />
+                      <BidiText segments={achievement.descriptionParts} />
                     </p>
 
                     {achievement.unlocked && achievement.unlockedDateText !== null && (

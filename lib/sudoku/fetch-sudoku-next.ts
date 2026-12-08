@@ -1,6 +1,7 @@
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import type { GamePostErrorCode } from "@/lib/api/game-post";
 import { sudokuNextResponseSchema, type SudokuNextResponse } from "@/lib/api/sudoku";
+import { formatArabicRemainingSolves } from "@/lib/arabic-format";
 import type { SudokuSize } from "@/lib/game/sudoku";
 
 /**
@@ -44,16 +45,7 @@ export class SudokuFetchError extends Error {
 }
 
 export function formatRemainingSolvesPhrase(count: number): string {
-  if (count <= 1) {
-    return "حلّ واحد";
-  }
-  if (count === 2) {
-    return "حلّان";
-  }
-  if (count <= 10) {
-    return `${count} حلول`;
-  }
-  return `${count} حلًّا`;
+  return formatArabicRemainingSolves(count);
 }
 
 const SUDOKU_FETCH_MESSAGES = {

@@ -1,5 +1,6 @@
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import { nBackStateResponseSchema, type NBackStateResponse } from "@/lib/api/n-back";
+import { formatArabicRemainingSessions } from "@/lib/arabic-format";
 
 /**
  * Client-side reasons loading N-Back state can fail. Mirrors /api/games/n-back/state
@@ -31,16 +32,7 @@ export class NBackStateFetchError extends Error {
 }
 
 export function formatRemainingNBackSessionsPhrase(count: number): string {
-  if (count <= 1) {
-    return "جلسة واحدة";
-  }
-  if (count === 2) {
-    return "جلستان";
-  }
-  if (count <= 10) {
-    return `${count} جلسات`;
-  }
-  return `${count} جلسة`;
+  return formatArabicRemainingSessions(count);
 }
 
 const NBACK_STATE_FETCH_MESSAGES = {

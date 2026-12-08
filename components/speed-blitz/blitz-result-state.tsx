@@ -1,33 +1,20 @@
 "use client";
 
-import {
-  AwardIcon,
-  RotateCcwIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  ZapIcon,
-} from "lucide-react";
+import { RotateCcwIcon, SparklesIcon, ZapIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
-import { StreakSummary } from "@/components/streak-summary";
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { MeResponse } from "@/lib/api/me";
 import type { BlitzFinishResponse } from "@/lib/api/speed-blitz";
 import {
   calculateBlitzAccuracy,
   type BlitzRunSessionState,
 } from "@/lib/game/speed-blitz-run";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { BlitzSurface } from "./blitz-surface";
 
 interface BlitzResultStateProps {
@@ -99,7 +86,9 @@ export function BlitzResultState({
               </p>
             </div>
             <div className="rounded-lg border bg-card px-3 py-2.5">
-              <p className="text-xs leading-relaxed text-muted-foreground">أعلى كومبو</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                أعلى كومبو
+              </p>
               <p className="text-xl font-bold leading-snug text-foreground">
                 <bdi className="tabular-nums">{displayMaxCombo}</bdi>
               </p>
@@ -124,134 +113,50 @@ export function BlitzResultState({
 
           <p className="text-sm leading-relaxed text-muted-foreground">
             نسبة الدقة:{" "}
-            <bdi className="tabular-nums font-semibold text-foreground">{accuracy}%</bdi>.
+            <bdi className="tabular-nums font-semibold text-foreground">
+              {accuracy}%
+            </bdi>
+            .
           </p>
 
-          {signedIn ? (
-            <div className="flex flex-col gap-3">
-              {personalBestScore !== null && personalBestScore > 0 && (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  أفضل نتيجة شخصية:{" "}
-                  <bdi className="tabular-nums font-semibold text-foreground">
-                    {personalBestScore}
-                  </bdi>{" "}
-                  نقطة.
-                </p>
-              )}
-
-              {weeklyBestScore !== null && (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  أفضل نتيجة لك هذا الأسبوع:{" "}
-                  <bdi className="tabular-nums font-semibold text-foreground">
-                    {weeklyBestScore}
-                  </bdi>{" "}
-                  نقطة.
-                </p>
-              )}
-
-              {isNewPersonalBest && (
-                <Badge variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  رقم شخصي جديد!
-                </Badge>
-              )}
-
-              {finishPending && (
-                <p
-                  role="status"
-                  className="inline-flex items-center gap-2 text-sm leading-relaxed text-muted-foreground"
-                >
-                  <Spinner aria-hidden="true" />
-                  جارٍ حفظ نتيجة الجولة…
-                </p>
-              )}
-
-              {finishFailure !== undefined && (
-                <>
-                  <Alert variant="destructive">
-                    <TriangleAlertIcon aria-hidden="true" />
-                    <AlertTitle>
-                      {getGamePostMessage(finishFailure.code)}
-                      {finishFailure.code === "UNAUTHORIZED" && (
-                        <>
-                          {" "}
-                          <Link href="/signin?next=/speed-blitz" className="underline">
-                            تسجيل الدخول
-                          </Link>
-                        </>
-                      )}
-                    </AlertTitle>
-                  </Alert>
-                  {onRetryFinish !== undefined &&
-                    isRetryableGamePostErrorCode(finishFailure.code) && (
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="h-11 min-w-32 self-start"
-                        disabled={finishPending}
-                        onClick={onRetryFinish}
-                      >
-                        أعد الحفظ
-                      </Button>
-                    )}
-                </>
-              )}
-
-              {progression !== null && (
-                <>
-                  {progression.xp_awarded > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      نقاط الخبرة المكتسبة:{" "}
-                      <bdi className="tabular-nums font-semibold text-foreground">
-                        +{progression.xp_awarded}
-                      </bdi>{" "}
-                      نقطة.
-                    </p>
-                  ) : progression.base_xp > 0 ? (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                      <bdi className="tabular-nums">1,000</bdi> نقطة).
-                    </p>
-                  ) : null}
-
-                  <StreakSummary
-                    current={progression.streak.current}
-                    best={progression.streak.best}
-                  />
-
-                  {progression.challenge_credited && (
-                    <Badge variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                    </Badge>
-                  )}
-
-                  {progression.new_milestones.map((days) => (
-                    <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                      <SparklesIcon aria-hidden="true" />
-                      إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                    </Badge>
-                  ))}
-
-                  {progression.new_achievements.map((key) => (
-                    <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                      <AwardIcon aria-hidden="true" />
-                      إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                    </Badge>
-                  ))}
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <GuestSavePrompt />
-              <div>
-                <Button asChild variant="outline" size="lg" className="h-11">
-                  <Link href="/signin?next=/speed-blitz">تسجيل الدخول</Link>
-                </Button>
-              </div>
-            </div>
+          {signedIn && personalBestScore !== null && personalBestScore > 0 && (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              أفضل نتيجة شخصية:{" "}
+              <bdi className="tabular-nums font-semibold text-foreground">
+                {personalBestScore}
+              </bdi>{" "}
+              نقطة.
+            </p>
           )}
+
+          {signedIn && weeklyBestScore !== null && (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              أفضل نتيجة لك هذا الأسبوع:{" "}
+              <bdi className="tabular-nums font-semibold text-foreground">
+                {weeklyBestScore}
+              </bdi>{" "}
+              نقطة.
+            </p>
+          )}
+
+          {signedIn && isNewPersonalBest && (
+            <Badge variant="secondary" className="h-7 px-3 text-sm">
+              <SparklesIcon aria-hidden="true" />
+              رقم شخصي جديد!
+            </Badge>
+          )}
+
+          <GameProgressionSummary
+            signedIn={signedIn}
+            summary={progression}
+            finishPending={finishPending}
+            pendingMessage="جارٍ حفظ نتيجة الجولة…"
+            finishFailure={finishFailure ?? null}
+            onRetryFinish={onRetryFinish}
+            signInHref="/signin?next=/speed-blitz"
+            showGuestSignInCta
+            achievementCatalog={achievementCatalog}
+          />
 
           <div className="flex flex-wrap justify-start gap-2">
             <Button

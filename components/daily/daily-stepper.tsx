@@ -74,7 +74,7 @@ export function DailyStepper({
                   {done !== undefined ? (
                     done.passed ? (
                       <CheckCircle2Icon
-                        className="size-3 shrink-0 text-emerald-700 dark:text-emerald-400"
+                        className="size-3 shrink-0 text-primary"
                         aria-hidden="true"
                       />
                     ) : (
@@ -94,7 +94,8 @@ export function DailyStepper({
       <ol className="hidden lg:grid lg:grid-cols-6 lg:gap-2">
         {stages.map((stage) => {
           const done = completedByIndex.get(stage.stageIndex);
-          const isCurrent = stage.stageIndex === currentStageIndex && done === undefined;
+          const isCurrent =
+            stage.stageIndex === currentStageIndex && done === undefined;
           const label = DAILY_STAGE_GAME_LABELS[stage.game];
 
           return (
@@ -118,7 +119,7 @@ export function DailyStepper({
                 {done !== undefined ? (
                   done.passed ? (
                     <CheckCircle2Icon
-                      className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                      className="size-4 shrink-0 text-primary"
                       aria-label="ناجحة"
                     />
                   ) : (

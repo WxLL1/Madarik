@@ -33,7 +33,8 @@ export function SpeedBlitzPrefetchFallback() {
               التحدّي السريع
             </h1>
             <p className="leading-relaxed text-muted-foreground">
-              أجب عن أكبر عدد من الأسئلة الذهنية في 90 ثانية وابنِ سلسلة الإجابات
+              أجب عن أكبر عدد من الأسئلة الذهنية في{" "}
+              <bdi className="tabular-nums">90</bdi> ثانية وابنِ سلسلة الإجابات
               المتتالية.
             </p>
           </div>

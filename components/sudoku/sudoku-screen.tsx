@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,7 @@ function SudokuHeader({
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold leading-snug">سودكو</h1>
+          <h1 className="text-2xl font-bold leading-snug">سودوكو</h1>
           <Badge variant="secondary" className="tabular-nums">
             <bdi>
               {size}×{size}
@@ -311,7 +312,8 @@ function SudokuPlayableBoard({
               className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
             >
               يوجد تكرار في صف أو عمود أو منطقة (
-              <bdi className="tabular-nums">{board.conflicts.length}</bdi> خلايا متعارضة).
+              <ArabicCount count={board.conflicts.length} unit="conflictingCell" />
+              ).
             </p>
           ) : (
             <p
@@ -322,7 +324,7 @@ function SudokuPlayableBoard({
                 "الشبكة مكتملة — جاهزة للإرسال."
               ) : (
                 <>
-                  متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+                  متبقّى <ArabicCount count={remainingCells} unit="emptyCell" />.
                 </>
               )}
             </p>
@@ -481,7 +483,7 @@ export function SudokuScreen() {
 
   if (query.isPending) {
     return (
-      <SudokuSurface wide aria-busy="true" aria-label="سودكو">
+      <SudokuSurface wide aria-busy="true" aria-label="سودوكو">
         <SudokuHeader
           size={selectedSize}
           showNewPuzzle
@@ -501,7 +503,7 @@ export function SudokuScreen() {
 
     if (fetchError.code === "PUZZLE_UNAVAILABLE") {
       return (
-        <SudokuSurface aria-label="سودكو">
+        <SudokuSurface aria-label="سودوكو">
           <SudokuHeader size={selectedSize} />
           <Empty className="flex-1 border">
             <EmptyHeader>
@@ -541,7 +543,7 @@ export function SudokuScreen() {
     }
 
     return (
-      <SudokuSurface aria-label="سودكو">
+      <SudokuSurface aria-label="سودوكو">
         <SudokuHeader size={selectedSize} />
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
@@ -582,7 +584,7 @@ export function SudokuScreen() {
   const unlocks = data?.unlocks ?? DEFAULT_GUEST_UNLOCKS;
 
   return (
-    <SudokuSurface wide aria-label="سودكو">
+    <SudokuSurface wide aria-label="سودوكو">
       <SudokuHeader
         size={data.puzzle.size}
         onNewPuzzle={() => handlePlayNext(data.puzzle.size)}

@@ -1,14 +1,7 @@
-import {
-  AwardIcon,
-  CheckCircle2Icon,
-  RotateCcwIcon,
-  SparklesIcon,
-  UnlockIcon,
-} from "lucide-react";
+import { CheckCircle2Icon, RotateCcwIcon, UnlockIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +9,6 @@ import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import { formatElapsedTime } from "@/lib/game/share";
 import type { SudokuSize } from "@/lib/game/sudoku";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { SudokuSurface } from "./sudoku-surface";
 
 interface SudokuResultStateProps {
@@ -44,9 +36,9 @@ export function SudokuResultState({
   onPlayNext,
 }: SudokuResultStateProps) {
   return (
-    <SudokuSurface aria-label="نتيجة سودكو">
+    <SudokuSurface aria-label="نتيجة سودوكو">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">سودكو</h1>
+        <h1 className="text-2xl font-bold leading-snug">سودوكو</h1>
         <Badge variant="secondary" className="tabular-nums">
           <bdi>
             {size}×{size}
@@ -67,62 +59,25 @@ export function SudokuResultState({
         .
       </p>
 
-      {signedIn && summary !== null ? (
-        <div className="flex flex-col gap-3">
-          {summary.xp_awarded > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              نقاط الخبرة المكتسبة:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                +{summary.xp_awarded}
-              </bdi>{" "}
-              نقطة.
-            </p>
-          ) : summary.base_xp > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-              <bdi className="tabular-nums">1,000</bdi> نقطة).
-            </p>
-          ) : null}
-
-          <StreakSummary current={summary.streak.current} best={summary.streak.best} />
-
-          {summary.challenge_credited && (
-            <Badge variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-            </Badge>
-          )}
-
-          {summary.new_milestones.map((days) => (
-            <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-            </Badge>
-          ))}
-
-          {summary.new_achievements.map((key) => (
-            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-              <AwardIcon aria-hidden="true" />
-              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-            </Badge>
-          ))}
-
-          {newlyUnlockedSize !== null && (
-            <Alert>
-              <UnlockIcon aria-hidden="true" />
-              <AlertTitle>
-                تم فتح شبكة{" "}
-                <bdi className="tabular-nums">
-                  {newlyUnlockedSize}×{newlyUnlockedSize}
-                </bdi>
-                !
-              </AlertTitle>
-            </Alert>
-          )}
-        </div>
-      ) : (
-        <GuestSavePrompt />
-      )}
+      <GameProgressionSummary
+        signedIn={signedIn}
+        summary={summary}
+        signInHref="/signin?next=/sudoku"
+        achievementCatalog={achievementCatalog}
+      >
+        {summary !== null && newlyUnlockedSize !== null && (
+          <Alert>
+            <UnlockIcon aria-hidden="true" />
+            <AlertTitle>
+              تم فتح شبكة{" "}
+              <bdi className="tabular-nums">
+                {newlyUnlockedSize}×{newlyUnlockedSize}
+              </bdi>
+              !
+            </AlertTitle>
+          </Alert>
+        )}
+      </GameProgressionSummary>
 
       <div className="flex flex-wrap justify-center gap-2">
         {newlyUnlockedSize !== null && (

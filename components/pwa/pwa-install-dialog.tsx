@@ -55,7 +55,7 @@ export function PwaInstallDialog({
                 aria-hidden="true"
               />
               <span>
-                <bdi className="font-semibold tabular-nums">1.</bdi> افتح قائمة المتصفح
+                <bdi className="font-semibold tabular-nums">1</bdi>. افتح قائمة المتصفح
                 في الزاوية العلوية من الشاشة.
               </span>
             </li>
@@ -65,7 +65,7 @@ export function PwaInstallDialog({
                 aria-hidden="true"
               />
               <span>
-                <bdi className="font-semibold tabular-nums">2.</bdi> اختر «تثبيت
+                <bdi className="font-semibold tabular-nums">2</bdi>. اختر «تثبيت
                 التطبيق» أو «الإضافة إلى الشاشة الرئيسية».
               </span>
             </li>
@@ -75,7 +75,7 @@ export function PwaInstallDialog({
                 aria-hidden="true"
               />
               <span>
-                <bdi className="font-semibold tabular-nums">3.</bdi> أكّد التثبيت لتظهر
+                <bdi className="font-semibold tabular-nums">3</bdi>. أكّد التثبيت لتظهر
                 أيقونة مدارك على شاشة جوالك الرئيسية.
               </span>
             </li>
@@ -88,7 +88,7 @@ export function PwaInstallDialog({
                 aria-hidden="true"
               />
               <span>
-                <bdi className="font-semibold tabular-nums">1.</bdi> اضغط على زر
+                <bdi className="font-semibold tabular-nums">1</bdi>. اضغط على زر
                 المشاركة في أسفل شاشة المتصفح.
               </span>
             </li>
@@ -98,7 +98,7 @@ export function PwaInstallDialog({
                 aria-hidden="true"
               />
               <span>
-                <bdi className="font-semibold tabular-nums">2.</bdi> اختر «إضافة إلى
+                <bdi className="font-semibold tabular-nums">2</bdi>. اختر «إضافة إلى
                 الصفحة الرئيسية» من القائمة.
               </span>
             </li>
@@ -110,7 +110,7 @@ export function PwaInstallDialog({
                 +
               </span>
               <span>
-                <bdi className="font-semibold tabular-nums">3.</bdi> اضغط «إضافة» في
+                <bdi className="font-semibold tabular-nums">3</bdi>. اضغط «إضافة» في
                 أعلى الشاشة لإظهار أيقونة مدارك.
               </span>
             </li>

@@ -3,15 +3,13 @@
 import { useRef, useState } from "react";
 import { SkipForwardIcon, TriangleAlertIcon } from "lucide-react";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { SudokuBoard } from "@/components/sudoku/sudoku-board";
 import { SudokuKeypad } from "@/components/sudoku/sudoku-keypad";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { verifyDailyStage } from "@/lib/daily/verify-daily-stage";
-import type {
-  DailyStageOutcome,
-  DailySudokuStage,
-} from "@/lib/game/daily-bundle";
+import type { DailyStageOutcome, DailySudokuStage } from "@/lib/game/daily-bundle";
 import { isCellEditable } from "@/lib/game/sudoku";
 import {
   clearSudokuCell,
@@ -151,7 +149,7 @@ export function DailySudokuStageView({
                 "الشبكة مكتملة — اضغط للتحقّق."
               ) : (
                 <>
-                  متبقّى <bdi className="tabular-nums">{remainingCells}</bdi> خانة فارغة.
+                  متبقّى <ArabicCount count={remainingCells} unit="emptyCell" />.
                 </>
               )}
             </p>
@@ -223,7 +221,11 @@ export function DailySudokuStageView({
               })
             }
           >
-            <SkipForwardIcon data-icon="inline-start" aria-hidden="true" />
+            <SkipForwardIcon
+              data-icon="inline-start"
+              className="rtl:-scale-x-100"
+              aria-hidden="true"
+            />
             تخطّي المرحلة ({continueLabel})
           </Button>
         </div>

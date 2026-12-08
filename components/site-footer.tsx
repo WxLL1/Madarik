@@ -8,7 +8,7 @@ const FOOTER_GAME_LINKS = [
   { href: "/speed-blitz", label: "التحدّي السريع", bidi: false },
   { href: "/word-connections", label: "الربط اللغوي", bidi: false },
   { href: "/matrix", label: "ذاكرة المصفوفة", bidi: false },
-  { href: "/sudoku", label: "سودكو", bidi: false },
+  { href: "/sudoku", label: "سودوكو", bidi: false },
   { href: "/logic-grid", label: "الألغاز المنطقية", bidi: false },
   { href: "/n-back", label: "N-Back", bidi: true },
   { href: "/reverse-recall", label: "الاستدعاء العكسي", bidi: false },

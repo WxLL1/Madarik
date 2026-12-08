@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameCardsGrid } from "@/components/home/game-cards-grid";
 import { HomeLeaderboardSection } from "@/components/home/home-leaderboard-section";
 import {
@@ -60,19 +59,13 @@ export default function Home() {
         aria-labelledby="brain-challenge-heading"
         className="flex flex-col gap-6"
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
-          <div className="flex flex-col gap-1">
-            <h2
-              id="brain-challenge-heading"
-              className="text-2xl font-bold leading-snug"
-            >
-              تحديات الدماغ
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              ست ألعاب قصيرة متاحة دائمًا في اللغة والذاكرة والمنطق.
-            </p>
-          </div>
-          <DifficultyLegend compactMobile className="shrink-0" />
+        <div className="flex flex-col gap-1">
+          <h2 id="brain-challenge-heading" className="text-2xl font-bold leading-snug">
+            تحديات الدماغ
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            ست ألعاب قصيرة متاحة دائمًا في اللغة والذاكرة والمنطق.
+          </p>
         </div>
         <GameCardsGrid />
       </section>

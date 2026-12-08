@@ -186,6 +186,7 @@ export function MatrixScreen() {
         bestLevel={signedIn ? bestLevel : null}
         isNewBest={newBest}
         signedIn={signedIn}
+        finishPending={finish.isPending}
         finishSummary={finish.data ?? null}
         achievementCatalog={me.data?.achievements}
         finishFailure={finishFailure}

@@ -1,11 +1,13 @@
 import type { MeResponse } from "@/lib/api/me";
 import { getGameProgress } from "@/lib/api/me-progress";
+import {
+  formatArabicCountParts,
+  splitArabicBidiTokens,
+  type ArabicBidiToken,
+} from "@/lib/arabic-format";
 import type { GameKey } from "@/lib/progression/daily-challenges";
 
-export interface HomeGameCardTagPart {
-  readonly text: string;
-  readonly bidi?: boolean;
-}
+export type HomeGameCardTagPart = ArabicBidiToken;
 
 export interface HomeGameCardDefinition {
   readonly key: GameKey;
@@ -13,6 +15,7 @@ export interface HomeGameCardDefinition {
   readonly title: string;
   readonly titleBidi?: boolean;
   readonly description: string;
+  readonly descriptionParts: readonly HomeGameCardTagPart[];
   readonly formatTag: readonly HomeGameCardTagPart[];
   readonly featured: boolean;
   readonly badgeNumber: string | null;
@@ -31,6 +34,9 @@ export const DAILY_PUZZLE_HOME_CARD: HomeGameCardDefinition = {
   href: "/daily",
   title: "لغز اليوم",
   description: "جولة يومية واحدة من 6 مراحل تجمع ألعاب المنصّة الست بصعوبة موزونة.",
+  descriptionParts: splitArabicBidiTokens(
+    "جولة يومية واحدة من 6 مراحل تجمع ألعاب المنصّة الست بصعوبة موزونة.",
+  ),
   formatTag: [{ text: "6", bidi: true }, { text: "مراحل متوازنة يوميًا" }],
   featured: false,
   badgeNumber: null,
@@ -44,6 +50,9 @@ export const SPEED_BLITZ_HOME_CARD: HomeGameCardDefinition = {
   title: "التحدّي السريع",
   description:
     "جولة متواصلة من الأسئلة الذهنية مع نظام الكومبو ولوحة الصدارة الأسبوعية.",
+  descriptionParts: splitArabicBidiTokens(
+    "جولة متواصلة من الأسئلة الذهنية مع نظام الكومبو ولوحة الصدارة الأسبوعية.",
+  ),
   formatTag: [{ text: "جولة" }, { text: "90", bidi: true }, { text: "ثانية · كومبو" }],
   featured: true,
   badgeNumber: "90",
@@ -60,6 +69,9 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     href: "/word-connections",
     title: "الربط اللغوي",
     description: "صل 16 كلمة في أربع مجموعات مترابطة دلاليًا من بنك الألغاز المتجدد.",
+    descriptionParts: splitArabicBidiTokens(
+      "صل 16 كلمة في أربع مجموعات مترابطة دلاليًا من بنك الألغاز المتجدد.",
+    ),
     formatTag: [
       { text: "16", bidi: true },
       { text: "كلمة ·" },
@@ -75,6 +87,9 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     href: "/matrix",
     title: "ذاكرة المصفوفة",
     description: "راقب البلاطات المضيئة لثانيتين، ثم أعد إنتاجها من ذاكرتك.",
+    descriptionParts: splitArabicBidiTokens(
+      "راقب البلاطات المضيئة لثانيتين، ثم أعد إنتاجها من ذاكرتك.",
+    ),
     formatTag: [
       { text: "شبكات" },
       { text: "3×3", bidi: true },
@@ -88,8 +103,11 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
   {
     key: "sudoku",
     href: "/sudoku",
-    title: "سودكو",
+    title: "سودوكو",
     description: "املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.",
+    descriptionParts: splitArabicBidiTokens(
+      "املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.",
+    ),
     formatTag: [
       { text: "4×4", bidi: true },
       { text: "·" },
@@ -106,6 +124,9 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     href: "/logic-grid",
     title: "الألغاز المنطقية",
     description: "اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.",
+    descriptionParts: splitArabicBidiTokens(
+      "اربط عناصر كل فئة بالاستدلال من المعطيات دون تعارض.",
+    ),
     formatTag: [
       { text: "3×3", bidi: true },
       { text: "·" },
@@ -121,6 +142,9 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     title: "N-Back",
     titleBidi: true,
     description: "راقب تسلسل الحروف العربية، وحدّد التطابق قبل خطوتين أو ثلاث.",
+    descriptionParts: splitArabicBidiTokens(
+      "راقب تسلسل الحروف العربية، وحدّد التطابق قبل خطوتين أو ثلاث.",
+    ),
     formatTag: [
       { text: "2-Back", bidi: true },
       { text: "·" },
@@ -135,6 +159,9 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     href: "/reverse-recall",
     title: "الاستدعاء العكسي",
     description: "احفظ تسلسل الأرقام المعروض، ثم أعد إدخاله بالترتيب المعكوس.",
+    descriptionParts: splitArabicBidiTokens(
+      "احفظ تسلسل الأرقام المعروض، ثم أعد إدخاله بالترتيب المعكوس.",
+    ),
     formatTag: [
       { text: "من" },
       { text: "3", bidi: true },
@@ -221,7 +248,7 @@ export function formatHomeGameCardProgress(
       return {
         prefix: "أفضل طول:",
         numberText: String(row.bestLength),
-        suffix: row.bestLength >= 11 ? "رقمًا" : "أرقام",
+        suffix: formatArabicCountParts(row.bestLength, "digit").label,
       };
     case "speed_blitz":
       if (row.plays <= 0) {

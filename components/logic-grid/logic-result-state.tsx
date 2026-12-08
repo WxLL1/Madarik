@@ -1,15 +1,13 @@
-import { AwardIcon, CheckCircle2Icon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { CheckCircle2Icon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import type { LogicGridSize } from "@/lib/game/logic-grid";
 import { formatElapsedTime } from "@/lib/game/share";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { LogicSurface } from "./logic-surface";
 
 interface LogicResultStateProps {
@@ -64,49 +62,12 @@ export function LogicResultState({
         .
       </p>
 
-      {signedIn && summary !== null ? (
-        <div className="flex flex-col gap-3">
-          {summary.xp_awarded > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              نقاط الخبرة المكتسبة:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                +{summary.xp_awarded}
-              </bdi>{" "}
-              نقطة.
-            </p>
-          ) : summary.base_xp > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-              <bdi className="tabular-nums">1,000</bdi> نقطة).
-            </p>
-          ) : null}
-
-          <StreakSummary current={summary.streak.current} best={summary.streak.best} />
-
-          {summary.challenge_credited && (
-            <Badge variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-            </Badge>
-          )}
-
-          {summary.new_milestones.map((days) => (
-            <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-            </Badge>
-          ))}
-
-          {summary.new_achievements.map((key) => (
-            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-              <AwardIcon aria-hidden="true" />
-              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-            </Badge>
-          ))}
-        </div>
-      ) : (
-        <GuestSavePrompt />
-      )}
+      <GameProgressionSummary
+        signedIn={signedIn}
+        summary={summary}
+        signInHref="/signin?next=/logic-grid"
+        achievementCatalog={achievementCatalog}
+      />
 
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" size="lg" className="h-11 min-w-32" onClick={onPlayNext}>

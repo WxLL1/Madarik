@@ -8,6 +8,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { LogicCluesList } from "@/components/logic-grid/logic-clues-list";
 import { LogicPairTable } from "@/components/logic-grid/logic-pair-table";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -54,24 +55,19 @@ export function DailyLogicStageView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
-  const {
-    hints,
-    mapping,
-    remainingMatches,
-    conflictingCellSet,
-    solvedPairSet,
-  } = useMemo(() => {
-    const computedHints = evaluateLogicBoardHints(board);
-    const computedMapping = extractLogicPrimaryMapping(board);
-    const progress = countLogicPrimaryProgress(board);
-    return {
-      hints: computedHints,
-      mapping: computedMapping,
-      remainingMatches: progress.total - progress.completed,
-      conflictingCellSet: new Set(computedHints.allConflictingCells),
-      solvedPairSet: new Set(computedHints.solvedPairKeys),
-    };
-  }, [board]);
+  const { hints, mapping, remainingMatches, conflictingCellSet, solvedPairSet } =
+    useMemo(() => {
+      const computedHints = evaluateLogicBoardHints(board);
+      const computedMapping = extractLogicPrimaryMapping(board);
+      const progress = countLogicPrimaryProgress(board);
+      return {
+        hints: computedHints,
+        mapping: computedMapping,
+        remainingMatches: progress.total - progress.completed,
+        conflictingCellSet: new Set(computedHints.allConflictingCells),
+        solvedPairSet: new Set(computedHints.solvedPairKeys),
+      };
+    }, [board]);
   const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
   const handleSubmit = async () => {
@@ -171,8 +167,7 @@ export function DailyLogicStageView({
               "الجداول الأساسية مكتملة — جاهز للتحقّق."
             ) : (
               <>
-                متبقّى <bdi className="tabular-nums">{remainingMatches}</bdi> ارتباطات
-                لإكمال الحل.
+                متبقّى <ArabicCount count={remainingMatches} unit="match" /> لإكمال الحل.
               </>
             )}
           </p>
@@ -194,7 +189,11 @@ export function DailyLogicStageView({
                 onClick={() => setBoard((current) => undoLogicBoardMove(current))}
                 className="h-11 flex-1"
               >
-                <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+                <Undo2Icon
+                  data-icon="inline-start"
+                  className="rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
                 تراجع
               </Button>
               <Button
@@ -238,7 +237,11 @@ export function DailyLogicStageView({
                 })
               }
             >
-              <SkipForwardIcon data-icon="inline-start" aria-hidden="true" />
+              <SkipForwardIcon
+                data-icon="inline-start"
+                className="rtl:-scale-x-100"
+                aria-hidden="true"
+              />
               تخطّي المرحلة ({continueLabel})
             </Button>
           </div>

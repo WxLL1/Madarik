@@ -1,26 +1,14 @@
 "use client";
 
-import {
-  AwardIcon,
-  CheckCircle2Icon,
-  RotateCcwIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  UnlockIcon,
-} from "lucide-react";
+import { CheckCircle2Icon, RotateCcwIcon, UnlockIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
+import { ArabicCount } from "@/components/arabic-count";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import type {
@@ -29,7 +17,6 @@ import type {
   NBackSessionSummary,
 } from "@/lib/game/n-back";
 import { formatRemainingNBackSessionsPhrase } from "@/lib/n-back/fetch-nback-state";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { NBACK_PROMOTION_ACCURACY } from "@/lib/progression/adaptive";
 import { NBackSurface } from "./nback-surface";
 
@@ -125,11 +112,7 @@ export function NBackResultState({
         <bdi className="tabular-nums font-semibold text-foreground">
           {summary.correct}
         </bdi>{" "}
-        من أصل{" "}
-        <bdi className="tabular-nums font-semibold text-foreground">
-          {summary.decisions}
-        </bdi>{" "}
-        قرارًا
+        من أصل <ArabicCount count={summary.decisions} unit="decision" />
         {summary.unanswered > 0 ? (
           <>
             {" "}
@@ -146,122 +129,43 @@ export function NBackResultState({
             لم تُسجَّل أي إجابة في هذه الجلسة، لذا لم يُحفظ أي تقدّم أو نقاط خبرة.
           </AlertTitle>
         </Alert>
-      ) : signedIn ? (
-        <div className="flex flex-col gap-3">
-          {finishPending && (
-            <p
-              role="status"
-              className="inline-flex items-center gap-2 text-sm leading-relaxed text-muted-foreground"
-            >
-              <Spinner aria-hidden="true" />
-              جارٍ حفظ نتيجة الجلسة…
-            </p>
-          )}
-
-          {finishFailure !== undefined && (
-            <>
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
+      ) : (
+        <GameProgressionSummary
+          signedIn={signedIn}
+          summary={resultSummary}
+          finishPending={finishPending}
+          pendingMessage="جارٍ حفظ نتيجة الجلسة…"
+          finishFailure={finishFailure ?? null}
+          onRetryFinish={onRetryFinish}
+          signInHref="/signin?next=/n-back"
+          achievementCatalog={achievementCatalog}
+        >
+          {resultSummary !== null &&
+            (promotion !== null && promotion.promoted ? (
+              <Alert>
+                <UnlockIcon aria-hidden="true" />
                 <AlertTitle>
-                  {getGamePostMessage(finishFailure.code)}
-                  {finishFailure.code === "UNAUTHORIZED" && (
-                    <>
-                      {" "}
-                      <Link href="/signin?next=/n-back" className="underline">
-                        تسجيل الدخول
-                      </Link>
-                    </>
-                  )}
-                </AlertTitle>
-              </Alert>
-              {onRetryFinish !== undefined &&
-                isRetryableGamePostErrorCode(finishFailure.code) && (
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-11 min-w-32 self-start"
-                    disabled={finishPending}
-                    onClick={onRetryFinish}
-                  >
-                    أعد الحفظ
-                  </Button>
-                )}
-            </>
-          )}
-
-          {resultSummary !== null && (
-            <>
-              {resultSummary.xp_awarded > 0 ? (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  نقاط الخبرة المكتسبة:{" "}
-                  <bdi className="tabular-nums font-semibold text-foreground">
-                    +{resultSummary.xp_awarded}
-                  </bdi>{" "}
-                  نقطة.
-                </p>
-              ) : resultSummary.base_xp > 0 ? (
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-                  <bdi className="tabular-nums">1,000</bdi> نقطة).
-                </p>
-              ) : null}
-
-              <StreakSummary
-                current={resultSummary.streak.current}
-                best={resultSummary.streak.best}
-              />
-
-              {resultSummary.challenge_credited && (
-                <Badge variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-                </Badge>
-              )}
-
-              {resultSummary.new_milestones.map((days) => (
-                <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-                  <SparklesIcon aria-hidden="true" />
-                  إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-                </Badge>
-              ))}
-
-              {resultSummary.new_achievements.map((key) => (
-                <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-                  <AwardIcon aria-hidden="true" />
-                  إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-                </Badge>
-              ))}
-
-              {promotion !== null && promotion.promoted ? (
-                <Alert>
-                  <UnlockIcon aria-hidden="true" />
-                  <AlertTitle>
-                    تهانينا! فتحتَ مستوى <bdi className="tabular-nums">3-Back</bdi> بعد
-                    إتمام <bdi className="tabular-nums">3</bdi> جلسات بدقة{" "}
-                    <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو
-                    أعلى.
-                  </AlertTitle>
-                </Alert>
-              ) : summary.level === 2 &&
-                promotion !== null &&
-                promotion.unlockedLevel < 3 ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  لفتح <bdi className="tabular-nums">3-Back</bdi>: يتبقّى{" "}
-                  <bdi className="tabular-nums">
-                    {formatRemainingNBackSessionsPhrase(
-                      promotion.sessionsRemainingToPromote,
-                    )}
-                  </bdi>{" "}
-                  من <bdi className="tabular-nums">2-Back</bdi> بدقة{" "}
+                  تهانينا! فتحتَ مستوى <bdi className="tabular-nums">3-Back</bdi> بعد
+                  إتمام <bdi className="tabular-nums">3</bdi> جلسات بدقة{" "}
                   <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو
                   أعلى.
-                </p>
-              ) : null}
-            </>
-          )}
-        </div>
-      ) : (
-        <GuestSavePrompt />
+                </AlertTitle>
+              </Alert>
+            ) : summary.level === 2 &&
+              promotion !== null &&
+              promotion.unlockedLevel < 3 ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                لفتح <bdi className="tabular-nums">3-Back</bdi>: يتبقّى{" "}
+                <bdi className="tabular-nums">
+                  {formatRemainingNBackSessionsPhrase(
+                    promotion.sessionsRemainingToPromote,
+                  )}
+                </bdi>{" "}
+                من <bdi className="tabular-nums">2-Back</bdi> بدقة{" "}
+                <bdi className="tabular-nums">{NBACK_PROMOTION_ACCURACY}%</bdi> أو أعلى.
+              </p>
+            ) : null)}
+        </GameProgressionSummary>
       )}
 
       <div className="flex flex-wrap justify-center gap-2">

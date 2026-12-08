@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { formatArabicOrdinalFeminine } from "@/lib/arabic-format";
 import { getGamePostMessage, type GamePostErrorCode } from "@/lib/api/game-post";
 import type { BlitzStateResponse } from "@/lib/api/speed-blitz";
 import {
@@ -68,9 +69,7 @@ export function BlitzStartState({
     <BlitzSurface wide aria-label="التحدّي السريع">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
-            التحدّي السريع
-          </h1>
+          <h1 className="text-2xl font-bold leading-snug sm:text-3xl">التحدّي السريع</h1>
           <Badge variant="default" className="h-7 px-3 text-sm tabular-nums">
             <ZapIcon aria-hidden="true" />
             <bdi>90</bdi> ثانية
@@ -205,9 +204,12 @@ export function BlitzStartState({
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
               كل إجابة صحيحة بعد الإجابة{" "}
-              <bdi className="tabular-nums">{BLITZ_COMBO_BONUS_THRESHOLD}</bdi> المتتالية
-              تمنح <bdi className="tabular-nums">+1</bdi> نقطة إضافية، وأي خطأ يعيد
-              الكومبو إلى <bdi className="tabular-nums">0</bdi>.
+              {formatArabicOrdinalFeminine(BLITZ_COMBO_BONUS_THRESHOLD)} المتتالية تمنح{" "}
+              <bdi dir="ltr" className="tabular-nums">
+                +1
+              </bdi>{" "}
+              نقطة إضافية، وأي خطأ يعيد الكومبو إلى{" "}
+              <bdi className="tabular-nums">0</bdi>.
             </p>
           </div>
 

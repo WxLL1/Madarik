@@ -1,25 +1,12 @@
-import {
-  AwardIcon,
-  HeartCrackIcon,
-  RotateCcwIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { HeartCrackIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 
-import { GuestSavePrompt } from "@/components/guest-save-prompt";
-import { StreakSummary } from "@/components/streak-summary";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  getGamePostMessage,
-  isRetryableGamePostErrorCode,
-  type GamePostErrorCode,
-} from "@/lib/api/game-post";
+import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
-import { resolveAchievementTitle } from "@/lib/progression/achievements";
 import { MatrixSurface } from "./matrix-surface";
 
 interface MatrixGameOverStateProps {
@@ -31,6 +18,7 @@ interface MatrixGameOverStateProps {
   /** Whether this game set a best that did not exist before it. */
   readonly isNewBest: boolean;
   readonly signedIn: boolean;
+  readonly finishPending?: boolean;
   readonly finishSummary?: GameResultSummary | null;
   readonly achievementCatalog?: MeResponse["achievements"];
   /** The failed finish post, when the result could not be recorded. */
@@ -49,6 +37,7 @@ export function MatrixGameOverState({
   bestLevel,
   isNewBest,
   signedIn,
+  finishPending = false,
   finishSummary = null,
   achievementCatalog,
   finishFailure,
@@ -74,76 +63,22 @@ export function MatrixGameOverState({
           وصلتَ إلى المستوى <bdi className="tabular-nums">{level}</bdi>.
         </p>
       )}
-      {!signedIn && <GuestSavePrompt />}
       {isNewBest && (
         <Badge variant="secondary" className="h-7 px-3 text-sm">
           <SparklesIcon aria-hidden="true" />
           أفضل مستوى جديد
         </Badge>
       )}
-      {signedIn && finishSummary !== null && (
-        <div className="flex flex-col gap-3">
-          {finishSummary.xp_awarded > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              نقاط الخبرة المكتسبة:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                +{finishSummary.xp_awarded}
-              </bdi>{" "}
-              نقطة.
-            </p>
-          ) : finishSummary.base_xp > 0 ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              وصلتَ إلى الحدّ اليومي لنقاط الخبرة (
-              <bdi className="tabular-nums">1,000</bdi> نقطة).
-            </p>
-          ) : null}
-
-          <StreakSummary
-            current={finishSummary.streak.current}
-            best={finishSummary.streak.best}
-          />
-
-          {finishSummary.challenge_credited && (
-            <Badge variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              أكملتَ التحدّي اليومي (+<bdi className="tabular-nums">50</bdi> نقطة)
-            </Badge>
-          )}
-
-          {finishSummary.new_milestones.map((days) => (
-            <Badge key={days} variant="secondary" className="h-7 px-3 text-sm">
-              <SparklesIcon aria-hidden="true" />
-              إنجاز سلسلة <bdi className="tabular-nums">{days}</bdi> أيام
-            </Badge>
-          ))}
-
-          {finishSummary.new_achievements.map((key) => (
-            <Badge key={key} variant="secondary" className="h-7 px-3 text-sm">
-              <AwardIcon aria-hidden="true" />
-              إنجاز مفتوح: {resolveAchievementTitle(key, achievementCatalog)}
-            </Badge>
-          ))}
-        </div>
-      )}
-      {finishFailure !== undefined && (
-        <>
-          <Alert variant="destructive">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertTitle>{getGamePostMessage(finishFailure.code)}</AlertTitle>
-          </Alert>
-          {onRetryFinish !== undefined &&
-            isRetryableGamePostErrorCode(finishFailure.code) && (
-              <Button
-                size="lg"
-                className="h-11 min-w-32 self-start"
-                onClick={onRetryFinish}
-              >
-                أعد الحفظ
-              </Button>
-            )}
-        </>
-      )}
-      <div className="flex justify-center gap-2">
+      <GameProgressionSummary
+        signedIn={signedIn}
+        summary={finishSummary}
+        finishPending={finishPending}
+        finishFailure={finishFailure ?? null}
+        onRetryFinish={onRetryFinish}
+        signInHref="/signin?next=/matrix"
+        achievementCatalog={achievementCatalog}
+      />
+      <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" size="lg" className="h-11 min-w-32" onClick={onReplay}>
           <RotateCcwIcon data-icon="inline-start" />
           العب مجددًا

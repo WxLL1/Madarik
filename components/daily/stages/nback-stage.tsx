@@ -1,13 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ArrowRightIcon,
-  CheckCircle2Icon,
-  PlayIcon,
-  XCircleIcon,
-} from "lucide-react";
+import { ArrowRightIcon, CheckCircle2Icon, PlayIcon, XCircleIcon } from "lucide-react";
 
+import { ArabicCount } from "@/components/arabic-count";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DailyNBackStage, DailyStageOutcome } from "@/lib/game/daily-bundle";
@@ -117,10 +113,10 @@ export function DailyNBackStageView({
           <bdi className="tabular-nums font-medium text-foreground">
             {stage.level}-Back
           </bdi>{" "}
-          من <bdi className="tabular-nums">{stage.stepCount}</bdi> خطوة: حدّد متى يطابق
-          الحرف الظاهر الحرف قبل <bdi className="tabular-nums">{stage.level}</bdi>{" "}
-          خطوات. يتطلّب الاجتياز دقّة{" "}
-          <bdi className="tabular-nums">{stage.passAccuracy}%</bdi> على الأقل.
+          من <ArabicCount count={stage.stepCount} unit="step" />: حدّد متى يطابق الحرف
+          الظاهر الحرف قبل <ArabicCount count={stage.level} unit="step" oblique />.
+          يتطلّب الاجتياز دقّة <bdi className="tabular-nums">{stage.passAccuracy}%</bdi>{" "}
+          على الأقل.
         </p>
         <Button
           type="button"
@@ -171,7 +167,7 @@ export function DailyNBackStageView({
           الدقّة المحقّقة:{" "}
           <bdi className="tabular-nums font-semibold text-foreground">{accuracy}%</bdi>{" "}
           (<bdi className="tabular-nums">{correct}</bdi> من{" "}
-          <bdi className="tabular-nums">{decisions}</bdi> قرارًا — المطلوب{" "}
+          <ArabicCount count={decisions} unit="decision" /> — المطلوب{" "}
           <bdi className="tabular-nums">{stage.passAccuracy}%</bdi>).
         </p>
         <Button
@@ -222,7 +218,7 @@ export function DailyNBackStageView({
       {isWarmup ? (
         <p className="text-center text-sm text-muted-foreground" aria-live="polite">
           احفظ الحرف… تبدأ المقارنة بعد{" "}
-          <bdi className="tabular-nums">{stage.level - run.stepIndex}</bdi>
+          <ArabicCount count={stage.level - run.stepIndex} unit="step" oblique />.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3">

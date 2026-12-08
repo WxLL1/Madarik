@@ -27,7 +27,7 @@ export {
 export const DAILY_STAGE_GAME_LABELS: Readonly<Record<DailyStageGame, string>> = {
   word_connections: "الربط اللغوي",
   matrix: "ذاكرة المصفوفة",
-  sudoku: "سودكو",
+  sudoku: "سودوكو",
   logic_grid: "الألغاز المنطقية",
   n_back: "N-Back",
   reverse_recall: "الاستدعاء العكسي",

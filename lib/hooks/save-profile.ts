@@ -7,6 +7,7 @@ import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import type { MeResponse } from "@/lib/api/me";
 import { resolveBrowserTimezone } from "@/lib/auth-forms";
 import { ME_QUERY_KEY } from "@/lib/hooks/use-me";
+import { LEADERBOARDS_QUERY_KEY } from "@/lib/query-keys";
 
 const saveProfileResponseSchema = z.strictObject({
   profile: z.strictObject({
@@ -43,10 +44,9 @@ export async function saveProfileDisplayName(
       const errorParsed = gameErrorResponseSchema.safeParse(json);
       return {
         ok: false,
-        message:
-          errorParsed.success
-            ? errorParsed.data.error.message
-            : "تعذّر حفظ الاسم الظاهر. أعد المحاولة بعد قليل.",
+        message: errorParsed.success
+          ? errorParsed.data.error.message
+          : "تعذّر حفظ الاسم الظاهر. أعد المحاولة بعد قليل.",
       };
     }
 
@@ -58,17 +58,16 @@ export async function saveProfileDisplayName(
       };
     }
 
-    queryClient.setQueriesData<MeResponse>(
-      { queryKey: [ME_QUERY_KEY] },
-      (previous) =>
-        previous
-          ? {
-              ...previous,
-              profile: parsed.data.profile,
-            }
-          : previous,
+    queryClient.setQueriesData<MeResponse>({ queryKey: [ME_QUERY_KEY] }, (previous) =>
+      previous
+        ? {
+            ...previous,
+            profile: parsed.data.profile,
+          }
+        : previous,
     );
     await queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
+    await queryClient.invalidateQueries({ queryKey: [LEADERBOARDS_QUERY_KEY] });
 
     return { ok: true, profile: parsed.data.profile };
   } catch {

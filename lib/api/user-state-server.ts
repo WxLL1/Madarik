@@ -8,6 +8,10 @@ import {
   buildDailyStateResponse,
   type DailyStateResponse,
 } from "@/lib/api/daily-state";
+import {
+  leaderboardMeResponseSchema,
+  type LeaderboardMeResponse,
+} from "@/lib/api/leaderboards";
 import { createGameSessionToken } from "@/lib/api/game-session-token";
 import {
   logicCatalogItemSchema,
@@ -210,6 +214,29 @@ export async function fetchBlitzStateForUser(
       best_score: parsed.data.best_score,
     },
   });
+}
+
+export async function fetchLeaderboardMeForUser(
+  client: SupabaseClient<Database>,
+  userId: string,
+  today: CivilDate,
+): Promise<LeaderboardMeResponse | null> {
+  const weekStart = resolveBlitzWeekStart(today);
+  const { data, error } = await client.rpc("get_leaderboards_me", {
+    p_user: userId,
+    p_week_start: weekStart,
+  });
+
+  if (error) {
+    return null;
+  }
+
+  const parsed = leaderboardMeResponseSchema.safeParse({ boards: data });
+  if (!parsed.success) {
+    return null;
+  }
+
+  return parsed.data;
 }
 
 async function fetchLogicCatalog(

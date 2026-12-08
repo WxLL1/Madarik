@@ -13,11 +13,16 @@ export function DailyWordConnectionsStage({
   stage,
   continueLabel,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly puzzleDate: CivilDate;
   readonly stage: DailyWordConnectionsStageData;
   readonly continueLabel: string;
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
@@ -33,6 +38,7 @@ export function DailyWordConnectionsStage({
         puzzleDate={puzzleDate}
         maxMistakes={stage.maxMistakes}
         continueLabel={continueLabel}
+        onProgressChange={onProgressChange}
         onContinue={(attempt, timeMs) =>
           onStageComplete({
             stageIndex: stage.stageIndex,

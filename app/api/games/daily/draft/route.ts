@@ -65,6 +65,7 @@ async function handlePOST(request: Request): Promise<Response> {
     today,
     verifiedToken.draftCount ?? 0,
     draftPayload.completedStages.length,
+    draftPayload.completedStages,
   );
   if (!hasElapsedMinimumDuration(verifiedToken, minimumMs)) {
     return createGameErrorResponse("INVALID_RESULT");

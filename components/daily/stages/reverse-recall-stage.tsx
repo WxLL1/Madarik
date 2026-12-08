@@ -31,10 +31,15 @@ export function DailyReverseRecallStageView({
   stage,
   continueLabel,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly stage: DailyReverseRecallStage;
   readonly continueLabel: string;
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   const [attemptIndex, setAttemptIndex] = useState(0);
   const [phase, setPhase] = useState<"ready" | "display" | "input" | "resolved">(
@@ -43,6 +48,13 @@ export function DailyReverseRecallStageView({
   const [input, setInput] = useState<ReverseRecallDigit[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [passed, setPassed] = useState(false);
+
+  useEffect(() => {
+    onProgressChange?.({
+      mistakes,
+      resolved: phase === "resolved",
+    });
+  }, [mistakes, onProgressChange, phase]);
   const [retryNotice, setRetryNotice] = useState(false);
   const [finishedMs, setFinishedMs] = useState(0);
   const startedAtRef = useRef<number | null>(null);

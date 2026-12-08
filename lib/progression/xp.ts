@@ -26,7 +26,9 @@ export const NBACK_RESPONSE_XP_CAP = 150;
 /** Reverse-recall session bonus, added after 10 XP per completed level. */
 export const REVERSE_RECALL_SESSION_BONUS_XP = 50;
 
-/** Blitz run bonus XP once the max combo reaches 10 (PRD §5.7, §5.16). */
+/** Blitz run XP rebalance (E5.2): 15 + round(score / 3) + 25 when max combo >= 10. */
+export const BLITZ_XP_BASE = 15;
+export const BLITZ_XP_SCORE_DIVISOR = 3;
 export const BLITZ_XP_COMBO_MIN = 10;
 export const BLITZ_XP_COMBO_BONUS = 25;
 
@@ -100,12 +102,20 @@ export function reverseRecallSessionXp(levelsCompleted: number): number {
   return 10 * levelsCompleted + REVERSE_RECALL_SESSION_BONUS_XP;
 }
 
-/** Speed Blitz run: round(score / 10) + 25 when the max combo reached 10. */
+/**
+ * Speed Blitz run (E5.2): 15 + round(score / 3) + 25 when max combo >= 10
+ * (0 XP for a scoreless run to prevent instant early-end farming).
+ */
 export function blitzRunXp(score: number, maxCombo: number): number {
   assertNonNegativeInteger(score, "Score");
   assertNonNegativeInteger(maxCombo, "Max combo");
+  if (score === 0) {
+    return 0;
+  }
   return (
-    Math.round(score / 10) + (maxCombo >= BLITZ_XP_COMBO_MIN ? BLITZ_XP_COMBO_BONUS : 0)
+    BLITZ_XP_BASE +
+    Math.round(score / BLITZ_XP_SCORE_DIVISOR) +
+    (maxCombo >= BLITZ_XP_COMBO_MIN ? BLITZ_XP_COMBO_BONUS : 0)
   );
 }
 

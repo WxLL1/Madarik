@@ -2,21 +2,27 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAuthHref,
+  buildSignupRedirectHref,
   describeAuthError,
   displayNameSchema,
+  isAutoProvisionedDisplayName,
+  isFreshSessionAuthError,
   isValidIanaTimezone,
   profileUpdateSchema,
+  resolveProvisionedDisplayName,
   resolveSafeRedirect,
   timezoneSchema,
 } from "@/lib/auth-forms";
 
 describe("displayNameSchema", () => {
-  it("accepts a valid Arabic display name", () => {
+  it("accepts a valid Arabic display name with optional Western digits and spaces", () => {
     expect(displayNameSchema.safeParse("عبد الله").success).toBe(true);
+    expect(displayNameSchema.safeParse("سارة 7").success).toBe(true);
+    expect(displayNameSchema.safeParse("لاعب 4821").success).toBe(true);
   });
 
-  it("trims surrounding whitespace in the display name", () => {
-    expect(displayNameSchema.parse("  عبد الله  ")).toBe("عبد الله");
+  it("trims surrounding whitespace and collapses consecutive ASCII spaces", () => {
+    expect(displayNameSchema.parse("  عبد   الله  ")).toBe("عبد الله");
   });
 
   it("rejects names shorter than 2 characters", () => {
@@ -32,6 +38,58 @@ describe("displayNameSchema", () => {
         parsed.error.issues.some((issue) => issue.message.includes("بالعربية")),
       ).toBe(true);
     }
+  });
+
+  it("rejects Bidi overrides, zero-width characters, control characters, and spoofed strings", () => {
+    const unsafeSamples = [
+      "عبد الله\u202E", // RLO bidi override
+      "\u202Dسارة", // LRO bidi override
+      "سارة\u2066علي\u2069", // Bidi isolates
+      "سارة\u200F", // RLM
+      "سارة\u200E", // LRM
+      "سارة\u061C", // Arabic letter mark
+      "سارة\u200B", // Zero-width space
+      "سارة\u200Cعلي", // ZWNJ
+      "سارة\u200Dعلي", // ZWJ
+      "سارة\uFEFF", // BOM
+      "سارة\u00A0علي", // NBSP spoofing space
+      "سارة\nعلي", // Control newline
+      "سارة Ahmed", // Mixed Latin spoofing
+      "سارة\u0430", // Cyrillic homoglyph
+      "سارة ١٢", // Arabic-Indic digits
+      "ســـارة", // Tatweel elongation
+      "سارة_1", // Underscore / punctuation
+      "سارة 🔥", // Emoji
+      "12345", // Digits only
+      "أ1", // Single Arabic letter + digit
+    ];
+
+    for (const sample of unsafeSamples) {
+      expect(displayNameSchema.safeParse(sample).success, sample).toBe(false);
+    }
+  });
+});
+
+describe("resolveProvisionedDisplayName", () => {
+  it("keeps valid Arabic provider names and salvages tashkeel variants", () => {
+    expect(resolveProvisionedDisplayName("  سارة  ", "user-1")).toBe("سارة");
+    expect(resolveProvisionedDisplayName("مُحَمَّد عبد الله", "user-1")).toBe(
+      "محمد عبد الله",
+    );
+  });
+
+  it("falls back to a deterministic Arabic alias for Latin or spoofed provider names", () => {
+    const first = resolveProvisionedDisplayName("Abdullah", "user-abc-123");
+    const second = resolveProvisionedDisplayName("octocat\u202E", "user-abc-123");
+    const third = resolveProvisionedDisplayName("", "user-xyz-789");
+
+    expect(first).toBe(second);
+    expect(first).toMatch(/^لاعب [0-9]{4}$/);
+    expect(third).toMatch(/^لاعب [0-9]{4}$/);
+    expect(isAutoProvisionedDisplayName(first)).toBe(true);
+    expect(isAutoProvisionedDisplayName("عبد الله")).toBe(false);
+    expect(displayNameSchema.safeParse(first).success).toBe(true);
+    expect(displayNameSchema.safeParse(third).success).toBe(true);
   });
 });
 
@@ -67,12 +125,22 @@ describe("profileUpdateSchema", () => {
 });
 
 describe("describeAuthError", () => {
-  it("maps known codes (including lowercase OAuth query codes) to Arabic messages", () => {
+  it("maps known codes (including lowercase OAuth query codes and session freshness) to Arabic messages", () => {
     expect(describeAuthError({ code: "OAUTH_ACCESS_DENIED", status: 400 })).toContain(
       "إلغاء",
     );
     expect(describeAuthError({ code: "access_denied" })).toContain("إلغاء");
-    expect(describeAuthError({ code: "account_not_linked" })).toContain("غير مرتبط");
+    expect(describeAuthError({ code: "account_not_linked" })).toContain(
+      "طريقة دخول أخرى",
+    );
+    expect(describeAuthError({ code: "email_does_not_match" })).toContain("لا يطابق");
+    expect(
+      describeAuthError({ code: "account_already_linked_to_different_user" }),
+    ).toContain("مرتبط بالفعل");
+    expect(describeAuthError({ code: "session_expired" })).toContain("تسجيل دخول حديث");
+    expect(isFreshSessionAuthError({ code: "session_expired" })).toBe(true);
+    expect(isFreshSessionAuthError({ code: "SESSION_NOT_FRESH" })).toBe(true);
+    expect(isFreshSessionAuthError({ code: "access_denied" })).toBe(false);
 
     expect(
       describeAuthError({
@@ -118,6 +186,25 @@ describe("resolveSafeRedirect", () => {
     expect(resolveSafeRedirect("/daily")).toBe("/daily");
     expect(resolveSafeRedirect("/profile")).toBe("/profile");
     expect(resolveSafeRedirect("/daily", "/")).toBe("/daily");
+  });
+});
+
+describe("buildSignupRedirectHref", () => {
+  it("sends /signup to the unified /signin screen preserving a safe next and the OAuth error", () => {
+    expect(buildSignupRedirectHref(undefined, undefined)).toBe("/signin");
+    expect(buildSignupRedirectHref("/sudoku", undefined)).toBe("/signin?next=/sudoku");
+    expect(buildSignupRedirectHref("/sudoku", "access_denied")).toBe(
+      "/signin?next=/sudoku&error=access_denied",
+    );
+    expect(buildSignupRedirectHref(undefined, "account_not_linked")).toBe(
+      "/signin?error=account_not_linked",
+    );
+  });
+
+  it("drops unsafe or loop-prone next values", () => {
+    expect(buildSignupRedirectHref("//evil.example", undefined)).toBe("/signin");
+    expect(buildSignupRedirectHref("/signup", undefined)).toBe("/signin");
+    expect(buildSignupRedirectHref("/complete-profile", "x")).toBe("/signin?error=x");
   });
 });
 

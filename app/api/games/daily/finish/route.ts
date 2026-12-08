@@ -87,6 +87,7 @@ async function handlePOST(request: Request): Promise<Response> {
     today,
     verifiedToken.draftCount ?? 0,
     DAILY_STAGE_COUNT,
+    strippedStages,
   );
   if (!hasElapsedMinimumDuration(verifiedToken, minimumMs)) {
     return createGameErrorResponse("INVALID_RESULT");

@@ -1,4 +1,8 @@
-import type { LeaderboardGame, LeaderboardResponse } from "@/lib/api/leaderboards";
+import type {
+  LeaderboardGame,
+  LeaderboardMeResponse,
+  LeaderboardResponse,
+} from "@/lib/api/leaderboards";
 import { LEADERBOARDS_QUERY_KEY } from "@/lib/query-keys";
 
 export { LEADERBOARDS_QUERY_KEY };
@@ -50,27 +54,13 @@ export interface FetchLeaderboardOptions {
   readonly fetchImplementation?: typeof fetch;
 }
 
-/**
- * Fetches and validates one public board. The category parameter follows the
- * fixed conditions per game (PRD §5.11): pass null for the boards without
- * categories. Every failure is thrown as a typed LeaderboardFetchError.
- */
-export async function fetchLeaderboard(
-  game: LeaderboardGame,
-  category: string | null,
-  {
-    requestUrl = "/api/leaderboards",
-    fetchImplementation = fetch,
-  }: FetchLeaderboardOptions = {},
-): Promise<LeaderboardResponse> {
-  const search = new URLSearchParams({ game });
-  if (category !== null) {
-    search.set("category", category);
-  }
-
+async function fetchAndParseLeaderboardJson(
+  url: string,
+  fetchImplementation: typeof fetch,
+): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetchImplementation(`${requestUrl}?${search.toString()}`);
+    response = await fetchImplementation(url);
   } catch {
     throw new LeaderboardFetchError("NETWORK_ERROR", "تعذّر الاتصال بالخادم.");
   }
@@ -96,8 +86,53 @@ export async function fetchLeaderboard(
     );
   }
 
+  return body;
+}
+
+/**
+ * Fetches and validates one public board. The category parameter follows the
+ * fixed conditions per game (PRD §5.11): pass null for the boards without
+ * categories. Every failure is thrown as a typed LeaderboardFetchError.
+ */
+export async function fetchLeaderboard(
+  game: LeaderboardGame,
+  category: string | null,
+  {
+    requestUrl = "/api/leaderboards",
+    fetchImplementation = fetch,
+  }: FetchLeaderboardOptions = {},
+): Promise<LeaderboardResponse> {
+  const search = new URLSearchParams({ game });
+  if (category !== null) {
+    search.set("category", category);
+  }
+
+  const body = await fetchAndParseLeaderboardJson(
+    `${requestUrl}?${search.toString()}`,
+    fetchImplementation,
+  );
+
   const { leaderboardResponseSchema } = await import("@/lib/api/leaderboards");
   const parsedPayload = leaderboardResponseSchema.safeParse(body);
+  if (!parsedPayload.success) {
+    throw new LeaderboardFetchError("INTERNAL_ERROR", "بيانات اللوحة غير صالحة.");
+  }
+
+  return parsedPayload.data;
+}
+
+/**
+ * Fetches and validates the signed-in caller's personalized position across
+ * all leaderboards without polluting public CDN-cached board responses.
+ */
+export async function fetchLeaderboardMe({
+  requestUrl = "/api/leaderboards/me",
+  fetchImplementation = fetch,
+}: FetchLeaderboardOptions = {}): Promise<LeaderboardMeResponse> {
+  const body = await fetchAndParseLeaderboardJson(requestUrl, fetchImplementation);
+
+  const { leaderboardMeResponseSchema } = await import("@/lib/api/leaderboards");
+  const parsedPayload = leaderboardMeResponseSchema.safeParse(body);
   if (!parsedPayload.success) {
     throw new LeaderboardFetchError("INTERNAL_ERROR", "بيانات اللوحة غير صالحة.");
   }

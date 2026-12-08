@@ -31,6 +31,7 @@ const sessionSchema = z.object({
     userId: z.string().min(1),
     token: z.string().min(1),
     expiresAt: z.coerce.date(),
+    createdAt: z.coerce.date().optional(),
     ipAddress: z.string().nullable().optional(),
     userAgent: z.string().nullable().optional(),
   }),
@@ -39,9 +40,7 @@ const sessionSchema = z.object({
 
 export type MadarikSession = z.infer<typeof sessionSchema>;
 
-const readCachedSession = cache(async (): Promise<MadarikSession | null> => {
-  const result = await auth.api.getSession({ headers: await headers() });
-
+function parseValidatedSession(result: unknown): MadarikSession | null {
   if (result === null) {
     return null;
   }
@@ -55,14 +54,41 @@ const readCachedSession = cache(async (): Promise<MadarikSession | null> => {
   }
 
   return parsed.data;
+}
+
+const readCachedSession = cache(async (): Promise<MadarikSession | null> => {
+  const result = await auth.api.getSession({ headers: await headers() });
+  return parseValidatedSession(result);
 });
+
+const readAuthoritativeSession = cache(async (): Promise<MadarikSession | null> => {
+  const result = await auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+  return parseValidatedSession(result);
+});
+
+export interface GetSessionOptions {
+  /**
+   * Bypasses Better Auth's signed cookie cache and verifies the session row
+   * directly against Postgres so sessions revoked via `revokeOtherSessions`
+   * are rejected immediately on sensitive endpoints.
+   */
+  readonly disableCookieCache?: boolean;
+}
 
 /**
  * The authenticated session for the current request, or `null` for guests.
  * Wrapped in React.cache so multiple server components in the same render pass
  * share one Better Auth cookie/session resolution.
  */
-export async function getSession(): Promise<MadarikSession | null> {
+export async function getSession(
+  options?: GetSessionOptions,
+): Promise<MadarikSession | null> {
+  if (options?.disableCookieCache) {
+    return readAuthoritativeSession();
+  }
   return readCachedSession();
 }
 
@@ -78,8 +104,10 @@ export class UnauthorizedError extends Error {
  * Guards a user-data route: returns the validated session or throws
  * `UnauthorizedError`, which route handlers convert into a 401 response.
  */
-export async function requireUser(): Promise<MadarikSession> {
-  const session = await getSession();
+export async function requireUser(
+  options?: GetSessionOptions,
+): Promise<MadarikSession> {
+  const session = await getSession(options);
 
   if (session === null) {
     throw new UnauthorizedError();

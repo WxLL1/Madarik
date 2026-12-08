@@ -1,7 +1,11 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
-import { UnauthorizedError, requireUser } from "@/lib/auth-session";
+import {
+  UnauthorizedError,
+  requireUser,
+  type GetSessionOptions,
+} from "@/lib/auth-session";
 import type { GameKey } from "@/lib/progression/daily-challenges";
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
 import {
@@ -39,9 +43,11 @@ export type GameSessionResult =
   { ok: true; userId: string } | { ok: false; response: Response };
 
 /** The validated session's user id, or a ready 401 response for guests. */
-export async function gameSession(): Promise<GameSessionResult> {
+export async function gameSession(
+  options?: GetSessionOptions,
+): Promise<GameSessionResult> {
   try {
-    const session = await requireUser();
+    const session = await requireUser(options);
     return { ok: true, userId: session.user.id };
   } catch (error) {
     if (error instanceof UnauthorizedError) {

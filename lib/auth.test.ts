@@ -56,21 +56,38 @@ afterEach(async () => {
 });
 
 describe("auth instance", () => {
-  it("disables email + password, enables OAuth account linking, configures database rate limiting with Vercel IP headers, and builds the origin config from the site URL", async () => {
+  it("disables email + password, enables OAuth account linking, enables deleteUser, pins session/cookieCache options, wires nextCookies, and configures database rate limiting", async () => {
     stubValidServerEnv();
-    const { auth } = await import("./auth");
+    const {
+      auth,
+      SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
+      SESSION_EXPIRES_IN_SECONDS,
+      SESSION_FRESH_AGE_SECONDS,
+      SESSION_UPDATE_AGE_SECONDS,
+    } = await import("./auth");
 
     expect(auth.options.emailAndPassword?.enabled).toBe(false);
+    expect(auth.options.user?.deleteUser?.enabled).toBe(true);
     expect(auth.options.account?.accountLinking).toEqual({
       enabled: true,
       trustedProviders: ["google", "github"],
       requireLocalEmailVerified: false,
     });
     expect(auth.options.onAPIError?.errorURL).toBe("/signin");
+    expect(auth.options.session).toMatchObject({
+      expiresIn: SESSION_EXPIRES_IN_SECONDS,
+      updateAge: SESSION_UPDATE_AGE_SECONDS,
+      freshAge: SESSION_FRESH_AGE_SECONDS,
+      cookieCache: {
+        enabled: true,
+        maxAge: SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
+      },
+    });
     expect(auth.options.session?.cookieCache).toEqual({
       enabled: true,
       maxAge: 300,
     });
+    expect(auth.options.plugins?.map((plugin) => plugin.id)).toContain("next-cookies");
     expect(auth.options.baseURL).toBe("http://localhost:3000");
     expect(auth.options.trustedOrigins).toContain("http://localhost:3000");
     expect(auth.options.rateLimit).toEqual({ storage: "database" });
@@ -78,6 +95,192 @@ describe("auth instance", () => {
       "x-vercel-forwarded-for",
       "x-real-ip",
     ]);
+  });
+
+  it("auto-provisions a safe Arabic profiles row in databaseHooks.user.create.after and absorbs DB errors gracefully", async () => {
+    stubValidServerEnv();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getAuth } = await import("./auth");
+
+    const instance = getAuth();
+    const pool = poolSpies.instances[0] as unknown as {
+      query: (sql: string, params?: unknown[]) => Promise<unknown>;
+    };
+    const querySpy = vi
+      .spyOn(pool, "query")
+      .mockResolvedValue({ rows: [], rowCount: 1 });
+
+    const afterCreate = instance.options.databaseHooks?.user?.create?.after;
+    expect(typeof afterCreate).toBe("function");
+
+    await afterCreate?.({
+      id: "user-latin-1",
+      name: "octocat\u202E",
+      email: "octocat@example.com",
+      emailVerified: true,
+      image: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    const [sql, params] = querySpy.mock.calls[0]!;
+    expect(sql).toContain("insert into public.profiles");
+    expect(sql).toContain("on conflict (id) do nothing");
+    expect(params?.[0]).toBe("user-latin-1");
+    expect(String(params?.[1])).toMatch(/^لاعب [0-9]{4}$/);
+    expect(params?.[2]).toBe("Asia/Riyadh");
+
+    querySpy.mockRejectedValueOnce(new Error("transient db failure"));
+    await expect(
+      afterCreate?.({
+        id: "user-ar-2",
+        name: "سارة",
+        email: "sara@example.com",
+        emailVerified: true,
+        image: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    ).resolves.toBeUndefined();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("verifies cookieCache behavior on revokeOtherSessions and deleteUser", async () => {
+    const { betterAuth } = await import("better-auth");
+    const { memoryAdapter } = await import("better-auth/adapters/memory");
+
+    const db: Record<string, Array<Record<string, unknown>>> = {
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+    };
+    const adapter = memoryAdapter(db);
+    const testAuth = betterAuth({
+      baseURL: "http://localhost:3000",
+      secret: "0123456789abcdef0123456789abcdef",
+      database: adapter,
+      user: { deleteUser: { enabled: true } },
+      session: {
+        expiresIn: 60 * 60 * 24 * 7,
+        updateAge: 60 * 60 * 24,
+        freshAge: 60 * 60 * 24,
+        cookieCache: { enabled: true, maxAge: 300 },
+      },
+    });
+
+    const ctx = await testAuth.$context;
+    const createdUser = await ctx.internalAdapter.createUser(
+      {
+        email: "player@madarik.example",
+        name: "سارة",
+        emailVerified: true,
+      },
+      {
+        method: "oauth",
+        oauth: { providerId: "google" },
+      },
+    );
+    const sessionA = await ctx.internalAdapter.createSession(createdUser.id);
+    const sessionB = await ctx.internalAdapter.createSession(createdUser.id);
+
+    const cookieHeaderFromSetCookies = (setCookies: string[]): string =>
+      setCookies
+        .map((entry) => entry.split(";", 1)[0])
+        .filter(Boolean)
+        .join("; ");
+
+    // Prime Device A and Device B cookie caches via /get-session.
+    const { createHmac } = await import("node:crypto");
+    const primeSession = async (token: string) => {
+      const sig = createHmac("sha256", ctx.secret).update(token).digest("base64");
+      const rawCookie = `${ctx.authCookies.sessionToken.name}=${encodeURIComponent(`${token}.${sig}`)}`;
+      const res = await testAuth.handler(
+        new Request("http://localhost:3000/api/auth/get-session", {
+          headers: { cookie: rawCookie },
+        }),
+      );
+      expect(res.status).toBe(200);
+      const setCookies =
+        typeof res.headers.getSetCookie === "function"
+          ? res.headers.getSetCookie()
+          : [];
+      const merged = [rawCookie, cookieHeaderFromSetCookies(setCookies)]
+        .filter(Boolean)
+        .join("; ");
+      return merged;
+    };
+
+    const deviceACookies = await primeSession(sessionA.token);
+    const deviceBCookies = await primeSession(sessionB.token);
+    expect(deviceBCookies).toContain(ctx.authCookies.sessionData.name);
+
+    // Device A revokes all other sessions.
+    const revokeRes = await testAuth.handler(
+      new Request("http://localhost:3000/api/auth/revoke-other-sessions", {
+        method: "POST",
+        headers: {
+          cookie: deviceACookies,
+          origin: "http://localhost:3000",
+        },
+      }),
+    );
+    expect(revokeRes.status).toBe(200);
+    expect(db.session).toHaveLength(1);
+    expect(db.session[0]?.token).toBe(sessionA.token);
+
+    // Device B still holds its short-lived cookieCache until maxAge, so
+    // cached get-session reads the cookie cache while authoritative
+    // disableCookieCache=true rejects the revoked session immediately.
+    const deviceBCached = await testAuth.api.getSession({
+      headers: new Headers({ cookie: deviceBCookies }),
+    });
+    expect(deviceBCached?.user.id).toBe(createdUser.id);
+
+    const deviceBAuthoritative = await testAuth.api.getSession({
+      headers: new Headers({ cookie: deviceBCookies }),
+      query: { disableCookieCache: true },
+    });
+    expect(deviceBAuthoritative).toBeNull();
+
+    // Sensitive Device B action (delete-user) also rejects immediately because it checks DB.
+    const deviceBDelete = await testAuth.handler(
+      new Request("http://localhost:3000/api/auth/delete-user", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: deviceBCookies,
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({}),
+      }),
+    );
+    expect(deviceBDelete.status).toBe(401);
+
+    // Device A deletes the user and receives expired session_token + session_data cookies.
+    const deleteRes = await testAuth.handler(
+      new Request("http://localhost:3000/api/auth/delete-user", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: deviceACookies,
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({}),
+      }),
+    );
+    expect(deleteRes.status).toBe(200);
+    expect(db.user).toHaveLength(0);
+    expect(db.session).toHaveLength(0);
+
+    const deleteSetCookies =
+      typeof deleteRes.headers.getSetCookie === "function"
+        ? deleteRes.headers.getSetCookie().join("\n")
+        : (deleteRes.headers.get("set-cookie") ?? "");
+    expect(deleteSetCookies).toContain(ctx.authCookies.sessionToken.name);
+    expect(deleteSetCookies).toContain(ctx.authCookies.sessionData.name);
+    expect(deleteSetCookies).toContain("Max-Age=0");
   });
 
   it("exposes the request handler and Proxy traps the catch-all route and session helper rely on", async () => {

@@ -99,7 +99,8 @@ export function HomeLeaderboardSection() {
           لوحة الصدارة
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          أفضل النتائج في التحدّي السريع الأسبوعي وأعلى اللاعبين في نقاط الخبرة.
+          أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي لنقاط
+          الخبرة.
         </p>
       </div>
 
@@ -108,7 +109,7 @@ export function HomeLeaderboardSection() {
           <div
             role="tablist"
             aria-label="أقسام لوحة الصدارة"
-            className="grid w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-muted-foreground"
+            className="grid w-full grid-cols-3 gap-1 rounded-lg bg-muted p-1 text-muted-foreground"
           >
             {HOME_LEADERBOARD_TABS.map((tab, index) => {
               const isActive = activeTab.game === tab.game;
@@ -165,7 +166,7 @@ export function HomeLeaderboardSection() {
 
       {isDesktop !== false && (
         <div className="hidden lg:flex lg:flex-col lg:gap-4">
-          <div className="grid grid-cols-2 items-start gap-6">
+          <div className="grid grid-cols-3 items-start gap-5">
             {HOME_LEADERBOARD_TABS.map((tab) => (
               <LeaderboardPanel
                 key={tab.game}
@@ -173,7 +174,9 @@ export function HomeLeaderboardSection() {
                 currentDisplayName={currentDisplayName}
                 signedIn={signedIn}
                 sessionPending={sessionPending}
-                deferred={isDesktop !== true && tab.game === "xp"}
+                deferred={
+                  isDesktop !== true && tab.game !== DEFAULT_HOME_LEADERBOARD_GAME
+                }
                 showGuestPrompt={false}
                 headingAs="h3"
                 signInNext="/"

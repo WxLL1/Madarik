@@ -31,8 +31,8 @@ export interface FormattedLeaderboardMetric {
 }
 
 /**
- * Pure per-board metadata for DB-backed leaderboards: limited strictly to
- * Weekend Speed Blitz (weekly) and cumulative total XP.
+ * Pure per-board metadata for DB-backed leaderboards: limited to
+ * Weekend Speed Blitz (weekly), Weekly XP (weekly), and cumulative total XP.
  */
 export const GAME_LEADERBOARD_CONFIGS: Readonly<
   Record<LeaderboardGame, GameLeaderboardConfig>
@@ -47,6 +47,19 @@ export const GAME_LEADERBOARD_CONFIGS: Readonly<
     ),
     badgeLabel: "أسبوعيًا",
     emptyMessage: "لا توجد نتائج مسجّلة هذا الأسبوع بعد. كن أول المتصدرين!",
+    defaultCategory: null,
+    categories: null,
+  },
+  weekly_xp: {
+    game: "weekly_xp",
+    route: "/profile",
+    title: "لوحة صدارة الأسبوع — نقاط الخبرة",
+    subtitle: "الأسبوع من الأحد 00:00 إلى السبت 24:00 بتوقيت الرياض.",
+    subtitleParts: splitArabicBidiTokens(
+      "الأسبوع من الأحد 00:00 إلى السبت 24:00 بتوقيت الرياض.",
+    ),
+    badgeLabel: "أسبوعيًا",
+    emptyMessage: "لا توجد نقاط خبرة مسجّلة هذا الأسبوع بعد.",
     defaultCategory: null,
     categories: null,
   },
@@ -75,11 +88,14 @@ export const DEFAULT_HOME_LEADERBOARD_GAME: LeaderboardGame = "speed_blitz";
 
 export const HOME_LEADERBOARD_TABS: readonly HomeLeaderboardTab[] = [
   { game: "speed_blitz", label: "التحدّي السريع" },
+  { game: "weekly_xp", label: "نقاط الأسبوع" },
   { game: "xp", label: "نقاط الخبرة" },
 ];
 
 export function resolveHomeLeaderboardGame(game?: string | null): LeaderboardGame {
-  return game === "speed_blitz" || game === "xp" ? game : DEFAULT_HOME_LEADERBOARD_GAME;
+  return game === "speed_blitz" || game === "weekly_xp" || game === "xp"
+    ? game
+    : DEFAULT_HOME_LEADERBOARD_GAME;
 }
 
 export function resolveInitialLeaderboardCategory(
@@ -111,6 +127,7 @@ export function formatLeaderboardMetric(
 
   switch (game) {
     case "speed_blitz":
+    case "weekly_xp":
     case "xp":
       return {
         prefix: null,

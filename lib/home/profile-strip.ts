@@ -44,12 +44,21 @@ export interface ProfileStripRankDisplay {
   readonly percent: number;
 }
 
+export interface ProfileStripDailyChallengeChoice {
+  readonly game: GameKey;
+  readonly href: string;
+  readonly gameTitle: string;
+  readonly gameTitleBidi: boolean;
+  readonly parts: readonly HomeGameCardTagPart[];
+}
+
 export interface ProfileStripDailyChallengeDisplay {
   readonly game: GameKey;
   readonly href: string;
   readonly gameTitle: string;
   readonly gameTitleBidi: boolean;
   readonly parts: readonly HomeGameCardTagPart[];
+  readonly choices: readonly ProfileStripDailyChallengeChoice[];
   readonly status: "pending" | "done";
   readonly rewardXpText: string;
 }
@@ -66,6 +75,7 @@ export type ProfileStripState =
   | {
       readonly kind: "ready";
       readonly identity: ProfileStripIdentity;
+      readonly timezone: string | null;
       readonly rank: ProfileStripRankDisplay;
       readonly xp: {
         readonly totalText: string;
@@ -75,6 +85,8 @@ export type ProfileStripState =
       readonly streak: {
         readonly current: number;
         readonly best: number;
+        readonly lastDay: string | null;
+        readonly freezesAvailable: number;
       };
       readonly dailyChallenge: ProfileStripDailyChallengeDisplay;
     };
@@ -193,19 +205,16 @@ function buildChallengeParts(
     case "daily_puzzle":
       return [{ text: "أنهِ لغز اليوم (فوزًا أو خسارة)" }];
     case "word_connections":
-      return [{ text: "أنهِ لغزًا في الربط اللغوي" }];
+      return [{ text: "حلّ لغزًا في الربط اللغوي" }];
   }
 }
 
-/**
- * Formats today's Riyadh daily challenge from /api/me into its game link,
- * Arabic condition parts, and server completion state (PRD §5.9).
- */
-export function formatDailyChallengeDisplay(
-  challenge: MeResponse["dailyChallenge"],
-): ProfileStripDailyChallengeDisplay {
-  const game: GameKey = GAME_KEY_SET.has(challenge.game)
-    ? (challenge.game as GameKey)
+function formatSingleChallengeChoice(choice: {
+  readonly game: string;
+  readonly threshold: number | null;
+}): ProfileStripDailyChallengeChoice {
+  const game: GameKey = GAME_KEY_SET.has(choice.game)
+    ? (choice.game as GameKey)
     : "daily_puzzle";
   const card = GAME_CARD_BY_KEY.get(game) ?? DAILY_PUZZLE_HOME_CARD;
 
@@ -214,7 +223,37 @@ export function formatDailyChallengeDisplay(
     href: card.href,
     gameTitle: card.title,
     gameTitleBidi: Boolean(card.titleBidi),
-    parts: buildChallengeParts(game, challenge.threshold),
+    parts: buildChallengeParts(game, choice.threshold),
+  };
+}
+
+/**
+ * Formats today's Riyadh daily challenge choices from /api/me into their
+ * game links, Arabic condition parts, and server completion state (PRD §5.9).
+ */
+export function formatDailyChallengeDisplay(
+  challenge: MeResponse["dailyChallenge"],
+): ProfileStripDailyChallengeDisplay {
+  const rawChoices =
+    challenge.choices && challenge.choices.length > 0
+      ? challenge.choices
+      : [
+          {
+            game: challenge.game,
+            kind: challenge.kind,
+            threshold: challenge.threshold,
+          },
+        ];
+  const choices = rawChoices.map(formatSingleChallengeChoice);
+  const primary = choices[0];
+
+  return {
+    game: primary.game,
+    href: primary.href,
+    gameTitle: primary.gameTitle,
+    gameTitleBidi: primary.gameTitleBidi,
+    parts: primary.parts,
+    choices,
     status: challenge.status,
     rewardXpText: formatWesternInteger(DAILY_CHALLENGE_XP),
   };
@@ -242,6 +281,7 @@ export function resolveProfileStripState(input: ProfileStripInput): ProfileStrip
         input.meData.profile.displayName,
         input.user.name,
       ),
+      timezone: input.meData.profile.timezone,
       rank: formatRankProgressDisplay(input.meData.rank, input.meData.xp.total),
       xp: {
         totalText: formatWesternInteger(input.meData.xp.total),
@@ -251,6 +291,8 @@ export function resolveProfileStripState(input: ProfileStripInput): ProfileStrip
       streak: {
         current: input.meData.streak.current,
         best: input.meData.streak.best,
+        lastDay: input.meData.streak.lastDay,
+        freezesAvailable: input.meData.streak.freezesAvailable,
       },
       dailyChallenge: formatDailyChallengeDisplay(input.meData.dailyChallenge),
     };

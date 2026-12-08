@@ -135,6 +135,14 @@ describe("game session tokens", () => {
     expect(getWordConnectionsMinimumDurationMs()).toBe(3_500);
     expect(getDailyStagesMinimumDurationMs("2026-12-07", 0, 6)).toBeGreaterThan(20_000);
     expect(getDailyStagesMinimumDurationMs("2026-12-07", 5, 5)).toBe(0);
+    expect(
+      getDailyStagesMinimumDurationMs(
+        "2026-12-07",
+        0,
+        6,
+        Array.from({ length: 6 }, () => ({ passed: false })),
+      ),
+    ).toBe(0);
 
     const token = verifyGameSessionToken(
       createGameSessionToken({

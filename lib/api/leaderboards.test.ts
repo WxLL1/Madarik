@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   leaderboardCategories,
   leaderboardGameSchema,
+  leaderboardMeResponseSchema,
   leaderboardQuerySchema,
   leaderboardResponseSchema,
   leaderboardRowSchema,
@@ -10,16 +11,17 @@ import {
 } from "@/lib/api/leaderboards";
 
 describe("leaderboard contracts", () => {
-  it("restricts supported leaderboard games to speed_blitz and xp", () => {
-    expect(leaderboardGameSchema.options).toEqual(["speed_blitz", "xp"]);
+  it("restricts supported leaderboard games to speed_blitz, weekly_xp, and xp", () => {
+    expect(leaderboardGameSchema.options).toEqual(["speed_blitz", "weekly_xp", "xp"]);
     expect(leaderboardCategories).toEqual({
       speed_blitz: null,
+      weekly_xp: null,
       xp: null,
     });
   });
 
-  it("accepts speed_blitz and xp without a category and rejects any category on them", () => {
-    for (const game of ["speed_blitz", "xp"] as const) {
+  it("accepts speed_blitz, weekly_xp, and xp without a category and rejects any category on them", () => {
+    for (const game of ["speed_blitz", "weekly_xp", "xp"] as const) {
       expect(resolveLeaderboardCategory(game, undefined)).toEqual({
         ok: true,
         category: null,
@@ -32,8 +34,47 @@ describe("leaderboard contracts", () => {
     }
   });
 
+  it("validates personalized leaderboard /me payloads", () => {
+    expect(
+      leaderboardMeResponseSchema.parse({
+        boards: {
+          speed_blitz: {
+            isInTop20: true,
+            selfRowIndex: 2,
+            selfRank: 3,
+            totalPlayers: 45,
+            gapToTop20: null,
+            selfValue: 82,
+          },
+          weekly_xp: {
+            isInTop20: false,
+            selfRowIndex: null,
+            selfRank: 24,
+            totalPlayers: 60,
+            gapToTop20: 15,
+            selfValue: 210,
+          },
+          xp: {
+            isInTop20: false,
+            selfRowIndex: null,
+            selfRank: null,
+            totalPlayers: 60,
+            gapToTop20: null,
+            selfValue: null,
+          },
+        },
+      }).boards.weekly_xp.gapToTop20,
+    ).toBe(15);
+  });
+
   it("rejects removed game boards and unexpected fields", () => {
-    for (const removed of ["matrix", "sudoku", "logic_grid", "n_back", "reverse_recall"]) {
+    for (const removed of [
+      "matrix",
+      "sudoku",
+      "logic_grid",
+      "n_back",
+      "reverse_recall",
+    ]) {
       expect(leaderboardQuerySchema.safeParse({ game: removed }).success).toBe(false);
     }
 

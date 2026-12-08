@@ -4,6 +4,7 @@ import {
   challengeQualifiesResult,
   GAME_KEYS,
   getDailyChallengeForDate,
+  getDailyChallengesForDate,
   type ChallengeResultFacts,
 } from "./daily-challenges";
 
@@ -184,5 +185,53 @@ describe("challengeQualifiesResult", () => {
         bestLevel: 0,
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("getDailyChallengesForDate (2 daily choices, E5.2)", () => {
+  it("returns two distinct game choices every Riyadh weekday including word_connections", () => {
+    const gamesSeen = new Set<string>();
+    for (const date of [
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]) {
+      const choices = getDailyChallengesForDate(date);
+      expect(choices).toHaveLength(2);
+      expect(choices[0].game).not.toBe(choices[1].game);
+      gamesSeen.add(choices[0].game);
+      gamesSeen.add(choices[1].game);
+    }
+
+    expect(gamesSeen).toEqual(new Set(GAME_KEYS));
+  });
+
+  it("qualifies when either daily choice lands and rejects word_connections losses", () => {
+    // 2026-11-29 is Sunday -> [sudoku any_solve, word_connections any_solve]
+    const sunday = getDailyChallengesForDate("2026-11-29");
+    expect(challengeQualifiesResult(sunday, { game: "sudoku" })).toBe(true);
+    expect(
+      challengeQualifiesResult(sunday, { game: "word_connections", solved: true }),
+    ).toBe(true);
+    expect(
+      challengeQualifiesResult(sunday, { game: "word_connections", solved: false }),
+    ).toBe(false);
+    expect(challengeQualifiesResult(sunday, { game: "matrix", bestLevel: 8 })).toBe(
+      false,
+    );
+
+    // 2026-12-05 is Saturday -> [daily_puzzle finish, speed_blitz >= 30]
+    const saturday = getDailyChallengesForDate("2026-12-05");
+    expect(challengeQualifiesResult(saturday, { game: "daily_puzzle" })).toBe(true);
+    expect(challengeQualifiesResult(saturday, { game: "speed_blitz", score: 30 })).toBe(
+      true,
+    );
+    expect(challengeQualifiesResult(saturday, { game: "speed_blitz", score: 29 })).toBe(
+      false,
+    );
   });
 });

@@ -1,11 +1,19 @@
 import "server-only";
 
 import { betterAuth } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
 import { PostgresDialect } from "kysely";
 import { Pool } from "pg";
 
+import { logServerError } from "@/lib/api/server-log";
+import { resolveProvisionedDisplayName } from "@/lib/auth-forms";
 import { publicEnv } from "@/lib/env";
 import { getServerEnv, resolveSocialProviders } from "@/lib/env.server";
+
+export const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24; // 1 day
+export const SESSION_FRESH_AGE_SECONDS = 60 * 60 * 24; // 1 day
+export const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 5 * 60; // 5 minutes
 
 const AUTH_POOL_CONFIG = {
   max: 2,
@@ -86,6 +94,11 @@ function createAuthInstance() {
       enabled: false,
     },
     socialProviders: resolveSocialProviders(env),
+    user: {
+      deleteUser: {
+        enabled: true,
+      },
+    },
     // Both Google and GitHub verify account ownership, and email+password is
     // disabled so no new unverified credential accounts can be pre-registered.
     // Keeping requireLocalEmailVerified: false also allows any pre-existing
@@ -98,13 +111,41 @@ function createAuthInstance() {
         requireLocalEmailVerified: false,
       },
     },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            const displayName = resolveProvisionedDisplayName(user.name, user.id);
+            try {
+              await pool.query(
+                `insert into public.profiles (id, display_name, timezone)
+                 values ($1, $2, $3)
+                 on conflict (id) do nothing`,
+                [user.id, displayName, "Asia/Riyadh"],
+              );
+            } catch (error) {
+              logServerError(
+                {
+                  event: "auth_profile_provision_failed",
+                  code: "PROFILE_PROVISION_FAILED",
+                },
+                error,
+              );
+            }
+          },
+        },
+      },
+    },
     onAPIError: {
       errorURL: "/signin",
     },
     session: {
+      expiresIn: SESSION_EXPIRES_IN_SECONDS,
+      updateAge: SESSION_UPDATE_AGE_SECONDS,
+      freshAge: SESSION_FRESH_AGE_SECONDS,
       cookieCache: {
         enabled: true,
-        maxAge: 5 * 60,
+        maxAge: SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
       },
     },
     trustedOrigins: [publicEnv.NEXT_PUBLIC_SITE_URL],
@@ -121,6 +162,9 @@ function createAuthInstance() {
     rateLimit: {
       storage: "database",
     },
+    // Must stay last in plugins so Server Actions / Route Handlers forward
+    // Set-Cookie updates cleanly.
+    plugins: [nextCookies()],
   });
 }
 

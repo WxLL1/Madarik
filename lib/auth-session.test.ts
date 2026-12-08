@@ -69,6 +69,18 @@ describe("getSession", () => {
     expect(session?.session.expiresAt).toBeInstanceOf(Date);
   });
 
+  it("passes disableCookieCache=true when authoritative database verification is requested", async () => {
+    mocks.getSessionApi.mockResolvedValue(validSession);
+
+    const session = await getSession({ disableCookieCache: true });
+
+    expect(session?.user.id).toBe("user-1");
+    expect(mocks.getSessionApi).toHaveBeenCalledWith({
+      headers: expect.any(Headers),
+      query: { disableCookieCache: true },
+    });
+  });
+
   it("throws a readable Arabic error on an unexpected session shape", async () => {
     mocks.getSessionApi.mockResolvedValue({
       session: { id: "session-1" }, // userId/token/expiresAt missing
@@ -93,5 +105,17 @@ describe("requireUser", () => {
 
     await expect(requireUser()).rejects.toBeInstanceOf(UnauthorizedError);
     await expect(requireUser()).rejects.toThrow(/تتطلب تسجيل الدخول/);
+  });
+
+  it("forwards disableCookieCache to getSession when checking authoritative sessions", async () => {
+    mocks.getSessionApi.mockResolvedValue(null);
+
+    await expect(requireUser({ disableCookieCache: true })).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+    expect(mocks.getSessionApi).toHaveBeenCalledWith({
+      headers: expect.any(Headers),
+      query: { disableCookieCache: true },
+    });
   });
 });

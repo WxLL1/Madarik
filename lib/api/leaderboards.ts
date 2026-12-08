@@ -58,3 +58,22 @@ export function resolveLeaderboardCategory(
 
   return allowed.includes(category) ? { ok: true, category } : { ok: false };
 }
+
+export const leaderboardSelfPositionSchema = z.strictObject({
+  isInTop20: z.boolean(),
+  selfRowIndex: z.number().int().min(0).max(19).nullable(),
+  selfRank: z.number().int().min(1).nullable(),
+  totalPlayers: z.number().int().min(0),
+  gapToTop20: z.number().int().min(1).nullable(),
+  selfValue: z.number().int().min(0).nullable(),
+});
+export type LeaderboardSelfPosition = z.infer<typeof leaderboardSelfPositionSchema>;
+
+export const leaderboardMeResponseSchema = z.strictObject({
+  boards: z.strictObject({
+    speed_blitz: leaderboardSelfPositionSchema,
+    weekly_xp: leaderboardSelfPositionSchema,
+    xp: leaderboardSelfPositionSchema,
+  }),
+});
+export type LeaderboardMeResponse = z.infer<typeof leaderboardMeResponseSchema>;

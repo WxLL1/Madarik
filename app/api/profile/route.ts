@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/game-service";
 import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { meProfileRowSchema } from "@/lib/api/me";
+import { safeRevalidateLeaderboard } from "@/lib/api/public-cache";
 import { profileUpdateSchema } from "@/lib/auth-forms";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
@@ -28,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 async function handlePOST(request: Request): Promise<Response> {
   await connection();
 
-  const session = await gameSession();
+  const session = await gameSession({ disableCookieCache: true });
   if (!session.ok) {
     return session.response;
   }
@@ -65,6 +66,8 @@ async function handlePOST(request: Request): Promise<Response> {
   if (!parsed.success) {
     return createGameErrorResponse("INTERNAL_ERROR");
   }
+
+  safeRevalidateLeaderboard();
 
   return createGameSuccessResponse({
     profile: {

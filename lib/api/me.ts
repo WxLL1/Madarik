@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { getRankProgress } from "@/lib/progression/ranks";
 import {
-  getDailyChallengeForDate,
+  getDailyChallengesForDate,
   type DailyChallengeTarget,
 } from "@/lib/progression/daily-challenges";
 import { addCivilDays, type CivilDate } from "@/lib/game/riyadh-date";
@@ -41,6 +41,7 @@ export const meResponseSchema = z.strictObject({
     current: z.number().int().min(0),
     best: z.number().int().min(0),
     lastDay: z.string().nullable(),
+    freezesAvailable: z.number().int().min(0).max(2).default(0),
   }),
   progress: z.array(
     z.strictObject({
@@ -66,6 +67,17 @@ export const meResponseSchema = z.strictObject({
     game: z.string(),
     kind: z.string(),
     threshold: z.number().nullable(),
+    choices: z
+      .array(
+        z.strictObject({
+          game: z.string(),
+          kind: z.string(),
+          threshold: z.number().nullable(),
+        }),
+      )
+      .min(1)
+      .max(2)
+      .optional(),
     status: z.enum(["pending", "done"]),
   }),
 });
@@ -85,6 +97,7 @@ export const meStatsRowSchema = z.strictObject({
   current_streak: z.number().int().min(0),
   best_streak: z.number().int().min(0),
   streak_last_day: z.string().nullable(),
+  freezes_available: z.number().int().min(0).max(2).optional(),
 });
 export type MeStatsRow = z.infer<typeof meStatsRowSchema>;
 
@@ -141,15 +154,19 @@ export function buildMeResponse(input: {
   challengeCompleted: boolean;
 }): MeResponse {
   const rank = getRankProgress(input.stats?.total_xp ?? 0);
-  const challenge = getDailyChallengeForDate(input.today);
+  const choices = getDailyChallengesForDate(input.today);
+  const challenge = choices[0];
   const yesterday = addCivilDays(input.today, -1);
+  const twoDaysAgo = addCivilDays(input.today, -2);
+  const freezesAvailable = input.stats?.freezes_available ?? 0;
   // user_stats only updates on record_game_result, so project stale day
   // counters against today's Riyadh date on read instead of serving yesterday's
   // daily XP or an expired streak.
   const hasLiveStreak =
     input.stats !== null &&
     (input.stats.streak_last_day === input.today ||
-      input.stats.streak_last_day === yesterday);
+      input.stats.streak_last_day === yesterday ||
+      (freezesAvailable > 0 && input.stats.streak_last_day === twoDaysAgo));
   const currentStreak = hasLiveStreak ? (input.stats?.current_streak ?? 0) : 0;
   const xpToday =
     input.stats !== null && input.stats.xp_day === input.today
@@ -187,6 +204,7 @@ export function buildMeResponse(input: {
       current: currentStreak,
       best: input.stats?.best_streak ?? 0,
       lastDay: input.stats?.streak_last_day ?? null,
+      freezesAvailable,
     },
     progress: input.progress.map((row) => ({
       game: row.game,
@@ -213,6 +231,11 @@ export function buildMeResponse(input: {
       game: challenge.game,
       kind: challenge.kind,
       threshold: serializeChallengeThreshold(challenge),
+      choices: choices.map((choice) => ({
+        game: choice.game,
+        kind: choice.kind,
+        threshold: serializeChallengeThreshold(choice),
+      })),
       status: input.challengeCompleted ? "done" : "pending",
     },
   });

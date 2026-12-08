@@ -1,4 +1,4 @@
-import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
+import { CheckCircle2Icon, MinusCircleIcon } from "lucide-react";
 
 import {
   DAILY_STAGE_GAME_LABELS,
@@ -78,8 +78,8 @@ export function DailyStepper({
                         aria-hidden="true"
                       />
                     ) : (
-                      <XCircleIcon
-                        className="size-3 shrink-0 text-destructive"
+                      <MinusCircleIcon
+                        className="size-3 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
                     )
@@ -123,8 +123,8 @@ export function DailyStepper({
                       aria-label="ناجحة"
                     />
                   ) : (
-                    <XCircleIcon
-                      className="size-4 shrink-0 text-destructive"
+                    <MinusCircleIcon
+                      className="size-4 shrink-0 text-muted-foreground"
                       aria-label="غير مكتملة"
                     />
                   )

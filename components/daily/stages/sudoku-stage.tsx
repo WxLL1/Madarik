@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { SkipForwardIcon, TriangleAlertIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { TriangleAlertIcon } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
 import { SudokuBoard } from "@/components/sudoku/sudoku-board";
 import { SudokuKeypad } from "@/components/sudoku/sudoku-keypad";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { verifyDailyStage } from "@/lib/daily/verify-daily-stage";
 import type { DailyStageOutcome, DailySudokuStage } from "@/lib/game/daily-bundle";
 import { isCellEditable } from "@/lib/game/sudoku";
@@ -27,17 +26,17 @@ import { measureElapsedMs, noteInteraction } from "./stage-timing";
 
 export function DailySudokuStageView({
   stage,
-  continueLabel,
   finishPending,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly stage: DailySudokuStage;
-  readonly continueLabel: string;
   readonly finishPending: boolean;
-  readonly onStageComplete: (
-    outcome: DailyStageOutcome,
-    meta?: { readonly skipped?: boolean },
-  ) => void;
+  readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   const [board, setBoard] = useState<SudokuBoardState>(() =>
     createSudokuBoardState({
@@ -50,6 +49,13 @@ export function DailySudokuStageView({
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onProgressChange?.({
+      mistakes,
+      resolved: verifying,
+    });
+  }, [mistakes, onProgressChange, verifying]);
 
   const canEditSelected =
     board.selectedIndex !== null && isCellEditable(board.givens, board.selectedIndex);
@@ -206,34 +212,6 @@ export function DailySudokuStageView({
           <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
             يمكنك التنقّل بالأسهم وإدخال الأرقام من لوحة المفاتيح.
           </p>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="lg"
-            disabled={verifying || finishPending}
-            className="min-h-11 self-center px-3 text-sm text-muted-foreground"
-            onClick={() =>
-              onStageComplete(
-                {
-                  stageIndex: stage.stageIndex,
-                  game: "sudoku",
-                  difficulty: stage.difficulty,
-                  passed: false,
-                  mistakes,
-                  timeMs: measureElapsedMs(startedAtRef),
-                },
-                { skipped: true },
-              )
-            }
-          >
-            <SkipForwardIcon
-              data-icon="inline-start"
-              className="rtl:-scale-x-100"
-              aria-hidden="true"
-            />
-            تخطّي المرحلة ({continueLabel})
-          </Button>
         </div>
       </div>
     </div>

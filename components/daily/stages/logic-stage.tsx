@@ -1,12 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import {
-  RotateCcwIcon,
-  SkipForwardIcon,
-  TriangleAlertIcon,
-  Undo2Icon,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcwIcon, TriangleAlertIcon, Undo2Icon } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
 import { LogicCluesList } from "@/components/logic-grid/logic-clues-list";
@@ -34,17 +29,17 @@ import { measureElapsedMs, noteInteraction } from "./stage-timing";
 
 export function DailyLogicStageView({
   stage,
-  continueLabel,
   finishPending,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly stage: DailyLogicStage;
-  readonly continueLabel: string;
   readonly finishPending: boolean;
-  readonly onStageComplete: (
-    outcome: DailyStageOutcome,
-    meta?: { readonly skipped?: boolean },
-  ) => void;
+  readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   const [board, setBoard] = useState<LogicGridBoardState>(() =>
     createLogicBoardState({
@@ -57,6 +52,13 @@ export function DailyLogicStageView({
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onProgressChange?.({
+      mistakes,
+      resolved: verifying,
+    });
+  }, [mistakes, onProgressChange, verifying]);
 
   const { hints, mapping, remainingMatches, conflictingCellSet, solvedPairSet } =
     useMemo(() => {
@@ -222,33 +224,6 @@ export function DailyLogicStageView({
                 <Spinner aria-hidden="true" data-icon="inline-start" />
               )}
               تحقّق ومتابعة
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              disabled={verifying || finishPending}
-              className="min-h-11 self-center px-3 text-sm text-muted-foreground"
-              onClick={() =>
-                onStageComplete(
-                  {
-                    stageIndex: stage.stageIndex,
-                    game: "logic_grid",
-                    difficulty: stage.difficulty,
-                    passed: false,
-                    mistakes,
-                    timeMs: measureElapsedMs(startedAtRef),
-                  },
-                  { skipped: true },
-                )
-              }
-            >
-              <SkipForwardIcon
-                data-icon="inline-start"
-                className="rtl:-scale-x-100"
-                aria-hidden="true"
-              />
-              تخطّي المرحلة ({continueLabel})
             </Button>
           </div>
         </div>

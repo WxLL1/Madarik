@@ -326,7 +326,13 @@ describe("resolveProfilePageState", () => {
       identity: { displayName: "سارة", initial: "س" },
       rank: { level: 3, name: "ناشط", percent: 63 },
       xp: { totalText: "1,240", todayText: "180", dailyCapText: "1,000" },
-      streak: { current: 5, best: 12 },
+      streak: {
+        current: 5,
+        best: 12,
+        lastDay: "2026-12-01",
+        freezesAvailable: 0,
+      },
+      timezone: "Asia/Riyadh",
       dailyChallenge: { status: "done" },
       achievements: { unlockedCount: 2, totalCount: 3 },
     });

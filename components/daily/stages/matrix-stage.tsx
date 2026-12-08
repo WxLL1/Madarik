@@ -18,10 +18,15 @@ export function DailyMatrixStage({
   stage,
   continueLabel,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly stage: DailyMatrixStageData;
   readonly continueLabel: string;
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   const [attemptIndex, setAttemptIndex] = useState(0);
   const [phase, setPhase] = useState<"ready" | "reveal" | "input" | "resolved">(
@@ -30,6 +35,13 @@ export function DailyMatrixStage({
   const [selection, setSelection] = useState<readonly number[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [passed, setPassed] = useState(false);
+
+  useEffect(() => {
+    onProgressChange?.({
+      mistakes,
+      resolved: phase === "resolved",
+    });
+  }, [mistakes, onProgressChange, phase]);
   const [retryNotice, setRetryNotice] = useState(false);
   const startedAtRef = useRef<number | null>(null);
   const [finishedMs, setFinishedMs] = useState(0);

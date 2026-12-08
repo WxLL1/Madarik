@@ -55,12 +55,12 @@ export type SocialProviderOption = {
   readonly enabled: boolean;
 };
 
-const PROVIDER_NAMES: Record<SocialProvider, string> = {
+export const PROVIDER_NAMES: Record<SocialProvider, string> = {
   google: "Google",
   github: "GitHub",
 };
 
-function ProviderMark({
+export function ProviderMark({
   provider,
   className,
 }: {
@@ -75,48 +75,59 @@ function ProviderMark({
 }
 
 /**
- * OAuth-only sign-in / sign-up buttons for Google and GitHub. Every OAuth
- * callback passes through `/complete-profile?next=...` so first-time users
- * choose the Arabic display name shown across the site, while returning users
- * who already set their name are redirected straight to `callbackPath`.
+ * OAuth-only entry buttons for Google and GitHub (E6.1). One screen serves
+ * both sign-in and first-time account creation: new players get a profile
+ * auto-provisioned server-side and land straight on `callbackPath`; the
+ * display name can be refined later from /profile.
  */
 export function SocialButtons({
   providers,
   callbackPath,
-  mode = "signin",
   initialError = null,
 }: {
   providers: readonly SocialProviderOption[];
   callbackPath: string;
-  mode?: "signin" | "signup";
   initialError?: string | null;
 }) {
   const [pending, setPending] = useState<SocialProvider | null>(null);
   const [error, setError] = useState<string | null>(initialError);
 
   const enabledProviders = providers.filter((provider) => provider.enabled);
-  const actionVerb = mode === "signup" ? "التسجيل بحساب" : "الدخول بحساب";
 
   const signInWith = async (provider: SocialProvider) => {
     setPending(provider);
     setError(null);
 
-    const completeProfilePath = `/complete-profile?next=${encodeURIComponent(callbackPath)}`;
-    const errorPath = mode === "signup" ? "/signup" : "/signin";
-    const result = await authClient.signIn.social({
-      provider,
-      callbackURL: new URL(completeProfilePath, window.location.origin).toString(),
-      errorCallbackURL: new URL(errorPath, window.location.origin).toString(),
-    });
+    const errorPath =
+      callbackPath !== "/profile"
+        ? `/signin?next=${encodeURIComponent(callbackPath)}`
+        : "/signin";
+    try {
+      const result = await authClient.signIn.social({
+        provider,
+        callbackURL: new URL(callbackPath, window.location.origin).toString(),
+        errorCallbackURL: new URL(errorPath, window.location.origin).toString(),
+      });
 
-    if (result?.error) {
-      setError(describeAuthError(result.error));
+      if (result?.error) {
+        setError(describeAuthError(result.error));
+        setPending(null);
+      }
+    } catch {
+      setError(describeAuthError(null));
       setPending(null);
     }
   };
 
   return (
     <div className="flex flex-col gap-3">
+      {error ? (
+        <Alert variant="destructive">
+          <TriangleAlertIcon className="size-4" aria-hidden="true" />
+          <AlertDescription className="leading-relaxed">{error}</AlertDescription>
+        </Alert>
+      ) : null}
+
       {enabledProviders.length === 0 ? (
         <Alert>
           <TriangleAlertIcon className="size-4" aria-hidden="true" />
@@ -146,7 +157,7 @@ export function SocialButtons({
                   "جارٍ التحويل…"
                 ) : (
                   <>
-                    {actionVerb} <bdi>{PROVIDER_NAMES[provider.id]}</bdi>
+                    الدخول بحساب <bdi>{PROVIDER_NAMES[provider.id]}</bdi>
                   </>
                 )}
               </span>
@@ -154,13 +165,6 @@ export function SocialButtons({
           );
         })
       )}
-
-      {error ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon className="size-4" aria-hidden="true" />
-          <AlertDescription className="leading-relaxed">{error}</AlertDescription>
-        </Alert>
-      ) : null}
     </div>
   );
 }

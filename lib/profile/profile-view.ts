@@ -91,6 +91,7 @@ export type ProfilePageState =
   | {
       readonly kind: "ready";
       readonly identity: ProfileStripIdentity;
+      readonly timezone: string | null;
       readonly rank: ProfileStripRankDisplay;
       readonly xp: {
         readonly totalText: string;
@@ -100,6 +101,8 @@ export type ProfilePageState =
       readonly streak: {
         readonly current: number;
         readonly best: number;
+        readonly lastDay: string | null;
+        readonly freezesAvailable: number;
       };
       readonly dailyChallenge: ProfileStripDailyChallengeDisplay;
       readonly gameBests: readonly ProfileGameBest[];
@@ -339,6 +342,7 @@ export function resolveProfilePageState(input: ProfilePageInput): ProfilePageSta
         input.meData.profile.displayName,
         input.sessionName,
       ),
+      timezone: input.meData.profile.timezone,
       rank: formatRankProgressDisplay(input.meData.rank, input.meData.xp.total),
       xp: {
         totalText: formatWesternInteger(input.meData.xp.total),
@@ -348,6 +352,8 @@ export function resolveProfilePageState(input: ProfilePageInput): ProfilePageSta
       streak: {
         current: input.meData.streak.current,
         best: input.meData.streak.best,
+        lastDay: input.meData.streak.lastDay,
+        freezesAvailable: input.meData.streak.freezesAvailable,
       },
       dailyChallenge: formatDailyChallengeDisplay(input.meData.dailyChallenge),
       gameBests: formatProfileGameBests(input.meData.progress),

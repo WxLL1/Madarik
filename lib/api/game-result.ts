@@ -13,5 +13,7 @@ export const gameResultSummarySchema = z.strictObject({
   new_milestones: z.array(z.number()),
   challenge_credited: z.boolean(),
   new_achievements: z.array(z.string()),
+  freezes_available: z.number().int().min(0).max(2).optional(),
+  freeze_used: z.boolean().optional(),
 });
 export type GameResultSummary = z.infer<typeof gameResultSummarySchema>;

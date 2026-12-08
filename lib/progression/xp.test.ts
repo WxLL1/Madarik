@@ -142,21 +142,23 @@ describe("reverseRecallSessionXp", () => {
 describe("blitzRunXp", () => {
   it("awards nothing for a scoreless run", () => {
     expect(blitzRunXp(0, 0)).toBe(0);
+    expect(blitzRunXp(0, 5)).toBe(0);
   });
 
   it.each([
-    [100, 5, 10],
-    [95, 0, 10],
-    [105, 0, 11],
-    [30, 3, 3],
-  ])("rounds score/10 half-up (%i, combo %i → %i)", (score, maxCombo, expected) => {
+    [100, 5, 48],
+    [95, 0, 47],
+    [105, 0, 50],
+    [30, 3, 25],
+    [2, 1, 16],
+  ])("awards 15 + round(score/3) (%i, combo %i → %i)", (score, maxCombo, expected) => {
     expect(blitzRunXp(score, maxCombo)).toBe(expected);
   });
 
   it("adds the +25 bonus exactly when the max combo reaches 10", () => {
-    expect(blitzRunXp(100, 9)).toBe(10);
-    expect(blitzRunXp(100, 10)).toBe(35);
-    expect(blitzRunXp(100, 24)).toBe(35);
+    expect(blitzRunXp(100, 9)).toBe(48);
+    expect(blitzRunXp(100, 10)).toBe(73);
+    expect(blitzRunXp(100, 24)).toBe(73);
   });
 
   it.each([

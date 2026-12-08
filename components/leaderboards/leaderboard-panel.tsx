@@ -25,7 +25,7 @@ import {
   isRetryableLeaderboardFetchErrorCode,
   LeaderboardFetchError,
 } from "@/lib/hooks/fetch-leaderboard";
-import { useLeaderboard } from "@/lib/hooks/use-leaderboard";
+import { useLeaderboard, useLeaderboardMe } from "@/lib/hooks/use-leaderboard";
 import {
   formatLeaderboardMetric,
   GAME_LEADERBOARD_CONFIGS,
@@ -59,30 +59,44 @@ interface LeaderboardPanelProps {
 interface LeaderboardBodyProps {
   readonly game: LeaderboardGame;
   readonly category: string | null;
-  readonly currentDisplayName?: string | null;
   readonly signedIn: boolean;
   readonly deferred: boolean;
   readonly variant: "card" | "embedded";
   readonly emptyMessage: string;
 }
 
+function getUnrankedPrompt(game: LeaderboardGame): string {
+  switch (game) {
+    case "speed_blitz":
+      return "لم تسجّل نتيجة في التحدّي السريع هذا الأسبوع بعد.";
+    case "weekly_xp":
+      return "أنهِ أي تحدٍّ هذا الأسبوع لتظهر نقاطك في ترتيب الأسبوع.";
+    case "xp":
+      return "أنهِ أي تحدٍّ لتبدأ جمع نقاط الخبرة.";
+  }
+}
+
 function LeaderboardBody({
   game,
   category,
-  currentDisplayName,
   signedIn,
   deferred,
   variant,
   emptyMessage,
 }: LeaderboardBodyProps) {
   const board = useLeaderboard(game, category, { enabled: !deferred });
+  const leaderboardMe = useLeaderboardMe({ enabled: signedIn && !deferred });
   const errorCode = board.isError
     ? board.error instanceof LeaderboardFetchError
       ? board.error.code
       : ("INTERNAL_ERROR" as const)
     : null;
   const rows = board.data?.rows ?? [];
-  const normalizedSelfName = currentDisplayName?.trim() || null;
+  const selfPosition = signedIn ? (leaderboardMe.data?.boards[game] ?? null) : null;
+  const selfMetric =
+    selfPosition !== null && selfPosition.selfValue !== null
+      ? formatLeaderboardMetric(game, selfPosition.selfValue)
+      : null;
 
   const isWaitingForData = (deferred && board.data === undefined) || board.isPending;
 
@@ -154,8 +168,9 @@ function LeaderboardBody({
             const rank = index + 1;
             const isSelf =
               signedIn &&
-              normalizedSelfName !== null &&
-              row.displayName.trim() === normalizedSelfName;
+              selfPosition !== null &&
+              selfPosition.isInTop20 &&
+              selfPosition.selfRowIndex === index;
             const metric = formatLeaderboardMetric(game, row.value);
 
             return (
@@ -216,6 +231,52 @@ function LeaderboardBody({
           })}
         </ol>
       )}
+
+      {signedIn &&
+      !isWaitingForData &&
+      errorCode === null &&
+      selfPosition !== null &&
+      !selfPosition.isInTop20 ? (
+        selfPosition.selfRank !== null && selfMetric !== null ? (
+          <div className="mt-1 flex flex-col gap-1 rounded-lg border border-primary/25 bg-primary/8 px-3 py-2.5 text-xs leading-relaxed text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">
+                رتبتك:{" "}
+                <bdi dir="ltr" className="tabular-nums font-bold text-primary">
+                  #{selfPosition.selfRank}
+                </bdi>{" "}
+                من أصل <bdi className="tabular-nums">{selfPosition.totalPlayers}</bdi>
+              </span>
+              <span className="font-semibold">
+                {selfMetric.standaloneText !== null ? (
+                  selfMetric.standaloneText
+                ) : (
+                  <>
+                    {selfMetric.prefix !== null ? `${selfMetric.prefix} ` : null}
+                    {selfMetric.numberText !== null && (
+                      <bdi className="tabular-nums">{selfMetric.numberText}</bdi>
+                    )}
+                    {selfMetric.suffix !== null ? ` ${selfMetric.suffix}` : null}
+                  </>
+                )}
+              </span>
+            </div>
+            {selfPosition.gapToTop20 !== null ? (
+              <p className="text-muted-foreground">
+                تحتاج إلى{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {selfPosition.gapToTop20}
+                </bdi>{" "}
+                نقطة لدخول قائمة أفضل <bdi className="tabular-nums">20</bdi>.
+              </p>
+            ) : null}
+          </div>
+        ) : rows.length > 0 ? (
+          <p className="mt-1 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            {getUnrankedPrompt(game)}
+          </p>
+        ) : null
+      ) : null}
     </div>
   );
 }
@@ -229,7 +290,6 @@ function LeaderboardBody({
 export function LeaderboardPanel({
   game,
   initialCategory,
-  currentDisplayName,
   signedIn,
   sessionPending = false,
   deferred = false,
@@ -363,7 +423,6 @@ export function LeaderboardPanel({
             <LeaderboardBody
               game={game}
               category={activeCategory}
-              currentDisplayName={currentDisplayName}
               signedIn={signedIn}
               deferred={deferred}
               variant={variant}
@@ -375,7 +434,6 @@ export function LeaderboardPanel({
         <LeaderboardBody
           game={game}
           category={null}
-          currentDisplayName={currentDisplayName}
           signedIn={signedIn}
           deferred={deferred}
           variant={variant}

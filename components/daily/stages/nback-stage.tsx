@@ -24,10 +24,15 @@ export function DailyNBackStageView({
   stage,
   continueLabel,
   onStageComplete,
+  onProgressChange,
 }: {
   readonly stage: DailyNBackStage;
   readonly continueLabel: string;
   readonly onStageComplete: (outcome: DailyStageOutcome) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }) {
   const [run, setRun] = useState<NBackRunState>(() => ({
     phase: "ready",
@@ -35,6 +40,32 @@ export function DailyNBackStageView({
     responses: Array.from({ length: stage.stepCount }, () => null),
   }));
   const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const end = run.phase === "resolved" ? stage.stepCount : run.stepIndex;
+    let mistakes = 0;
+    for (let index = stage.level; index < end; index += 1) {
+      const expected: NBackChoice =
+        stage.sequence[index] === stage.sequence[index - stage.level]
+          ? "match"
+          : "no_match";
+      if (run.responses[index] !== expected) {
+        mistakes += 1;
+      }
+    }
+    onProgressChange?.({
+      mistakes,
+      resolved: run.phase === "resolved",
+    });
+  }, [
+    onProgressChange,
+    run.phase,
+    run.responses,
+    run.stepIndex,
+    stage.level,
+    stage.sequence,
+    stage.stepCount,
+  ]);
 
   useEffect(() => {
     if (run.phase !== "playing") {

@@ -96,6 +96,11 @@ export type Database = {
           current_streak: number;
           best_streak: number;
           streak_last_day: string | null;
+          freezes_available: number;
+          frozen_days: string[];
+          xp_week_start: string | null;
+          xp_week: number;
+          weekly_xp_updated_at: string;
           updated_at: string;
         };
         Insert: {
@@ -107,6 +112,11 @@ export type Database = {
           current_streak?: number;
           best_streak?: number;
           streak_last_day?: string | null;
+          freezes_available?: number;
+          frozen_days?: string[];
+          xp_week_start?: string | null;
+          xp_week?: number;
+          weekly_xp_updated_at?: string;
           updated_at?: string;
         };
         Update: {
@@ -118,6 +128,11 @@ export type Database = {
           current_streak?: number;
           best_streak?: number;
           streak_last_day?: string | null;
+          freezes_available?: number;
+          frozen_days?: string[];
+          xp_week_start?: string | null;
+          xp_week?: number;
+          weekly_xp_updated_at?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -517,6 +532,8 @@ export type Database = {
           new_milestones: number[];
           challenge_credited: boolean;
           new_achievements: string[];
+          freezes_available?: number;
+          freeze_used?: boolean;
         };
       };
       record_blitz_answer: {
@@ -551,6 +568,8 @@ export type Database = {
             new_milestones: number[];
             challenge_credited: boolean;
             new_achievements: string[];
+            freezes_available?: number;
+            freeze_used?: boolean;
           };
         };
       };
@@ -566,6 +585,13 @@ export type Database = {
           value: number;
           achievedAt: string | null;
         }>;
+      };
+      get_leaderboards_me: {
+        Args: {
+          p_user: string;
+          p_week_start: string;
+        };
+        Returns: unknown;
       };
       import_local_progress: {
         Args: { p_user: string; p_payload: unknown };

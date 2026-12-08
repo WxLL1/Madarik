@@ -201,18 +201,18 @@ Transforms Madarik from thin client shells into an authoritative, discoverable A
 
 Strengthens the core daily habit loop to hit D7 ≥ 20%, Daily Challenge ≥ 60%, and Weekly Leaderboard ≥ 30%.
 
-- [ ] **E5.1** Daily Puzzle tiered medals & low-friction completion `[GR-02b]`:
+- [x] **E5.1** Daily Puzzle tiered medals & low-friction completion `[GR-02b]`:
   - Replace the binary red "lost" state on `/daily` with tiered completion medals (`3–4/6` Bronze, `5/6` Silver, `6/6` Gold, `6/6` zero mistakes Flawless) in `lib/game/daily-bundle.ts` and `components/daily/daily-result-state.tsx`.
   - Allow confirmed stage skipping across all 6 stages (not just Sudoku/Logic) so players never get permanently soft-locked.
   - Keep the 6-stage gauntlet as the single canonical `/daily` mode (per locked `E0.1` decision — no separate Quick Daily mode).
-- [ ] **E5.2** XP rebalance, flexible Daily Challenges & expanded Achievements (`supabase-postgres-best-practices`) `[GR-03]`:
+- [x] **E5.2** XP rebalance, flexible Daily Challenges & expanded Achievements (`supabase-postgres-best-practices`) `[GR-03]`:
   - Rebalance Speed Blitz XP (`15 + round(score / 3)` + `+25` when max combo ≥ 10) in both `lib/progression/xp.ts` and `record_game_result`.
   - Upgrade Daily Challenges (`lib/progression/daily-challenges.ts` + SQL) from 1 rigid weekday game to **2 daily choices** (including standalone `word_connections`), auto-credited once per Riyadh day when either target lands.
   - Expand `achievements` catalog from 11 → ~20 server-unlocked achievements (adding `streak_14`, `word_connections` milestones, `reverse_recall` length milestones, and weekly Speed Blitz participation) + unit/SQL tests.
-- [ ] **E5.3** Gameplay-earned Streak Freeze & localized "At-Risk" countdown `[GR-03]`:
+- [x] **E5.3** Gameplay-earned Streak Freeze & localized "At-Risk" countdown `[GR-03]`:
   - Add `freezes_available` (earned strictly via gameplay: +1 per 7 consecutive streak days, max 2; zero currency/payments) and `frozen_days date[]` in `user_stats`, seamlessly bridging single-day gaps inside `record_game_result`'s streak calculation.
   - Use `streak.lastDay` + stored `profiles.timezone` to render an **"At-Risk Streak"** indicator and localized Riyadh midnight countdown (`بتوقيتك`) in `StreakSummary`, `ProfileStreakStrip`, and `DailyResultState` whenever `lastDay === yesterday`.
-- [ ] **E5.4** Leaderboard personalization, `"أنت"` bug fix & Weekly XP board `[GR-05a]`:
+- [x] **E5.4** Leaderboard personalization, `"أنت"` bug fix & Weekly XP board `[GR-05a]`:
   - Add `GET /api/leaderboards/me` (session-guarded, returning `{ isInTop20, selfRowIndex, selfRank, totalPlayers, gapToTop20 }` per board) so public `GET /api/leaderboards` retains full shared CDN caching while `LeaderboardPanel` highlights the exact signed-in user without display-name collision bugs and shows a personal rank strip below Top 20.
   - Add a **Weekly XP** board (Sunday 00:00 → Saturday 24:00 `Asia/Riyadh`) alongside Cumulative XP and Weekly Speed Blitz so new players have an achievable weekly race.
   - Call `safeRevalidateLeaderboard()` on the server and invalidate `[LEADERBOARDS_QUERY_KEY]` on the client whenever a user updates their `display_name` via `POST /api/profile`.
@@ -225,14 +225,14 @@ Strengthens the core daily habit loop to hit D7 ≥ 20%, Daily Challenge ≥ 60%
 
 Streamlines Madarik's locked OAuth-only (`Google` + `GitHub`) sign-in flow and brings accounts into full PDPL/GDPR lifecycle compliance (`better-auth-best-practices` + `better-auth-security-best-practices` + `arabic-rtl`).
 
-- [ ] **E6.1** Unified OAuth-only Auth UX (`Google` + `GitHub`) (`signup` + `better-auth-best-practices`) `[GR-06]`:
+- [x] **E6.1** Unified OAuth-only Auth UX (`Google` + `GitHub`) (`signup` + `better-auth-best-practices`) `[GR-06]`:
   - Keep `lib/auth.ts` OAuth-only (`Google` + `GitHub`, `emailAndPassword: { enabled: false }` per locked `E0.1` — no Email OTP or Apple Sign-In).
   - Consolidate `/signin` and `/signup` into a single unified OAuth entry screen at `/signin` (eliminating two near-identical OAuth pages while keeping `/signup` redirecting cleanly to `/signin` with `?next=` preserved).
   - Polish OAuth error recovery and trusted account-linking UX (`Google` ↔ `GitHub`) with clear Arabic messages.
-- [ ] **E6.2** Frictionless profile creation & strict MSA display-name validation `[GR-06]`:
+- [x] **E6.2** Frictionless profile creation & strict MSA display-name validation `[GR-06]`:
   - Auto-provision a `profiles` row in Better Auth's `databaseHooks.user.create.after` (with safe fallback Arabic alias or editable prompt) so OAuth users are never abandoned on a mandatory blocking `/complete-profile` step while keeping public leaderboards clean.
   - Harden `displayNameSchema` (`lib/auth-forms.ts`) to allow only valid Arabic letters/spaces/digits (rejecting Bidi override characters such as `U+202E`, invisible zero-width characters, and spoofed strings).
-- [ ] **E6.3** Account deletion, data export & session hygiene `[SEC-02]`:
+- [x] **E6.3** Account deletion, data export & session hygiene `[SEC-02]`:
   - Enable Better Auth `user.deleteUser` (leveraging existing `ON DELETE CASCADE` across all user tables) with a clear double-confirmation UI in `/profile`.
   - Add `GET /api/me/export` (rate-limited, session-guarded) returning a downloadable JSON archive of the user's profile, stats, game progress, game results, blitz runs, and achievements.
   - Wire Better Auth's `nextCookies()` plugin, explicitly pin `session.expiresIn` / `updateAge`, add "Sign out all devices" (`revokeOtherSessions`), and verify `cookieCache` revocation behavior.

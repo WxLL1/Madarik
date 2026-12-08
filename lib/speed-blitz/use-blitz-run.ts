@@ -142,9 +142,7 @@ export function useBlitzFinish() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [ME_QUERY_KEY] });
       void queryClient.invalidateQueries({ queryKey: [BLITZ_STATE_QUERY_KEY] });
-      void queryClient.invalidateQueries({
-        queryKey: [LEADERBOARDS_QUERY_KEY, "speed_blitz"],
-      });
+      void queryClient.invalidateQueries({ queryKey: [LEADERBOARDS_QUERY_KEY] });
     },
   });
 }

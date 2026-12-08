@@ -2,7 +2,12 @@
 
 import { useRef, useState } from "react";
 import { domMax, LazyMotion, m, useReducedMotion } from "motion/react";
-import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ShuffleIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  ShuffleIcon,
+} from "lucide-react";
 
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DailyTile } from "@/components/daily/daily-tile";
@@ -100,6 +105,10 @@ interface WordConnectionsBoardProps {
   readonly continueLabel?: string;
   readonly onContinue?: (attempt: DailyGameState, timeMs: number) => void;
   readonly onComplete?: (attempt: DailyGameState, timeMs: number) => void;
+  readonly onProgressChange?: (info: {
+    readonly mistakes: number;
+    readonly resolved: boolean;
+  }) => void;
 }
 
 /**
@@ -113,6 +122,7 @@ export function WordConnectionsBoard({
   continueLabel,
   onContinue,
   onComplete,
+  onProgressChange,
 }: WordConnectionsBoardProps) {
   const [gameState, setGameState] = useState(() =>
     withShuffledOrder(startDailyAttempt(puzzle, puzzleDate)),
@@ -141,6 +151,10 @@ export function WordConnectionsBoard({
 
     const next = submitDailyGuess(gameState, maxMistakes);
     setGameState(next);
+    onProgressChange?.({
+      mistakes: next.mistakes,
+      resolved: next.status !== "in_progress",
+    });
 
     if (next.status !== "in_progress") {
       const startedAt = startedAtRef.current;
@@ -160,7 +174,11 @@ export function WordConnectionsBoard({
           variant={won ? "secondary" : "destructive"}
           className="h-7 self-start px-3 text-sm"
         >
-          {won ? <CircleCheckIcon aria-hidden="true" /> : <CircleXIcon aria-hidden="true" />}
+          {won ? (
+            <CircleCheckIcon aria-hidden="true" />
+          ) : (
+            <CircleXIcon aria-hidden="true" />
+          )}
           {won ? "أحسنت! حللت جميع المجموعات" : "انتهت محاولات هذه المرحلة"}
         </Badge>
         <div className="flex flex-col gap-2" aria-label="حل المرحلة">

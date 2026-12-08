@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { leaderboardResponseSchema } from "@/lib/api/leaderboards";
+import {
+  leaderboardMeResponseSchema,
+  leaderboardResponseSchema,
+} from "@/lib/api/leaderboards";
 import {
   LEADERBOARD_FETCH_ERROR_CODES,
   LeaderboardFetchError,
   fetchLeaderboard,
+  fetchLeaderboardMe,
   getLeaderboardFetchMessage,
   isRetryableLeaderboardFetchErrorCode,
   type FetchLeaderboardOptions,
@@ -129,6 +133,61 @@ describe("fetchLeaderboard", () => {
     });
 
     expect(error.code).toBe("INTERNAL_ERROR");
+  });
+
+  it("queries weekly_xp and personalized /me ranks cleanly", async () => {
+    const weeklyPayload = leaderboardResponseSchema.parse({
+      game: "weekly_xp",
+      category: null,
+      rows: [{ displayName: "سالم", value: 320, achievedAt: "2026-12-08T08:00:00Z" }],
+    });
+    const mePayload = leaderboardMeResponseSchema.parse({
+      boards: {
+        speed_blitz: {
+          isInTop20: true,
+          selfRowIndex: 0,
+          selfRank: 1,
+          totalPlayers: 12,
+          gapToTop20: null,
+          selfValue: 120,
+        },
+        weekly_xp: {
+          isInTop20: false,
+          selfRowIndex: null,
+          selfRank: 23,
+          totalPlayers: 40,
+          gapToTop20: 15,
+          selfValue: 205,
+        },
+        xp: {
+          isInTop20: false,
+          selfRowIndex: null,
+          selfRank: null,
+          totalPlayers: 40,
+          gapToTop20: null,
+          selfValue: null,
+        },
+      },
+    });
+    const fetchImplementation = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(weeklyPayload), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify(mePayload), { status: 200 }));
+
+    await expect(
+      fetchLeaderboard("weekly_xp", null, { fetchImplementation }),
+    ).resolves.toStrictEqual(weeklyPayload);
+    await expect(fetchLeaderboardMe({ fetchImplementation })).resolves.toStrictEqual(
+      mePayload,
+    );
+
+    expect(fetchImplementation).toHaveBeenNthCalledWith(
+      1,
+      "/api/leaderboards?game=weekly_xp",
+    );
+    expect(fetchImplementation).toHaveBeenNthCalledWith(2, "/api/leaderboards/me");
   });
 });
 

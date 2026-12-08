@@ -112,6 +112,42 @@ describe("GET /api/leaderboards", () => {
     });
   });
 
+  it("queries weekly_xp with the current Asia/Riyadh week start", async () => {
+    const rpc = mockLeaderboardRpc([
+      {
+        userId: "user-3",
+        displayName: "نورة",
+        value: 480,
+        achievedAt: "2026-12-08T09:00:00.000Z",
+      },
+    ]);
+
+    const response = await GET(
+      new Request("https://madarik.example/api/leaderboards?game=weekly_xp"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=0, s-maxage=30, stale-while-revalidate=60",
+    );
+    expect(rpc).toHaveBeenCalledWith("get_leaderboard", {
+      p_game: "weekly_xp",
+      p_category: null,
+      p_week_start: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(leaderboardResponseSchema.parse(await response.json())).toEqual({
+      game: "weekly_xp",
+      category: null,
+      rows: [
+        {
+          displayName: "نورة",
+          value: 480,
+          achievedAt: "2026-12-08T09:00:00.000Z",
+        },
+      ],
+    });
+  });
+
   it("rejects removed games and extra categories", async () => {
     const rpc = mockLeaderboardRpc([]);
 
@@ -122,6 +158,7 @@ describe("GET /api/leaderboards", () => {
       "https://madarik.example/api/leaderboards?game=n_back&category=2",
       "https://madarik.example/api/leaderboards?game=reverse_recall",
       "https://madarik.example/api/leaderboards?game=xp&category=all",
+      "https://madarik.example/api/leaderboards?game=weekly_xp&category=all",
     ]) {
       const response = await GET(new Request(url));
       expect(response.status).toBe(400);

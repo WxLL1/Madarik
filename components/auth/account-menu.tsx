@@ -18,8 +18,8 @@ const AccountSignedInMenu = dynamic(
 
 /**
  * The header account menu (P1.5, polished P8.2, ?next= context E3.1).
- * - Guest: دخول / إنشاء حساب with ≥ 44px touch targets sized cleanly for 320px+,
- *   without loading Radix DropdownMenu, sign-out, Zod, or game cache bundles.
+ * - Guest: a single تسجيل الدخول CTA (one unified OAuth screen, E6.1) with a ≥ 44px
+ *   touch target, without loading Radix DropdownMenu, sign-out, Zod, or game cache bundles.
  * - Signed-in: dynamically loads AccountSignedInMenu (avatar trigger, rank
  *   dropdown, /profile navigation, and sign-out).
  */
@@ -35,43 +35,23 @@ export function AccountMenu() {
 
   if (!user) {
     const signInHref = buildAuthHref("/signin", pathname);
-    const signUpHref = buildAuthHref("/signup", pathname);
-    const trackHeaderClick = (action: "signin" | "signup") => {
+    const trackHeaderClick = () => {
       void import("@/lib/analytics/track-analytics-event").then(
         ({ trackAuthCtaClicked }) => {
           trackAuthCtaClicked({
-            surface: action === "signin" ? "header_signin" : "header_signup",
-            action,
+            surface: "header_signin",
+            action: "signin",
           });
         },
       );
     };
 
     return (
-      <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          asChild
-          className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm"
-        >
-          <Link
-            href={signInHref}
-            prefetch={false}
-            onClick={() => trackHeaderClick("signin")}
-          >
-            دخول
-          </Link>
-        </Button>
-        <Button asChild className="h-11 min-w-11 px-2 text-xs sm:px-3 sm:text-sm">
-          <Link
-            href={signUpHref}
-            prefetch={false}
-            onClick={() => trackHeaderClick("signup")}
-          >
-            إنشاء حساب
-          </Link>
-        </Button>
-      </div>
+      <Button asChild className="h-11 min-w-11 px-3 text-sm">
+        <Link href={signInHref} prefetch={false} onClick={trackHeaderClick}>
+          تسجيل الدخول
+        </Link>
+      </Button>
     );
   }
 

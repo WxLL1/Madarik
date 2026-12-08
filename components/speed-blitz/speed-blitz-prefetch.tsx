@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedLeaderboard } from "@/lib/api/public-cache";
 import {
   fetchBlitzStateForUser,
+  fetchLeaderboardMeForUser,
   getCachedRequestMeSummary,
 } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
@@ -29,9 +30,7 @@ export function SpeedBlitzPrefetchFallback() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <p className="text-2xl font-bold leading-snug sm:text-3xl">
-              التحدّي السريع
-            </p>
+            <p className="text-2xl font-bold leading-snug sm:text-3xl">التحدّي السريع</p>
             <p className="leading-relaxed text-muted-foreground">
               أجب عن أكبر عدد من الأسئلة الذهنية في{" "}
               <bdi className="tabular-nums">90</bdi> ثانية وابنِ سلسلة الإجابات
@@ -80,9 +79,11 @@ export async function SpeedBlitzPrefetch({
   const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   const userId = session?.user.id ?? null;
   if (userId !== null) {
-    const [blitzStateResult, meResult] = await Promise.allSettled([
-      fetchBlitzStateForUser(createSupabaseServiceRoleClient(), userId, today),
+    const client = createSupabaseServiceRoleClient();
+    const [blitzStateResult, meResult, leaderboardMeResult] = await Promise.allSettled([
+      fetchBlitzStateForUser(client, userId, today),
       getCachedRequestMeSummary(userId, today),
+      fetchLeaderboardMeForUser(client, userId, today),
     ]);
     if (blitzStateResult.status === "fulfilled" && blitzStateResult.value !== null) {
       queryClient.setQueryData(
@@ -92,6 +93,15 @@ export async function SpeedBlitzPrefetch({
     }
     if (meResult.status === "fulfilled" && meResult.value !== null) {
       queryClient.setQueryData([ME_QUERY_KEY, userId], meResult.value);
+    }
+    if (
+      leaderboardMeResult.status === "fulfilled" &&
+      leaderboardMeResult.value !== null
+    ) {
+      queryClient.setQueryData(
+        [LEADERBOARDS_QUERY_KEY, "me", userId, today],
+        leaderboardMeResult.value,
+      );
     }
   }
 

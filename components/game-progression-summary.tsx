@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   AwardIcon,
   RefreshCwIcon,
+  SnowflakeIcon,
   SparklesIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -31,7 +32,15 @@ import { DAILY_CHALLENGE_XP, DAILY_XP_CAP } from "@/lib/progression/xp";
 export interface GameProgressionSummaryProps {
   readonly signedIn: boolean;
   readonly summary: GameResultSummary | null;
-  readonly fallbackStreak?: { readonly current: number; readonly best: number } | null;
+  readonly fallbackStreak?: {
+    readonly current: number;
+    readonly best: number;
+    readonly lastDay?: string | null;
+    readonly freezesAvailable?: number;
+  } | null;
+  readonly streakLastDay?: string | null;
+  readonly freezesAvailable?: number;
+  readonly userTimezone?: string | null;
   readonly streakLoading?: boolean;
   readonly finishPending?: boolean;
   readonly pendingMessage?: string;
@@ -54,6 +63,9 @@ export function GameProgressionSummary({
   signedIn,
   summary,
   fallbackStreak = null,
+  streakLastDay,
+  freezesAvailable,
+  userTimezone = null,
   streakLoading = false,
   finishPending = false,
   pendingMessage = "جارٍ حفظ النتيجة…",
@@ -151,13 +163,36 @@ export function GameProgressionSummary({
       )}
 
       {resolvedStreak !== null ? (
-        <StreakSummary current={resolvedStreak.current} best={resolvedStreak.best} />
+        <StreakSummary
+          current={resolvedStreak.current}
+          best={resolvedStreak.best}
+          lastDay={
+            summary !== null ? null : (streakLastDay ?? fallbackStreak?.lastDay ?? null)
+          }
+          freezesAvailable={
+            summary?.freezes_available ??
+            freezesAvailable ??
+            fallbackStreak?.freezesAvailable ??
+            0
+          }
+          timezone={userTimezone}
+        />
       ) : streakLoading ? (
         <Skeleton className="h-5 w-52" />
       ) : null}
 
       {summary !== null && (
         <>
+          {summary.freeze_used === true && (
+            <Badge
+              variant="outline"
+              className="h-7 border-d1/50 bg-d1-soft px-3 text-sm text-foreground"
+            >
+              <SnowflakeIcon aria-hidden="true" />
+              <span>استُخدِم تجميد واحد لحماية سلسلتك.</span>
+            </Badge>
+          )}
+
           {summary.challenge_credited && (
             <Badge variant="secondary" className="h-7 px-3 text-sm">
               <SparklesIcon aria-hidden="true" />

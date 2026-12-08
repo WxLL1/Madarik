@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { displayNameSchema } from "@/lib/auth-forms";
+import { displayNameSchema, isAutoProvisionedDisplayName } from "@/lib/auth-forms";
 import { saveProfileDisplayName } from "@/lib/hooks/save-profile";
 
 /**
- * Inline display-name editor on /profile: prompts first-time OAuth users who
- * have not set a site display name yet, and lets any signed-in player update
- * their Arabic display name shown across the site and leaderboards.
+ * Inline display-name editor on /profile: invites new players (auto-provisioned
+ * alias or no profile row) to choose an Arabic display name, and lets any
+ * signed-in player update the name shown across the site and leaderboards.
  */
 export function ProfileDisplayNameEditor({
   currentDisplayName,
@@ -23,14 +23,18 @@ export function ProfileDisplayNameEditor({
   readonly currentDisplayName: string | null;
 }) {
   const queryClient = useQueryClient();
+  // Auto-provisioned aliases ("لاعب 4821") are placeholders, not a chosen name.
+  const needsName =
+    currentDisplayName === null || isAutoProvisionedDisplayName(currentDisplayName);
+  const initialValue = needsName ? "" : (currentDisplayName ?? "");
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(currentDisplayName ?? "");
+  const [value, setValue] = useState(initialValue);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const openEditor = () => {
-    setValue(currentDisplayName ?? "");
+    setValue(initialValue);
     setFieldError(null);
     setFormError(null);
     setEditing(true);
@@ -63,20 +67,27 @@ export function ProfileDisplayNameEditor({
   if (!editing) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        {currentDisplayName === null ? (
+        {needsName ? (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            لم تختر بعد اسمًا ظاهرًا بالعربية يظهر في لوحة الصدارة.
+            {currentDisplayName === null ? (
+              "لم تختر بعد اسمًا ظاهرًا بالعربية يظهر في لوحة الصدارة."
+            ) : (
+              <>
+                اسمك الحالي المؤقت: <bdi>{currentDisplayName}</bdi>. اختر اسمًا ظاهرًا
+                بالعربية يظهر في لوحة الصدارة.
+              </>
+            )}
           </p>
         ) : null}
         <Button
           type="button"
-          variant={currentDisplayName === null ? "secondary" : "ghost"}
+          variant={needsName ? "secondary" : "ghost"}
           size="sm"
           className="h-11 px-3"
           onClick={openEditor}
         >
           <PencilIcon aria-hidden="true" data-icon="inline-start" />
-          {currentDisplayName === null ? "اختر اسمك الظاهر" : "تعديل الاسم"}
+          {needsName ? "اختر اسمك الظاهر" : "تعديل الاسم"}
         </Button>
       </div>
     );

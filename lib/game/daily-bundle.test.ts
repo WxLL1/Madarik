@@ -7,6 +7,7 @@ import {
   DAILY_STAGE_GAMES,
   isValidDailyBundleDraft,
   isValidDailyBundleFinish,
+  resolveDailyMedal,
   stripDailyStageProofs,
   type DailyStageOutcome,
 } from "./daily-bundle";
@@ -50,16 +51,17 @@ describe("buildDailyStagePlan", () => {
   });
 
   it("is deterministic per Riyadh day and rotates game order across days", () => {
-    expect(buildDailyStagePlan("2026-12-01")).toEqual(buildDailyStagePlan("2026-12-01"));
+    expect(buildDailyStagePlan("2026-12-01")).toEqual(
+      buildDailyStagePlan("2026-12-01"),
+    );
 
     const differentOrders = new Set(
-      [
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-05",
-      ].map((day) => buildDailyStagePlan(day).map((slot) => slot.game).join(",")),
+      ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"].map(
+        (day) =>
+          buildDailyStagePlan(day)
+            .map((slot) => slot.game)
+            .join(","),
+      ),
     );
     expect(differentOrders.size).toBeGreaterThan(2);
   });
@@ -107,12 +109,7 @@ describe("draft and finish bundle validation", () => {
       timeMs: 15_000,
       ...(slot.game === "sudoku"
         ? {
-            sudokuSolution: [
-              1, 2, 3, 4,
-              3, 4, 1, 2,
-              2, 1, 4, 3,
-              4, 3, 2, 1,
-            ],
+            sudokuSolution: [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1],
           }
         : {}),
     }));
@@ -146,5 +143,23 @@ describe("draft and finish bundle validation", () => {
         date,
       ),
     ).toBe(false);
+  });
+});
+
+describe("resolveDailyMedal", () => {
+  it("resolves tiered medals across 0..6 passed stages and mistakes", () => {
+    expect(resolveDailyMedal(6, 0).tier).toBe("flawless");
+    expect(resolveDailyMedal(6, 1).tier).toBe("gold");
+    expect(resolveDailyMedal(5, 0).tier).toBe("silver");
+    expect(resolveDailyMedal(4, 2).tier).toBe("bronze");
+    expect(resolveDailyMedal(3, 5).tier).toBe("bronze");
+    expect(resolveDailyMedal(2, 4).tier).toBe("none");
+    expect(resolveDailyMedal(0, 0).tier).toBe("none");
+  });
+
+  it("rejects out-of-range stage or mistake counts", () => {
+    expect(() => resolveDailyMedal(-1, 0)).toThrow(RangeError);
+    expect(() => resolveDailyMedal(7, 0)).toThrow(RangeError);
+    expect(() => resolveDailyMedal(6, -1)).toThrow(RangeError);
   });
 });

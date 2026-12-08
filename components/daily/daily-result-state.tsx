@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import {
+  AwardIcon,
   CheckCircle2Icon,
-  CircleCheckIcon,
-  CircleXIcon,
-  XCircleIcon,
+  MedalIcon,
+  MinusCircleIcon,
+  TrophyIcon,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -17,13 +18,15 @@ import { type GamePostErrorCode } from "@/lib/api/game-post";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { GuestProofSubmission } from "@/lib/api/guest-claim-schemas";
 import type { MeResponse } from "@/lib/api/me";
-import { formatCountdown } from "@/lib/daily/countdown";
+import { formatCountdown, formatLocalizedRiyadhMidnight } from "@/lib/daily/countdown";
 import type { DailyRecord } from "@/lib/daily/daily-record";
 import { publicEnv } from "@/lib/env";
 import {
   DAILY_STAGE_COUNT,
   DAILY_STAGE_GAME_LABELS,
+  resolveDailyMedal,
   type DailyBundlePayload,
+  type DailyMedalTier,
 } from "@/lib/game/daily-bundle";
 import { getNextRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
@@ -71,6 +74,54 @@ function readRampColors(): string[] {
   });
 }
 
+function medalBadgeStyle(tier: DailyMedalTier): {
+  readonly variant: "default" | "secondary" | "outline";
+  readonly className: string;
+} {
+  switch (tier) {
+    case "flawless":
+      return {
+        variant: "default",
+        className: "h-7 self-start px-3 text-sm",
+      };
+    case "gold":
+      return {
+        variant: "outline",
+        className:
+          "h-7 self-start border-d1/50 bg-d1-soft px-3 text-sm text-foreground",
+      };
+    case "silver":
+      return {
+        variant: "secondary",
+        className: "h-7 self-start px-3 text-sm",
+      };
+    case "bronze":
+      return {
+        variant: "outline",
+        className: "h-7 self-start border-border bg-muted px-3 text-sm text-foreground",
+      };
+    case "none":
+      return {
+        variant: "outline",
+        className: "h-7 self-start px-3 text-sm text-muted-foreground",
+      };
+  }
+}
+
+function MedalBadgeIcon({ tier }: { readonly tier: DailyMedalTier }) {
+  switch (tier) {
+    case "flawless":
+    case "gold":
+      return <TrophyIcon aria-hidden="true" />;
+    case "silver":
+      return <AwardIcon aria-hidden="true" />;
+    case "bronze":
+      return <MedalIcon aria-hidden="true" />;
+    case "none":
+      return <CheckCircle2Icon aria-hidden="true" />;
+  }
+}
+
 /**
  * Finished day result screen showing total stages passed (X/6), per-stage
  * breakdown with difficulty badges, XP/streak/achievements, share text, and
@@ -101,18 +152,30 @@ export function DailyResultState({
     ? computeGuestPotentialReward({ game: "daily_puzzle", stagesPassed }, puzzleDate)
     : null;
 
-  const [nextPuzzleInMs, setNextPuzzleInMs] = useState(() => {
-    const now = new Date();
-    return getNextRiyadhMidnight(now).getTime() - now.getTime();
-  });
+  const medal = resolveDailyMedal(stagesPassed, record.totalMistakes);
+  const badgeStyle = medalBadgeStyle(medal.tier);
+
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const now = new Date();
-      setNextPuzzleInMs(getNextRiyadhMidnight(now).getTime() - now.getTime());
-    }, 1000);
-    return () => clearInterval(interval);
+    const syncClock = () => setNowMs(Date.now());
+    const initialFrame = window.requestAnimationFrame(syncClock);
+    const interval = window.setInterval(syncClock, 1000);
+    return () => {
+      window.cancelAnimationFrame(initialFrame);
+      window.clearInterval(interval);
+    };
   }, []);
+
+  const nextPuzzleInMs =
+    nowMs === null
+      ? null
+      : Math.max(0, getNextRiyadhMidnight(new Date(nowMs)).getTime() - nowMs);
+  const userTimezone = signedIn ? (me.data?.profile.timezone ?? null) : null;
+  const localizedMidnight =
+    nowMs !== null && userTimezone !== null
+      ? formatLocalizedRiyadhMidnight(new Date(nowMs), userTimezone)
+      : null;
 
   useEffect(() => {
     if (!won) {
@@ -154,26 +217,13 @@ export function DailyResultState({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-          <Badge
-            variant={won ? "secondary" : "destructive"}
-            className="h-7 self-start px-3 text-sm"
-          >
-            {won ? (
-              <CircleCheckIcon aria-hidden="true" />
-            ) : (
-              <CircleXIcon aria-hidden="true" />
-            )}
-            {won ? (
-              <>
-                أتممت جميع المراحل (<bdi className="tabular-nums">6/6</bdi>)
-              </>
-            ) : (
-              <>
-                أنهيت جولة اليوم (اجتزت{" "}
-                <bdi className="tabular-nums">{stagesPassed}</bdi> من{" "}
-                <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>)
-              </>
-            )}
+          <Badge variant={badgeStyle.variant} className={badgeStyle.className}>
+            <MedalBadgeIcon tier={medal.tier} />
+            <span>{medal.label}</span>
+            <span className="text-xs opacity-80">
+              (<bdi className="tabular-nums">{stagesPassed}</bdi>/
+              <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>)
+            </span>
           </Badge>
 
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -189,6 +239,13 @@ export function DailyResultState({
             signedIn={signedIn}
             summary={finishSummary}
             fallbackStreak={me.data?.streak ?? null}
+            streakLastDay={
+              finishSummary !== null ? puzzleDate : (me.data?.streak.lastDay ?? null)
+            }
+            freezesAvailable={
+              finishSummary?.freezes_available ?? me.data?.streak.freezesAvailable ?? 0
+            }
+            userTimezone={userTimezone}
             streakLoading={me.isPending}
             finishFailure={finishFailure ?? null}
             onRetryFinish={onRetryFinish}
@@ -234,9 +291,24 @@ export function DailyResultState({
           </div>
 
           <p className="text-sm leading-relaxed text-muted-foreground">
-            لغز جديد بعد{" "}
-            <bdi className="tabular-nums">{formatCountdown(nextPuzzleInMs)}</bdi> عند
-            منتصف الليل بتوقيت الرياض.
+            {nextPuzzleInMs !== null ? (
+              <>
+                لغز جديد بعد{" "}
+                <bdi className="tabular-nums font-semibold text-foreground">
+                  {formatCountdown(nextPuzzleInMs)}
+                </bdi>{" "}
+                عند منتصف الليل بتوقيت الرياض
+                {localizedMidnight !== null ? (
+                  <>
+                    {" "}
+                    (<bdi className="tabular-nums">{localizedMidnight}</bdi> بتوقيتك)
+                  </>
+                ) : null}
+                .
+              </>
+            ) : (
+              "يتجدّد اللغز يوميًا عند منتصف الليل بتوقيت الرياض."
+            )}
           </p>
         </div>
 
@@ -267,8 +339,8 @@ export function DailyResultState({
                         aria-label="أُنجِزت"
                       />
                     ) : (
-                      <XCircleIcon
-                        className="size-4 text-destructive"
+                      <MinusCircleIcon
+                        className="size-4 text-muted-foreground"
                         aria-label="لم تكتمل"
                       />
                     )}

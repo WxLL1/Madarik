@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
     requireUser: vi.fn(),
     UnauthorizedError,
     createSupabaseServiceRoleClient: vi.fn(),
+    safeRevalidateLeaderboard: vi.fn(),
   };
 });
 
@@ -23,6 +24,10 @@ vi.mock("@/lib/auth-session", () => ({
 vi.mock("@/lib/supabase.server", () => ({
   createSupabaseReadClient: vi.fn(),
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
+}));
+
+vi.mock("@/lib/api/public-cache", () => ({
+  safeRevalidateLeaderboard: mocks.safeRevalidateLeaderboard,
 }));
 
 import { POST as updateProfile } from "@/app/api/profile/route";
@@ -89,6 +94,7 @@ describe("POST /api/profile", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(mocks.safeRevalidateLeaderboard).toHaveBeenCalledTimes(1);
     expect(await response.json()).toEqual({
       profile: {
         displayName: "عبد الله",

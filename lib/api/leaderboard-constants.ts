@@ -1,4 +1,4 @@
-export const LEADERBOARD_GAMES = ["speed_blitz", "xp"] as const;
+export const LEADERBOARD_GAMES = ["speed_blitz", "weekly_xp", "xp"] as const;
 
 export type LeaderboardGame = (typeof LEADERBOARD_GAMES)[number];
 
@@ -7,5 +7,6 @@ export const leaderboardCategories: Readonly<
   Record<LeaderboardGame, readonly string[] | null>
 > = {
   speed_blitz: null,
+  weekly_xp: null,
   xp: null,
 };

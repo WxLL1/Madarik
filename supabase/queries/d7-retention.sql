@@ -85,15 +85,15 @@ challenge_starts as (
   from public.events e
   where e.event = 'game_started'
     and coalesce((e.props ->> 'signedIn')::boolean, false) = true
-    and e.props ->> 'game' = (
+    and (
       case extract(dow from (e.created_at at time zone 'Asia/Riyadh')::date)::int
-        when 0 then 'sudoku'
-        when 1 then 'n_back'
-        when 2 then 'matrix'
-        when 3 then 'reverse_recall'
-        when 4 then 'logic_grid'
-        when 5 then 'speed_blitz'
-        when 6 then 'daily_puzzle'
+        when 0 then (e.props ->> 'game') in ('sudoku', 'word_connections')
+        when 1 then (e.props ->> 'game') in ('n_back', 'matrix')
+        when 2 then (e.props ->> 'game') in ('matrix', 'word_connections')
+        when 3 then (e.props ->> 'game') in ('reverse_recall', 'sudoku')
+        when 4 then (e.props ->> 'game') in ('logic_grid', 'n_back')
+        when 5 then (e.props ->> 'game') in ('speed_blitz', 'reverse_recall')
+        when 6 then (e.props ->> 'game') in ('daily_puzzle', 'speed_blitz')
       end
     )
 ),

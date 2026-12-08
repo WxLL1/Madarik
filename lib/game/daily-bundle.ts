@@ -373,3 +373,44 @@ export function isValidDailyBundleFinish(
     ? facts.stagesPassed === DAILY_STAGE_COUNT
     : facts.stagesPassed < DAILY_STAGE_COUNT;
 }
+
+export type DailyMedalTier = "flawless" | "gold" | "silver" | "bronze" | "none";
+
+export interface DailyMedalInfo {
+  readonly tier: DailyMedalTier;
+  readonly label: string;
+}
+
+/**
+ * Resolves the tiered completion medal (E5.1) for a finished 6-stage daily
+ * bundle: `3–4/6` Bronze, `5/6` Silver, `6/6` Gold, `6/6` zero mistakes
+ * Flawless; `0–2/6` calm completion state.
+ */
+export function resolveDailyMedal(
+  stagesPassed: number,
+  totalMistakes: number,
+): DailyMedalInfo {
+  if (
+    !Number.isSafeInteger(stagesPassed) ||
+    stagesPassed < 0 ||
+    stagesPassed > DAILY_STAGE_COUNT
+  ) {
+    throw new RangeError("Stages passed must be an integer between 0 and 6.");
+  }
+  if (!Number.isSafeInteger(totalMistakes) || totalMistakes < 0) {
+    throw new RangeError("Total mistakes must be a non-negative safe integer.");
+  }
+
+  if (stagesPassed === DAILY_STAGE_COUNT) {
+    return totalMistakes === 0
+      ? { tier: "flawless", label: "وسام الإتقان" }
+      : { tier: "gold", label: "الميدالية الذهبية" };
+  }
+  if (stagesPassed === 5) {
+    return { tier: "silver", label: "الميدالية الفضية" };
+  }
+  if (stagesPassed >= 3) {
+    return { tier: "bronze", label: "الميدالية البرونزية" };
+  }
+  return { tier: "none", label: "أنهيت جولة اليوم" };
+}

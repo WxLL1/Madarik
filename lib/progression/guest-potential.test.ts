@@ -32,9 +32,32 @@ describe("computeGuestPotentialReward", () => {
         "2026-12-11",
       ),
     ).toEqual({
-      baseXp: 29,
+      baseXp: 52,
       dailyChallengeBonusXp: 50,
-      totalPotentialXp: 79,
+      totalPotentialXp: 102,
+    });
+
+    // 2026-12-08 is Tuesday -> second daily choice is word_connections win (+50), loss earns 0 bonus
+    expect(
+      computeGuestPotentialReward(
+        { game: "word_connections", outcome: "win", mistakes: 1 },
+        "2026-12-08",
+      ),
+    ).toEqual({
+      baseXp: 90,
+      dailyChallengeBonusXp: 50,
+      totalPotentialXp: 140,
+    });
+
+    expect(
+      computeGuestPotentialReward(
+        { game: "word_connections", outcome: "loss", mistakes: 4 },
+        "2026-12-08",
+      ),
+    ).toEqual({
+      baseXp: 20,
+      dailyChallengeBonusXp: 0,
+      totalPotentialXp: 20,
     });
 
     // Reverse recall at 0 completed levels earns 0 base XP

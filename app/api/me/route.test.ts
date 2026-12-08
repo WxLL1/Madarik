@@ -53,6 +53,7 @@ function mockMeSummaryRpc(
         current_streak: 4,
         best_streak: 9,
         streak_last_day: "2026-11-27",
+        freezes_available: 1,
       },
       progress: [
         {
@@ -129,7 +130,7 @@ describe("GET /api/me", () => {
         next: { level: 5, name: "فطِن", threshold: 2500 },
         xpToNext: 850,
       },
-      streak: { current: 4, best: 9, lastDay: "2026-11-27" },
+      streak: { current: 4, best: 9, lastDay: "2026-11-27", freezesAvailable: 1 },
       progress: [
         {
           game: "sudoku",
@@ -161,6 +162,10 @@ describe("GET /api/me", () => {
         game: "speed_blitz",
         kind: "score",
         threshold: 30,
+        choices: [
+          { game: "speed_blitz", kind: "score", threshold: 30 },
+          { game: "reverse_recall", kind: "best_length", threshold: 5 },
+        ],
         status: "done",
       },
     });
@@ -184,7 +189,12 @@ describe("GET /api/me", () => {
     expect(body.profile.displayName).toBeNull();
     expect(body.xp).toEqual({ total: 0, today: 0, day: null });
     expect(body.rank.level).toBe(1);
-    expect(body.streak).toEqual({ current: 0, best: 0, lastDay: null });
+    expect(body.streak).toEqual({
+      current: 0,
+      best: 0,
+      lastDay: null,
+      freezesAvailable: 0,
+    });
     expect(body.progress).toEqual([]);
     expect(body.achievements).toEqual([]);
     expect(body.dailyChallenge.status).toBe("pending");

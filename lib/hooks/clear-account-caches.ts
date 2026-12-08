@@ -4,7 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { clearDailySessionCache } from "@/lib/daily/clear-daily-session-cache";
 import { clearWordConnectionsSessionCache } from "@/lib/word-connections/clear-word-connections-session-cache";
-import { ME_QUERY_KEY } from "@/lib/query-keys";
+import { LEADERBOARDS_QUERY_KEY, ME_QUERY_KEY } from "@/lib/query-keys";
 import { clearLogicSessionCache } from "@/lib/logic/clear-logic-session-cache";
 import { clearNBackSessionCache } from "@/lib/n-back/clear-nback-session-cache";
 import { clearBlitzSessionCache } from "@/lib/speed-blitz/clear-blitz-session-cache";
@@ -17,6 +17,7 @@ import { clearSudokuSessionCache } from "@/lib/sudoku/clear-sudoku-session-cache
  */
 export function clearAllAccountSessionCaches(queryClient: QueryClient): void {
   queryClient.removeQueries({ queryKey: [ME_QUERY_KEY] });
+  queryClient.removeQueries({ queryKey: [LEADERBOARDS_QUERY_KEY, "me"] });
   clearDailySessionCache(queryClient);
   clearWordConnectionsSessionCache(queryClient);
   clearSudokuSessionCache(queryClient);

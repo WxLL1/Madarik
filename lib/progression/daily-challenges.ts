@@ -26,6 +26,7 @@ export type GameKey = (typeof GAME_KEYS)[number];
 
 export type DailyChallengeTarget =
   | { readonly game: "sudoku"; readonly kind: "any_solve" }
+  | { readonly game: "word_connections"; readonly kind: "any_solve" }
   | {
       readonly game: "n_back";
       readonly kind: "session_accuracy";
@@ -43,27 +44,60 @@ export type DailyChallengeTarget =
 
 /**
  * Daily-challenge rotation indexed by Riyadh weekday (0 = Sunday … 6 = Saturday):
- * Sunday sudoku, Monday N-Back, Tuesday matrix, Wednesday reverse recall,
- * Thursday logic grid, Friday Speed Blitz, Saturday the 6-stage daily puzzle.
+ * each day offers 2 distinct choices (E5.2), including standalone `word_connections`,
+ * and completing either option awards the day's +50 XP bonus once.
  */
-const CHALLENGE_BY_WEEKDAY: readonly DailyChallengeTarget[] = [
-  { game: "sudoku", kind: "any_solve" },
-  { game: "n_back", kind: "session_accuracy", minAccuracy: 80 },
-  { game: "matrix", kind: "best_level", minLevel: 3 },
-  { game: "reverse_recall", kind: "best_length", minLength: 5 },
-  { game: "logic_grid", kind: "any_solve" },
-  { game: "speed_blitz", kind: "score", minScore: 30 },
-  { game: "daily_puzzle", kind: "finish" },
+const CHALLENGE_CHOICES_BY_WEEKDAY: readonly (readonly [
+  DailyChallengeTarget,
+  DailyChallengeTarget,
+])[] = [
+  [
+    { game: "sudoku", kind: "any_solve" },
+    { game: "word_connections", kind: "any_solve" },
+  ],
+  [
+    { game: "n_back", kind: "session_accuracy", minAccuracy: 80 },
+    { game: "matrix", kind: "best_level", minLevel: 3 },
+  ],
+  [
+    { game: "matrix", kind: "best_level", minLevel: 3 },
+    { game: "word_connections", kind: "any_solve" },
+  ],
+  [
+    { game: "reverse_recall", kind: "best_length", minLength: 5 },
+    { game: "sudoku", kind: "any_solve" },
+  ],
+  [
+    { game: "logic_grid", kind: "any_solve" },
+    { game: "n_back", kind: "session_accuracy", minAccuracy: 80 },
+  ],
+  [
+    { game: "speed_blitz", kind: "score", minScore: 30 },
+    { game: "reverse_recall", kind: "best_length", minLength: 5 },
+  ],
+  [
+    { game: "daily_puzzle", kind: "finish" },
+    { game: "speed_blitz", kind: "score", minScore: 30 },
+  ],
 ];
 
-/** Resolves the day's challenge from the Riyadh civil date. */
+/** Resolves the day's two challenge choices from the Riyadh civil date (E5.2). */
+export function getDailyChallengesForDate(
+  date: CivilDate,
+): readonly [DailyChallengeTarget, DailyChallengeTarget] {
+  return CHALLENGE_CHOICES_BY_WEEKDAY[getWeekday(date)]!;
+}
+
+/** Resolves the primary challenge choice from the Riyadh civil date. */
 export function getDailyChallengeForDate(date: CivilDate): DailyChallengeTarget {
-  return CHALLENGE_BY_WEEKDAY[getWeekday(date)];
+  return getDailyChallengesForDate(date)[0];
 }
 
 /** The per-result facts a challenge qualification can look at. */
 export interface ChallengeResultFacts {
   readonly game: GameKey;
+  /** Word Connections / solve-based games: whether the puzzle was solved. */
+  readonly solved?: boolean;
   /** Matrix: best level reached in the run. */
   readonly bestLevel?: number;
   /** N-Back: session accuracy in percent (0–100). */
@@ -89,43 +123,54 @@ function assertPositiveInteger(value: number, label: string): number {
 }
 
 /**
- * Whether a recorded result qualifies for the day's challenge. Completion is
- * detected server-side when the qualifying result lands (PRD §5.9); the
- * UNIQUE (user_id, challenge_date) constraint makes a second credit for the
- * same day impossible.
+ * Whether a recorded result qualifies for one target or any of the day's
+ * challenge choices. Completion is detected server-side when the qualifying
+ * result lands (PRD §5.9); the UNIQUE (user_id, challenge_date) constraint
+ * makes a second credit for the same day impossible.
  */
 export function challengeQualifiesResult(
-  challenge: DailyChallengeTarget,
+  challenge: DailyChallengeTarget | readonly DailyChallengeTarget[],
   facts: ChallengeResultFacts,
 ): boolean {
-  if (facts.game !== challenge.game) {
+  if (Array.isArray(challenge)) {
+    return (challenge as readonly DailyChallengeTarget[]).some((option) =>
+      challengeQualifiesResult(option, facts),
+    );
+  }
+
+  const target = challenge as DailyChallengeTarget;
+  if (facts.game !== target.game) {
     return false;
   }
 
-  switch (challenge.kind) {
+  switch (target.kind) {
     case "any_solve":
+      if (target.game === "word_connections") {
+        return facts.solved === true;
+      }
+      return facts.solved !== false;
     case "finish":
-      // Any approved-puzzle solve, or any finished daily puzzle (win or loss).
+      // Any finished daily puzzle (win or loss).
       return true;
     case "session_accuracy":
       return (
         facts.accuracy !== undefined &&
-        assertPercent(facts.accuracy, "Accuracy") >= challenge.minAccuracy
+        assertPercent(facts.accuracy, "Accuracy") >= target.minAccuracy
       );
     case "best_level":
       return (
         facts.bestLevel !== undefined &&
-        assertPositiveInteger(facts.bestLevel, "Best level") >= challenge.minLevel
+        assertPositiveInteger(facts.bestLevel, "Best level") >= target.minLevel
       );
     case "best_length":
       return (
         facts.bestLength !== undefined &&
-        assertPositiveInteger(facts.bestLength, "Best length") >= challenge.minLength
+        assertPositiveInteger(facts.bestLength, "Best length") >= target.minLength
       );
     case "score":
       return (
         facts.score !== undefined &&
-        assertNonNegativeScore(facts.score) >= challenge.minScore
+        assertNonNegativeScore(facts.score) >= target.minScore
       );
   }
 }

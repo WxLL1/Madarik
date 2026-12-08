@@ -9,17 +9,26 @@ import {
 } from "./achievements";
 
 describe("ACHIEVEMENT_KEYS", () => {
-  it("is the pinned §5.10 set, byte-matching the seeded catalog", () => {
+  it("matches the E5.2 expanded 20-item achievement catalog", () => {
     expect(ACHIEVEMENT_KEYS).toEqual([
       "first_result",
       "streak_3",
       "streak_7",
+      "streak_14",
       "streak_30",
       "matrix_level_5",
+      "matrix_level_10",
       "daily_perfect",
+      "daily_complete_5",
+      "word_first_solve",
+      "word_solves_10",
+      "word_flawless",
       "sudoku_6x6",
       "sudoku_9x9",
       "logic_first_4cat",
+      "reverse_length_6",
+      "reverse_length_9",
+      "blitz_weekly_participant",
       "blitz_combo_10",
       "nback_3back_80",
     ]);
@@ -37,35 +46,38 @@ describe("evaluateNewAchievements", () => {
     );
   });
 
-  it("never invents a streak_14 achievement", () => {
-    const keys = evaluateNewAchievements({ streakDays: 14 }, []);
-
-    expect(keys).toEqual(["streak_3", "streak_7"]);
-    expect(keys).not.toContain("streak_14");
-  });
-
-  it("unlocks the streak achievements at their thresholds", () => {
+  it("unlocks the streak achievements at 3, 7, 14, and 30 days", () => {
+    expect(evaluateNewAchievements({ streakDays: 2 }, [])).toEqual([]);
     expect(evaluateNewAchievements({ streakDays: 3 }, [])).toEqual(["streak_3"]);
     expect(evaluateNewAchievements({ streakDays: 7 }, [])).toEqual([
       "streak_3",
       "streak_7",
     ]);
+    expect(evaluateNewAchievements({ streakDays: 14 }, [])).toEqual([
+      "streak_3",
+      "streak_7",
+      "streak_14",
+    ]);
     expect(evaluateNewAchievements({ streakDays: 30 }, [])).toEqual([
       "streak_3",
       "streak_7",
+      "streak_14",
       "streak_30",
     ]);
-    expect(evaluateNewAchievements({ streakDays: 2 }, [])).toEqual([]);
   });
 
-  it("unlocks ذاكرة حادة at matrix best level 5", () => {
+  it("unlocks matrix achievements at levels 5 and 10", () => {
     expect(evaluateNewAchievements({ matrixBestLevel: 4 }, [])).toEqual([]);
     expect(evaluateNewAchievements({ matrixBestLevel: 5 }, [])).toEqual([
       "matrix_level_5",
     ]);
+    expect(evaluateNewAchievements({ matrixBestLevel: 10 }, [])).toEqual([
+      "matrix_level_5",
+      "matrix_level_10",
+    ]);
   });
 
-  it("unlocks حلّي متكامل only for a zero-mistake daily finish", () => {
+  it("unlocks daily_perfect and daily_complete_5 at their thresholds", () => {
     expect(evaluateNewAchievements({ dailyPuzzlePerfect: true }, [])).toEqual([
       "daily_perfect",
     ]);
@@ -74,7 +86,46 @@ describe("evaluateNewAchievements", () => {
       "daily_perfect",
     ]);
     expect(evaluateNewAchievements({ dailyMistakes: 2 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ dailyPlaysCount: 4 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ dailyPlaysCount: 5 }, [])).toEqual([
+      "daily_complete_5",
+    ]);
     expect(evaluateNewAchievements({}, [])).toEqual([]);
+  });
+
+  it("unlocks word_connections solve and flawless milestones", () => {
+    expect(evaluateNewAchievements({ wordConnectionsSolves: 1 }, [])).toEqual([
+      "word_first_solve",
+    ]);
+    expect(
+      evaluateNewAchievements(
+        { wordConnectionsSolves: 10, wordConnectionsFlawless: true },
+        ["word_first_solve"],
+      ),
+    ).toEqual(["word_solves_10", "word_flawless"]);
+  });
+
+  it("unlocks reverse_recall length 6 and 9 milestones", () => {
+    expect(evaluateNewAchievements({ reverseBestLength: 5 }, [])).toEqual([]);
+    expect(evaluateNewAchievements({ reverseBestLength: 6 }, [])).toEqual([
+      "reverse_length_6",
+    ]);
+    expect(evaluateNewAchievements({ reverseBestLength: 9 }, [])).toEqual([
+      "reverse_length_6",
+      "reverse_length_9",
+    ]);
+  });
+
+  it("unlocks blitz_weekly_participant and blitz_combo_10", () => {
+    expect(evaluateNewAchievements({ blitzWeeklyPlayed: true }, [])).toEqual([
+      "blitz_weekly_participant",
+    ]);
+    expect(evaluateNewAchievements({ blitzMaxCombo: 9 }, [])).toEqual([]);
+    expect(
+      evaluateNewAchievements({ blitzWeeklyPlayed: true, blitzMaxCombo: 10 }, [
+        "blitz_weekly_participant",
+      ]),
+    ).toEqual(["blitz_combo_10"]);
   });
 
   it("unlocks both sudoku achievements through the 9×9 chain", () => {
@@ -132,6 +183,7 @@ describe("evaluateNewAchievements", () => {
       "first_result",
       "streak_3",
       "streak_7",
+      "streak_14",
       "streak_30",
       "blitz_combo_10",
     ]);

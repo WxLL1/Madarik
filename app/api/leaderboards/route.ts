@@ -65,7 +65,7 @@ async function handleGET(request: Request): Promise<Response> {
   }
 
   const weekStart =
-    query.data.game === "speed_blitz"
+    query.data.game === "speed_blitz" || query.data.game === "weekly_xp"
       ? resolveBlitzWeekStart(getRiyadhToday(new Date()))
       : null;
 

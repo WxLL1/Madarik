@@ -20,7 +20,7 @@ const meResponse = meResponseSchema.parse({
     next: { level: 5, name: "فطِن", threshold: 2500 },
     xpToNext: 850,
   },
-  streak: { current: 4, best: 9, lastDay: "2026-11-27" },
+  streak: { current: 4, best: 9, lastDay: "2026-11-27", freezesAvailable: 0 },
   progress: [
     {
       game: "sudoku",
@@ -45,6 +45,10 @@ const meResponse = meResponseSchema.parse({
     game: "sudoku",
     kind: "any_solve",
     threshold: null,
+    choices: [
+      { game: "sudoku", kind: "any_solve", threshold: null },
+      { game: "word_connections", kind: "any_solve", threshold: null },
+    ],
     status: "pending",
   },
 });

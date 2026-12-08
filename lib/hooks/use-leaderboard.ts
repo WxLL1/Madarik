@@ -3,10 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
+import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import type { LeaderboardGame } from "@/lib/api/leaderboards";
 
 import {
   fetchLeaderboard,
+  fetchLeaderboardMe,
   LEADERBOARDS_QUERY_KEY,
   LeaderboardFetchError,
   isRetryableLeaderboardFetchErrorCode,
@@ -33,6 +35,30 @@ export function useLeaderboard(
   return useQuery({
     queryKey: [LEADERBOARDS_QUERY_KEY, game, category, riyadhToday],
     queryFn: () => fetchLeaderboard(game, category),
+    enabled,
+    staleTime: 60_000,
+    retry: (failureCount, error) =>
+      error instanceof LeaderboardFetchError &&
+      !isRetryableLeaderboardFetchErrorCode(error.code)
+        ? false
+        : failureCount < 2,
+  });
+}
+
+/**
+ * Signed-in caller's personalized rank and Top-20 self-row index across all
+ * leaderboards (GET /api/leaderboards/me), scoped to `userId` and Riyadh day.
+ */
+export function useLeaderboardMe(options: { readonly enabled?: boolean } = {}) {
+  const { user, isPending } = useMadarikSession();
+  const userId = user?.id ?? null;
+  const riyadhToday = useRiyadhToday();
+  const enabled =
+    (options.enabled ?? true) && !isPending && userId !== null && riyadhToday !== null;
+
+  return useQuery({
+    queryKey: [LEADERBOARDS_QUERY_KEY, "me", userId, riyadhToday],
+    queryFn: () => fetchLeaderboardMe(),
     enabled,
     staleTime: 60_000,
     retry: (failureCount, error) =>

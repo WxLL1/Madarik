@@ -63,3 +63,19 @@ export function buildAuthHref(
 
   return `${basePath}?next=${encoded}`;
 }
+
+/**
+ * Where the retired `/signup` route sends visitors: the unified OAuth screen at
+ * `/signin`, keeping a safe `?next=` and any OAuth `?error=` code (E6.1).
+ */
+export function buildSignupRedirectHref(
+  next: string | null | undefined,
+  error: string | null | undefined,
+): string {
+  const base = buildAuthHref("/signin", next);
+  if (!error) {
+    return base;
+  }
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}error=${encodeURIComponent(error)}`;
+}

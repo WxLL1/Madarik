@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCountdown } from "./countdown";
+import { formatCountdown, formatLocalizedRiyadhMidnight } from "./countdown";
 
 describe("formatCountdown", () => {
   it("formats zero and one-second remainings", () => {
@@ -25,5 +25,15 @@ describe("formatCountdown", () => {
   it("rejects non-finite remaining times", () => {
     expect(() => formatCountdown(Number.NaN)).toThrow(RangeError);
     expect(() => formatCountdown(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe("formatLocalizedRiyadhMidnight", () => {
+  it("formats Riyadh midnight in Asia/Riyadh and other timezones with Western digits", () => {
+    // 2026-12-08T12:00:00Z -> next Riyadh midnight is 2026-12-08T21:00:00Z
+    const now = new Date("2026-12-08T12:00:00.000Z");
+    expect(formatLocalizedRiyadhMidnight(now, "Asia/Riyadh")).toBe("00:00");
+    expect(formatLocalizedRiyadhMidnight(now, "UTC")).toBe("21:00");
+    expect(formatLocalizedRiyadhMidnight(now, "Invalid/Zone")).toBe("00:00");
   });
 });

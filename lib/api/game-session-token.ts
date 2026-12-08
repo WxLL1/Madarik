@@ -241,6 +241,7 @@ export function getDailyStagesMinimumDurationMs(
   day: CivilDate,
   fromStageIndex: number,
   toStageCountExclusive: number,
+  stages?: ReadonlyArray<{ readonly passed: boolean }>,
 ): number {
   if (toStageCountExclusive <= fromStageIndex) {
     return 0;
@@ -252,6 +253,10 @@ export function getDailyStagesMinimumDurationMs(
   for (let i = fromStageIndex; i < toStageCountExclusive; i += 1) {
     const slot = plan[i];
     if (!slot) {
+      continue;
+    }
+
+    if (stages && stages[i]?.passed === false) {
       continue;
     }
 

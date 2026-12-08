@@ -145,6 +145,8 @@ describe("formatDailyChallengeDisplay", () => {
       );
       expect(formatted.rewardXpText).toBe("50");
       expect(formatted.parts.length).toBeGreaterThan(0);
+      expect(formatted.choices).toHaveLength(2);
+      expect(formatted.choices[0]?.game).toBe(expectedGame);
     },
   );
 });
@@ -234,7 +236,13 @@ describe("resolveProfileStripState", () => {
         todayText: "90",
         dailyCapText: "1,000",
       },
-      streak: { current: 4, best: 9 },
+      streak: {
+        current: 4,
+        best: 9,
+        lastDay: "2026-11-30",
+        freezesAvailable: 0,
+      },
+      timezone: "Asia/Riyadh",
       dailyChallenge: {
         game: "n_back",
         href: "/n-back",

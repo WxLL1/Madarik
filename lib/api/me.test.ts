@@ -34,15 +34,24 @@ describe("buildMeResponse", () => {
       next: { level: 2, name: "متدرّب", threshold: 300 },
       xpToNext: 300,
     });
-    expect(response.streak).toEqual({ current: 0, best: 0, lastDay: null });
+    expect(response.streak).toEqual({
+      current: 0,
+      best: 0,
+      lastDay: null,
+      freezesAvailable: 0,
+    });
     expect(response.progress).toEqual([]);
     expect(response.achievements).toEqual([]);
-    // 2026-11-22 is a Sunday: the sudoku challenge.
+    // 2026-11-22 is a Sunday: sudoku solve or word_connections solve.
     expect(response.dailyChallenge).toEqual({
       date: "2026-11-22",
       game: "sudoku",
       kind: "any_solve",
       threshold: null,
+      choices: [
+        { game: "sudoku", kind: "any_solve", threshold: null },
+        { game: "word_connections", kind: "any_solve", threshold: null },
+      ],
       status: "pending",
     });
   });
@@ -80,13 +89,18 @@ describe("buildMeResponse", () => {
       current: 4,
       best: 9,
       lastDay: "2026-11-25",
+      freezesAvailable: 0,
     });
-    // 2026-11-25 is a Wednesday: complete a length-5 reverse recall.
+    // 2026-11-25 is a Wednesday: reverse_recall >= 5 or sudoku any_solve.
     expect(response.dailyChallenge).toEqual({
       date: "2026-11-25",
       game: "reverse_recall",
       kind: "best_length",
       threshold: 5,
+      choices: [
+        { game: "reverse_recall", kind: "best_length", threshold: 5 },
+        { game: "sudoku", kind: "any_solve", threshold: null },
+      ],
       status: "done",
     });
   });
@@ -203,6 +217,7 @@ describe("buildMeResponse", () => {
       current: 4,
       best: 9,
       lastDay: "2026-11-25",
+      freezesAvailable: 0,
     });
     expect(response.xp).toEqual({
       total: 450,
@@ -211,8 +226,8 @@ describe("buildMeResponse", () => {
     });
   });
 
-  it("zeros an expired streak when streak_last_day is older than Riyadh yesterday", () => {
-    const response = meResponseSchema.parse(
+  it("zeros an expired streak when streak_last_day is older than Riyadh yesterday without freezes, and keeps it alive when freezesAvailable > 0", () => {
+    const expired = meResponseSchema.parse(
       buildMeResponse({
         ...EMPTY_INPUT,
         today: "2026-11-27",
@@ -223,19 +238,44 @@ describe("buildMeResponse", () => {
           current_streak: 4,
           best_streak: 9,
           streak_last_day: "2026-11-25",
+          freezes_available: 0,
         },
       }),
     );
 
-    expect(response.streak).toEqual({
+    expect(expired.streak).toEqual({
       current: 0,
       best: 9,
       lastDay: "2026-11-25",
+      freezesAvailable: 0,
     });
-    expect(response.xp).toEqual({
+    expect(expired.xp).toEqual({
       total: 450,
       today: 0,
       day: "2026-11-25",
+    });
+
+    const freezeProtected = meResponseSchema.parse(
+      buildMeResponse({
+        ...EMPTY_INPUT,
+        today: "2026-11-27",
+        stats: {
+          total_xp: 450,
+          xp_today: 180,
+          xp_day: "2026-11-25",
+          current_streak: 7,
+          best_streak: 9,
+          streak_last_day: "2026-11-25",
+          freezes_available: 1,
+        },
+      }),
+    );
+
+    expect(freezeProtected.streak).toEqual({
+      current: 7,
+      best: 9,
+      lastDay: "2026-11-25",
+      freezesAvailable: 1,
     });
   });
 });

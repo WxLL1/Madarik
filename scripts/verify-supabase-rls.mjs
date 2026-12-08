@@ -56,6 +56,7 @@ const progressionFunctions = [
   "record_blitz_answer",
   "close_blitz_run",
   "get_leaderboard",
+  "get_leaderboards_me",
   "import_local_progress",
   "draw_blitz_questions",
   "get_logic_catalog",

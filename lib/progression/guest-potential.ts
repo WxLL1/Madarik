@@ -5,7 +5,7 @@ import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { SudokuSize } from "@/lib/game/sudoku";
 import {
   challengeQualifiesResult,
-  getDailyChallengeForDate,
+  getDailyChallengesForDate,
   type GameKey,
 } from "@/lib/progression/daily-challenges";
 import {
@@ -93,9 +93,10 @@ export function computeGuestPotentialReward(
 
   let dailyChallengeBonusXp = 0;
   if (riyadhToday !== null) {
-    const challenge = getDailyChallengeForDate(riyadhToday);
-    const qualifies = challengeQualifiesResult(challenge, {
+    const challenges = getDailyChallengesForDate(riyadhToday);
+    const qualifies = challengeQualifiesResult(challenges, {
       game: facts.game,
+      ...(facts.game === "word_connections" ? { solved: facts.outcome === "win" } : {}),
       ...(facts.game === "matrix" ? { bestLevel: facts.bestLevel } : {}),
       ...(facts.game === "n_back" ? { accuracy: facts.accuracy } : {}),
       ...(facts.game === "reverse_recall" ? { bestLength: facts.bestLength } : {}),

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCachedDailyBundle, getCachedLeaderboard } from "@/lib/api/public-cache";
 import {
   fetchDailyStateForUser,
+  fetchLeaderboardMeForUser,
   getCachedRequestMeSummary,
 } from "@/lib/api/user-state-server";
 import { getSession } from "@/lib/auth-session";
@@ -71,14 +72,21 @@ export function HomeLeaderboardsFallback() {
           لوحة الصدارة
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          أفضل النتائج في التحدّي السريع الأسبوعي وأعلى اللاعبين في نقاط الخبرة.
+          أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي لنقاط
+          الخبرة.
         </p>
       </div>
       <div
-        className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5"
         aria-hidden="true"
       >
         <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+        <div className="hidden flex-col gap-2 rounded-xl border bg-card p-4 lg:flex">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />
@@ -179,16 +187,24 @@ export async function HomeLeaderboardPrefetch({
   const weekStart = resolveBlitzWeekStart(today);
   const queryClient = createQueryClient();
 
-  const [blitzResult, xpResult, sessionResult] = await Promise.allSettled([
-    getCachedLeaderboard("speed_blitz", weekStart),
-    getCachedLeaderboard("xp", null),
-    getSession(),
-  ]);
+  const [blitzResult, weeklyXpResult, xpResult, sessionResult] =
+    await Promise.allSettled([
+      getCachedLeaderboard("speed_blitz", weekStart),
+      getCachedLeaderboard("weekly_xp", weekStart),
+      getCachedLeaderboard("xp", null),
+      getSession(),
+    ]);
 
   if (blitzResult.status === "fulfilled") {
     queryClient.setQueryData(
       [LEADERBOARDS_QUERY_KEY, "speed_blitz", null, today],
       blitzResult.value,
+    );
+  }
+  if (weeklyXpResult.status === "fulfilled") {
+    queryClient.setQueryData(
+      [LEADERBOARDS_QUERY_KEY, "weekly_xp", null, today],
+      weeklyXpResult.value,
     );
   }
   if (xpResult.status === "fulfilled") {
@@ -200,9 +216,22 @@ export async function HomeLeaderboardPrefetch({
 
   const session = sessionResult.status === "fulfilled" ? sessionResult.value : null;
   if (session !== null) {
-    const me = await getCachedRequestMeSummary(session.user.id, today);
+    const [me, leaderboardMe] = await Promise.all([
+      getCachedRequestMeSummary(session.user.id, today),
+      fetchLeaderboardMeForUser(
+        createSupabaseServiceRoleClient(),
+        session.user.id,
+        today,
+      ),
+    ]);
     if (me !== null) {
       queryClient.setQueryData([ME_QUERY_KEY, session.user.id], me);
+    }
+    if (leaderboardMe !== null) {
+      queryClient.setQueryData(
+        [LEADERBOARDS_QUERY_KEY, "me", session.user.id, today],
+        leaderboardMe,
+      );
     }
   }
 

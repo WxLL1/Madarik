@@ -1,8 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SkipForwardIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DAILY_STAGE_COUNT,
@@ -99,6 +109,49 @@ export function DailyStageRunner({
 }: StageRunnerProps) {
   const continueLabel = getContinueLabel(isLastStage);
   const gameTitle = DAILY_STAGE_GAME_LABELS[stage.game];
+  const [stageResolved, setStageResolved] = useState(false);
+  const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  const progressRef = useRef<{ mistakes: number; resolved: boolean }>({
+    mistakes: 0,
+    resolved: false,
+  });
+  const mountedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedAtRef.current = Date.now();
+  }, []);
+
+  const handleProgressChange = useCallback(
+    (progress: { readonly mistakes: number; readonly resolved: boolean }) => {
+      progressRef.current = progress;
+      setStageResolved((current) =>
+        current === progress.resolved ? current : progress.resolved,
+      );
+      if (progress.resolved) {
+        setSkipDialogOpen(false);
+      }
+    },
+    [],
+  );
+
+  const handleConfirmSkip = () => {
+    setSkipDialogOpen(false);
+    const elapsed =
+      mountedAtRef.current !== null
+        ? Math.max(0, Date.now() - mountedAtRef.current)
+        : 0;
+    onStageComplete(
+      {
+        stageIndex: stage.stageIndex,
+        game: stage.game,
+        difficulty: stage.difficulty,
+        passed: false,
+        mistakes: progressRef.current.mistakes,
+        timeMs: elapsed,
+      },
+      { skipped: true },
+    );
+  };
 
   useEffect(() => {
     if (nextGame === null) {
@@ -141,40 +194,95 @@ export function DailyStageRunner({
           stage={stage}
           continueLabel={continueLabel}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       ) : stage.game === "matrix" ? (
         <DailyMatrixStage
           stage={stage}
           continueLabel={continueLabel}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       ) : stage.game === "sudoku" ? (
         <DailySudokuStageView
           stage={stage}
-          continueLabel={continueLabel}
           finishPending={finishPending}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       ) : stage.game === "logic_grid" ? (
         <DailyLogicStageView
           stage={stage}
-          continueLabel={continueLabel}
           finishPending={finishPending}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       ) : stage.game === "n_back" ? (
         <DailyNBackStageView
           stage={stage}
           continueLabel={continueLabel}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       ) : (
         <DailyReverseRecallStageView
           stage={stage}
           continueLabel={continueLabel}
           onStageComplete={onStageComplete}
+          onProgressChange={handleProgressChange}
         />
       )}
+
+      {!stageResolved ? (
+        <div className="flex justify-center border-t pt-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            disabled={finishPending}
+            className="min-h-11 px-4 text-sm text-muted-foreground"
+            onClick={() => setSkipDialogOpen(true)}
+          >
+            <SkipForwardIcon
+              data-icon="inline-start"
+              className="rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+            تخطّي المرحلة
+          </Button>
+        </div>
+      ) : null}
+
+      <Dialog open={skipDialogOpen} onOpenChange={setSkipDialogOpen}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>هل تريد تخطّي هذه المرحلة؟</DialogTitle>
+            <DialogDescription>
+              سيُحتسَب التخطّي مرحلةً غير مكتملة، وتنتقل بعدها إلى المرحلة التالية دون خسارة
+              باقي جولة اليوم.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              size="lg"
+              className="h-11"
+              onClick={handleConfirmSkip}
+            >
+              نعم، تخطّي المرحلة
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-11"
+              onClick={() => setSkipDialogOpen(false)}
+            >
+              متابعة اللعب
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

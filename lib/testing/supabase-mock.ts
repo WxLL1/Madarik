@@ -32,6 +32,7 @@ export function createQueryMock(result: QueryResult): QueryMock {
     "delete",
     "order",
     "limit",
+    "range",
   ]) {
     query[method] = vi.fn(() => query);
   }

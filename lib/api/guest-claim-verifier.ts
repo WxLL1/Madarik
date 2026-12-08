@@ -219,7 +219,12 @@ export async function verifyGuestProofSubmission(options: {
         return { ok: false, errorCode: "INVALID_PAYLOAD" };
       }
 
-      const minimumMs = getDailyStagesMinimumDurationMs(today, 0, DAILY_STAGE_COUNT);
+      const minimumMs = getDailyStagesMinimumDurationMs(
+        today,
+        0,
+        DAILY_STAGE_COUNT,
+        submission.stages,
+      );
       if (nowMs - verifiedStart.payload.issuedAtMs < minimumMs) {
         return { ok: false, errorCode: "INVALID_RESULT" };
       }

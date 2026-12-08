@@ -19,6 +19,8 @@ import { cn } from "cn";
 
 import { BidiText } from "@/components/bidi-text";
 import { MadarikMark } from "@/components/madarik-mark";
+import type { SocialProvider } from "@/components/auth/social-buttons";
+import { ProfileAccountLifecycle } from "@/components/profile/profile-account-lifecycle";
 import { ProfileDisplayNameEditor } from "@/components/profile/profile-display-name-editor";
 import { ImportOffer } from "@/components/progress-import/import-offer";
 import { ShareResultButton } from "@/components/share-result-button";
@@ -54,6 +56,9 @@ export interface ProfileInitialUser {
 
 interface ProfileScreenProps {
   readonly initialUser: ProfileInitialUser;
+  readonly availableProviders?: readonly SocialProvider[];
+  readonly linkedProviders?: readonly SocialProvider[];
+  readonly initialLifecycleError?: string | null;
 }
 
 function ProfileLoadingSkeleton() {
@@ -108,7 +113,12 @@ function ProfileLoadingSkeleton() {
  * Challenge, per-game bests across all seven games, pinned achievements grid,
  * one-time Phase 1 import offer, and error-safe sign-out.
  */
-export function ProfileScreen({ initialUser }: ProfileScreenProps) {
+export function ProfileScreen({
+  initialUser,
+  availableProviders = [],
+  linkedProviders = [],
+  initialLifecycleError = null,
+}: ProfileScreenProps) {
   const me = useMe();
   const riyadhToday = useRiyadhToday();
   const { signingOut, error: signOutError, signOut } = useSignOut();
@@ -354,73 +364,79 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
                 <StreakSummary
                   current={state.streak.current}
                   best={state.streak.best}
+                  lastDay={state.streak.lastDay}
+                  freezesAvailable={state.streak.freezesAvailable}
+                  timezone={state.timezone}
                 />
               </div>
 
               <div className="flex flex-col gap-3">
                 <Separator className="opacity-70" />
-                <Link
-                  href={state.dailyChallenge.href}
-                  className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold leading-snug text-foreground">
-                        تحدّي اليوم
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold leading-snug text-foreground">
+                    تحدّي اليوم
+                  </span>
+                  {state.dailyChallenge.status === "done" ? (
+                    <Badge
+                      variant="secondary"
+                      className="h-6 bg-primary/10 px-2 text-xs text-primary"
+                    >
+                      <CheckCircle2Icon aria-hidden="true" />
+                      <span>
+                        مكتمل (
+                        <bdi dir="ltr" className="tabular-nums">
+                          +{state.dailyChallenge.rewardXpText}
+                        </bdi>{" "}
+                        نقطة)
                       </span>
-                      {state.dailyChallenge.status === "done" ? (
-                        <Badge
-                          variant="secondary"
-                          className="h-6 bg-primary/10 px-2 text-xs text-primary"
-                        >
-                          <CheckCircle2Icon aria-hidden="true" />
-                          <span>
-                            مكتمل (
-                            <bdi className="tabular-nums">
-                              +{state.dailyChallenge.rewardXpText}
-                            </bdi>{" "}
-                            نقطة)
-                          </span>
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="h-6 px-2 text-xs">
-                          <ClockIcon aria-hidden="true" />
-                          <span>
-                            قيد الانتظار ·{" "}
-                            <bdi className="tabular-nums">
-                              +{state.dailyChallenge.rewardXpText}
-                            </bdi>{" "}
-                            نقطة
-                          </span>
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {state.dailyChallenge.gameTitleBidi ? (
-                          <bdi>{state.dailyChallenge.gameTitle}</bdi>
-                        ) : (
-                          state.dailyChallenge.gameTitle
-                        )}
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary" className="h-6 px-2 text-xs">
+                      <ClockIcon aria-hidden="true" />
+                      <span>
+                        اختر أحد التحدّيَين ·{" "}
+                        <bdi dir="ltr" className="tabular-nums">
+                          +{state.dailyChallenge.rewardXpText}
+                        </bdi>{" "}
+                        نقطة
                       </span>
-                      :{" "}
-                      {state.dailyChallenge.parts.map((part, index) => (
-                        <Fragment key={`${index}-${part.text}`}>
-                          {index > 0 ? " " : null}
-                          {part.bidi ? (
-                            <bdi className="tabular-nums">{part.text}</bdi>
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {state.dailyChallenge.choices.map((choice) => (
+                    <Link
+                      key={choice.game}
+                      href={choice.href}
+                      className="flex min-h-11 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 outline-offset-2 motion-safe:transition-[background-color] focus-visible:outline-2 focus-visible:outline-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/70"
+                    >
+                      <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {choice.gameTitleBidi ? (
+                            <bdi>{choice.gameTitle}</bdi>
                           ) : (
-                            part.text
+                            choice.gameTitle
                           )}
-                        </Fragment>
-                      ))}
-                    </p>
-                  </div>
-                  <ChevronRightIcon
-                    className="ms-auto size-4 shrink-0 text-primary rtl:-scale-x-100"
-                    aria-hidden="true"
-                  />
-                </Link>
+                        </span>
+                        :{" "}
+                        {choice.parts.map((part, index) => (
+                          <Fragment key={`${index}-${part.text}`}>
+                            {index > 0 ? " " : null}
+                            {part.bidi ? (
+                              <bdi className="tabular-nums">{part.text}</bdi>
+                            ) : (
+                              part.text
+                            )}
+                          </Fragment>
+                        ))}
+                      </p>
+                      <ChevronRightIcon
+                        className="ms-auto size-4 shrink-0 text-primary rtl:-scale-x-100"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
@@ -638,6 +654,12 @@ export function ProfileScreen({ initialUser }: ProfileScreenProps) {
           </section>
         </>
       )}
+
+      <ProfileAccountLifecycle
+        availableProviders={availableProviders}
+        linkedProviders={linkedProviders}
+        initialError={initialLifecycleError}
+      />
     </div>
   );
 }

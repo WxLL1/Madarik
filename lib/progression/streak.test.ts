@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isStreakAtRisk,
+  MAX_STREAK_FREEZES,
   recomputeStreakFromDays,
+  recomputeStreakWithFreezes,
+  resolveFreezeForSubmission,
   resolveNewStreakMilestones,
+  resolveNextFreezeBalance,
   STREAK_MILESTONES,
 } from "./streak";
 
@@ -236,5 +241,150 @@ describe("resolveNewStreakMilestones", () => {
 
   it("rejects an unknown granted milestone", () => {
     expect(() => resolveNewStreakMilestones(3, [5])).toThrow(RangeError);
+  });
+});
+
+describe("Streak Freeze & At-Risk helpers (E5.3)", () => {
+  it("bridges a single-day gap when a freeze is available without bridging 2+ day gaps", () => {
+    const days = [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07",
+    ];
+
+    // Missed 2026-01-08, plays on 2026-01-09 with 1 freeze available
+    const bridged = resolveFreezeForSubmission({
+      existingResultDays: days,
+      existingFrozenDays: [],
+      freezesAvailable: 1,
+      submissionDay: "2026-01-09",
+    });
+    expect(bridged).toEqual({
+      freezeUsed: true,
+      gapDay: "2026-01-08",
+      nextFreezesAvailable: 0,
+      nextFrozenDays: ["2026-01-08"],
+    });
+
+    // Streak count stays based on played days (8 played days, not 9)
+    expect(
+      recomputeStreakWithFreezes({
+        resultDays: [...days, "2026-01-09"],
+        frozenDays: bridged.nextFrozenDays,
+        today: "2026-01-09",
+        freezesAvailable: bridged.nextFreezesAvailable,
+      }),
+    ).toEqual({ current: 8, best: 8 });
+
+    // 2-day gap (missed 08 and 09, plays on 10): freeze is NOT used and streak resets
+    const missedTwo = resolveFreezeForSubmission({
+      existingResultDays: days,
+      existingFrozenDays: [],
+      freezesAvailable: 2,
+      submissionDay: "2026-01-10",
+    });
+    expect(missedTwo).toEqual({
+      freezeUsed: false,
+      gapDay: null,
+      nextFreezesAvailable: 2,
+      nextFrozenDays: [],
+    });
+    expect(
+      recomputeStreakWithFreezes({
+        resultDays: [...days, "2026-01-10"],
+        frozenDays: [],
+        today: "2026-01-10",
+        freezesAvailable: 2,
+      }),
+    ).toEqual({ current: 1, best: 7 });
+  });
+
+  it("keeps streak alive in read view when lastDay is two days ago and a freeze is available", () => {
+    const days = ["2026-01-01", "2026-01-02", "2026-01-03"];
+    expect(
+      recomputeStreakWithFreezes({
+        resultDays: days,
+        today: "2026-01-05",
+        freezesAvailable: 1,
+      }),
+    ).toEqual({ current: 3, best: 3 });
+
+    expect(
+      recomputeStreakWithFreezes({
+        resultDays: days,
+        today: "2026-01-05",
+        freezesAvailable: 0,
+      }),
+    ).toEqual({ current: 0, best: 3 });
+  });
+
+  it("earns +1 freeze per 7 consecutive streak days capped at MAX_STREAK_FREEZES (2)", () => {
+    expect(MAX_STREAK_FREEZES).toBe(2);
+    expect(
+      resolveNextFreezeBalance({
+        previousEarnedStreak: 6,
+        nextEarnedStreak: 7,
+        currentFreezesAvailable: 0,
+      }),
+    ).toBe(1);
+    // Same-day extra play does not double-grant
+    expect(
+      resolveNextFreezeBalance({
+        previousEarnedStreak: 7,
+        nextEarnedStreak: 7,
+        currentFreezesAvailable: 1,
+      }),
+    ).toBe(1);
+    expect(
+      resolveNextFreezeBalance({
+        previousEarnedStreak: 13,
+        nextEarnedStreak: 14,
+        currentFreezesAvailable: 1,
+      }),
+    ).toBe(2);
+    // Capped at 2
+    expect(
+      resolveNextFreezeBalance({
+        previousEarnedStreak: 20,
+        nextEarnedStreak: 21,
+        currentFreezesAvailable: 2,
+      }),
+    ).toBe(2);
+  });
+
+  it("detects at-risk streaks when lastDay is yesterday (or twoDaysAgo with freeze)", () => {
+    expect(
+      isStreakAtRisk({
+        currentStreak: 4,
+        lastDay: "2026-01-05",
+        today: "2026-01-05",
+      }),
+    ).toBe(false);
+    expect(
+      isStreakAtRisk({
+        currentStreak: 4,
+        lastDay: "2026-01-04",
+        today: "2026-01-05",
+      }),
+    ).toBe(true);
+    expect(
+      isStreakAtRisk({
+        currentStreak: 7,
+        lastDay: "2026-01-03",
+        today: "2026-01-05",
+        freezesAvailable: 1,
+      }),
+    ).toBe(true);
+    expect(
+      isStreakAtRisk({
+        currentStreak: 0,
+        lastDay: "2026-01-04",
+        today: "2026-01-05",
+      }),
+    ).toBe(false);
   });
 });

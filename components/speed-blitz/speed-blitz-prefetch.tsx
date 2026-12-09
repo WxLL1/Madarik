@@ -30,7 +30,7 @@ export function SpeedBlitzPrefetchFallback() {
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-2xl font-bold leading-snug sm:text-3xl">التحدّي السريع</p>
-          <Skeleton className="h-7 w-20 rounded-full" aria-hidden="true" />
+          <Skeleton className="h-7 w-20 rounded-4xl" aria-hidden="true" />
         </div>
         <p className="leading-relaxed text-muted-foreground">
           تحدٍّ سريع متواصل لمدّة <bdi className="tabular-nums">90</bdi> ثانية: أجب بدقّة
@@ -43,7 +43,7 @@ export function SpeedBlitzPrefetchFallback() {
         aria-hidden="true"
       >
         <div className="flex flex-col gap-5">
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
           <Skeleton className="h-44 w-full rounded-xl" />
           <Skeleton className="h-32 w-full rounded-lg" />
           <Skeleton className="h-11 w-40 rounded-lg" />

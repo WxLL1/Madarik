@@ -47,4 +47,15 @@ describe("service-worker script generator", () => {
     expect(sw).toContain("prefers-color-scheme:dark");
     expect(sw).not.toContain("onclick=");
   });
+
+  it("wires Arabic RTL push and same-origin notificationclick handlers", () => {
+    const sw = buildServiceWorkerScript("build-push");
+
+    expect(sw).toContain('addEventListener("push"');
+    expect(sw).toContain('addEventListener("notificationclick"');
+    expect(sw).toContain('dir: "rtl"');
+    expect(sw).toContain('lang: "ar"');
+    expect(sw).toContain("/icons/icon-192x192.png");
+    expect(sw).toContain("candidate.origin === self.location.origin");
+  });
 });

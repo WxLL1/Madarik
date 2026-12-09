@@ -10,11 +10,13 @@ import {
   TriangleAlertIcon,
   XCircleIcon,
 } from "lucide-react";
+import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import type {
   DailyReverseRecallStage,
   DailyStageOutcome,
@@ -41,6 +43,7 @@ export function DailyReverseRecallStageView({
     readonly resolved: boolean;
   }) => void;
 }) {
+  const reducedMotion = useReducedMotion() === true;
   const [attemptIndex, setAttemptIndex] = useState(0);
   const [phase, setPhase] = useState<"ready" | "display" | "input" | "resolved">(
     "ready",
@@ -76,11 +79,14 @@ export function DailyReverseRecallStageView({
       if (phase !== "input") {
         return;
       }
+      if (input.length < stage.length) {
+        playPuzzleCue("tap");
+      }
       setInput((current) =>
         current.length >= stage.length ? current : [...current, digit],
       );
     },
-    [phase, stage.length],
+    [input.length, phase, stage.length],
   );
 
   const handleSubmit = useCallback(() => {
@@ -89,6 +95,7 @@ export function DailyReverseRecallStageView({
     }
 
     if (isReverseRecallMatch(sequence, input)) {
+      playPuzzleCue("solve");
       setFinishedMs(measureElapsedMs(startedAtRef));
       setPassed(true);
       setPhase("resolved");
@@ -98,11 +105,13 @@ export function DailyReverseRecallStageView({
     const nextMistakes = mistakes + 1;
     setMistakes(nextMistakes);
     if (attemptIndex + 1 < stage.maxAttempts) {
+      playPuzzleCue("lifeLoss");
       setAttemptIndex(attemptIndex + 1);
       setInput([]);
       setRetryNotice(true);
       setPhase("ready");
     } else {
+      playPuzzleCue("mistake");
       setFinishedMs(measureElapsedMs(startedAtRef));
       setPassed(false);
       setPhase("resolved");
@@ -134,9 +143,15 @@ export function DailyReverseRecallStageView({
         handleDigit(Number(event.key) as ReverseRecallDigit);
       } else if (event.key === "Backspace") {
         event.preventDefault();
+        if (input.length > 0) {
+          playPuzzleCue("deselect");
+        }
         setInput((current) => current.slice(0, -1));
       } else if (event.key === "Escape") {
         event.preventDefault();
+        if (input.length > 0) {
+          playPuzzleCue("deselect");
+        }
         setInput([]);
       } else if (
         event.key === "Enter" &&
@@ -173,6 +188,7 @@ export function DailyReverseRecallStageView({
           className="h-11 self-start"
           onClick={() => {
             noteInteraction(startedAtRef);
+            playPuzzleCue("step");
             setRetryNotice(false);
             setPhase("display");
           }}
@@ -233,29 +249,76 @@ export function DailyReverseRecallStageView({
 
   if (phase === "display") {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-6">
-        <p className="text-xs text-muted-foreground">
-          احفظ التسلسل من اليسار إلى اليمين
-        </p>
-        <div
-          dir="ltr"
-          className="flex flex-wrap items-center justify-center gap-3 text-4xl font-bold tracking-normal tabular-nums"
-        >
-          {sequence.map((digit, index) => (
-            <span
-              key={index}
-              className="flex size-12 items-center justify-center rounded-lg border bg-background"
-            >
-              {digit}
-            </span>
-          ))}
+      <LazyMotion features={domAnimation}>
+        <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-xl border bg-card p-6">
+          <p className="text-xs text-muted-foreground">
+            احفظ التسلسل من اليسار إلى اليمين
+          </p>
+          <m.div
+            key={`daily-rev-display-${attemptIndex}`}
+            dir="ltr"
+            initial={
+              reducedMotion
+                ? { opacity: 0.6 }
+                : { opacity: 0, transform: "scale(0.96)" }
+            }
+            animate={
+              reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0.1 }
+                : { duration: 0.15, ease: [0.23, 1, 0.32, 1] }
+            }
+            aria-hidden="true"
+            className="flex flex-wrap items-center justify-center gap-3 text-4xl font-bold tracking-normal tabular-nums"
+          >
+            {sequence.map((digit, index) => (
+              <span
+                key={index}
+                className="flex size-12 items-center justify-center rounded-lg border bg-background"
+              >
+                {digit}
+              </span>
+            ))}
+          </m.div>
+
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            تسلسل من {sequence.length} أرقام: {sequence.join("، ")}.
+          </p>
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
+          >
+            {reducedMotion ? (
+              <div className="h-full w-full bg-primary/40" />
+            ) : (
+              <>
+                <m.div
+                  key={`daily-rev-timer-${attemptIndex}`}
+                  initial={{ transform: "scaleX(1)" }}
+                  animate={{ transform: "scaleX(0)" }}
+                  transition={{
+                    duration: displayDurationMs / 1000,
+                    ease: "linear",
+                  }}
+                  className="h-full w-full origin-center bg-primary motion-reduce:hidden"
+                />
+                <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </LazyMotion>
     );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        اختفى التسلسل. أدخل {stage.length} أرقام بالترتيب المعكوس.
+      </p>
       <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <EyeOffIcon className="size-4" aria-hidden="true" />
         <span>أدخل التسلسل بالترتيب المعكوس</span>
@@ -301,7 +364,10 @@ export function DailyReverseRecallStageView({
             variant="outline"
             size="lg"
             className="h-12"
-            onClick={() => setInput((current) => current.slice(0, -1))}
+            onClick={() => {
+              playPuzzleCue("deselect");
+              setInput((current) => current.slice(0, -1));
+            }}
             disabled={input.length === 0}
             aria-label="حذف رقم"
           >
@@ -321,7 +387,10 @@ export function DailyReverseRecallStageView({
             variant="outline"
             size="lg"
             className="h-12"
-            onClick={() => setInput([])}
+            onClick={() => {
+              playPuzzleCue("deselect");
+              setInput([]);
+            }}
             disabled={input.length === 0}
           >
             مسح

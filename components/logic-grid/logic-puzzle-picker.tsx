@@ -58,9 +58,9 @@ const SIZE_FILTER_OPTIONS: readonly {
   readonly label: string;
   readonly ariaLabel: string;
 }[] = [
-  { value: null, label: "الكل", ariaLabel: "عرض كل الأحجام" },
-  { value: 3, label: "3×3", ariaLabel: "ألغاز 3 فئات" },
-  { value: 4, label: "4×4", ariaLabel: "ألغاز 4 فئات" },
+  { value: null, label: "الكل", ariaLabel: "الكل — عرض كل الأحجام" },
+  { value: 3, label: "3×3", ariaLabel: "3×3 — ألغاز 3 فئات" },
+  { value: 4, label: "4×4", ariaLabel: "4×4 — ألغاز 4 فئات" },
 ];
 
 const SOLVED_FILTER_OPTIONS: readonly {

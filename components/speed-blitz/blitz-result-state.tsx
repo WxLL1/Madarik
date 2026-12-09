@@ -1,11 +1,13 @@
 "use client";
 
-import { RotateCcwIcon, SparklesIcon, ZapIcon } from "lucide-react";
+import { RotateCcwIcon, SparklesIcon, TriangleAlertIcon, ZapIcon } from "lucide-react";
 import Link from "next/link";
 
+import { CreateDuelPanel } from "@/components/challenges/create-duel-panel";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { LeaderboardPanel } from "@/components/leaderboards/leaderboard-panel";
 import { ShareResultButton } from "@/components/share-result-button";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,12 +21,15 @@ import {
   calculateBlitzAccuracy,
   type BlitzRunSessionState,
 } from "@/lib/game/speed-blitz-run";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { useLeaderboard } from "@/lib/hooks/use-leaderboard";
 import {
   computeGuestPotentialReward,
   estimatePotentialBlitzRank,
 } from "@/lib/progression/guest-potential";
+import { BLITZ_MAX_RUNS_PER_DAY } from "@/lib/progression/speed-blitz";
 import { BlitzSurface } from "./blitz-surface";
 
 interface BlitzResultStateProps {
@@ -70,6 +75,8 @@ export function BlitzResultState({
   onBackToStart,
 }: BlitzResultStateProps) {
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, runKey);
+  useCelebrationConfetti(signedIn && isNewPersonalBest);
   const weeklyBoard = useLeaderboard("speed_blitz", null, { enabled: !signedIn });
   const displayScore = finishResult?.run.score ?? run.score;
   const displayMaxCombo = finishResult?.run.maxCombo ?? run.maxCombo;
@@ -114,8 +121,12 @@ export function BlitzResultState({
 
   return (
     <BlitzSurface wide aria-label="نتيجة التحدّي السريع">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
           {run.endedEarly ? "انتهت الجولة" : "انتهى الوقت!"}
         </h1>
         <Badge variant="default" className="h-7 px-3 text-sm tabular-nums">
@@ -221,6 +232,17 @@ export function BlitzResultState({
             achievementCatalog={achievementCatalog}
           />
 
+          {signedIn && remainingRunsToday === 0 && (
+            <Alert>
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertTitle>
+                بلغتَ الحدّ اليومي (
+                <bdi className="tabular-nums">{BLITZ_MAX_RUNS_PER_DAY}</bdi> جولات) لهذا
+                اليوم، وتتجدّد المحاولات عند منتصف الليل بتوقيت الرياض.
+              </AlertTitle>
+            </Alert>
+          )}
+
           <div className="flex flex-wrap justify-start gap-2">
             <Button
               type="button"
@@ -262,6 +284,18 @@ export function BlitzResultState({
               <Link href="/">الصفحة الرئيسية</Link>
             </Button>
           </div>
+
+          {signedIn && finishResult !== null ? (
+            <CreateDuelPanel
+              signedIn
+              payload={{ game: "speed_blitz", run_id: finishResult.run.runId }}
+            />
+          ) : !signedIn && guestToken !== null ? (
+            <CreateDuelPanel
+              signedIn={false}
+              payload={{ game: "speed_blitz", guest_token: guestToken }}
+            />
+          ) : null}
         </div>
 
         <LeaderboardPanel

@@ -7,18 +7,22 @@ import { ArabicCount } from "@/components/arabic-count";
 import { SudokuBoard } from "@/components/sudoku/sudoku-board";
 import { SudokuKeypad } from "@/components/sudoku/sudoku-keypad";
 import { Alert, AlertTitle } from "@/components/ui/alert";
+import { playPuzzleCue, unlockPuzzleAudio } from "@/lib/audio/puzzle-sound";
 import { verifyDailyStage } from "@/lib/daily/verify-daily-stage";
 import type { DailyStageOutcome, DailySudokuStage } from "@/lib/game/daily-bundle";
 import { isCellEditable } from "@/lib/game/sudoku-core";
 import {
+  applySudokuKeypadDigit,
   clearSudokuCell,
   countSudokuRemainingCells,
   createSudokuBoardState,
-  enterSudokuDigit,
+  hasSudokuBoardProgress,
   isSudokuBoardFilled,
   isSudokuBoardValidComplete,
   resetSudokuBoard,
   selectSudokuCell,
+  supportsSudokuNotes,
+  toggleSudokuNotesMode,
   undoSudokuMove,
   type SudokuBoardState,
 } from "@/lib/game/sudoku-board";
@@ -59,19 +63,64 @@ export function DailySudokuStageView({
 
   const canEditSelected =
     board.selectedIndex !== null && isCellEditable(board.givens, board.selectedIndex);
+  const canToggleNoteOnSelected =
+    canEditSelected &&
+    board.selectedIndex !== null &&
+    (board.grid[board.selectedIndex] ?? 0) === 0;
   const canClearSelected =
     canEditSelected &&
     board.selectedIndex !== null &&
-    (board.grid[board.selectedIndex] ?? 0) !== 0;
+    ((board.grid[board.selectedIndex] ?? 0) !== 0 ||
+      (board.notes[board.selectedIndex]?.length ?? 0) > 0);
   const remainingCells = countSudokuRemainingCells(board);
   const isFilled = isSudokuBoardFilled(board);
+
+  const handleDigitInput = (digit: number) => {
+    noteInteraction(startedAtRef);
+    unlockPuzzleAudio();
+    setErrorMessage(null);
+    setBoard((current) => {
+      const next = applySudokuKeypadDigit(current, digit);
+      if (next !== current) {
+        playPuzzleCue(
+          next.conflicts.length > current.conflicts.length ? "conflict" : "tap",
+        );
+      }
+      return next;
+    });
+  };
+
+  const handleToggleNotesMode = () => {
+    if (!supportsSudokuNotes(board.size)) {
+      return;
+    }
+    noteInteraction(startedAtRef);
+    unlockPuzzleAudio();
+    playPuzzleCue("tap");
+    setBoard((current) => toggleSudokuNotesMode(current));
+  };
+
+  const handleClearInput = () => {
+    noteInteraction(startedAtRef);
+    unlockPuzzleAudio();
+    setErrorMessage(null);
+    setBoard((current) => {
+      const next = clearSudokuCell(current);
+      if (next !== current) {
+        playPuzzleCue("deselect");
+      }
+      return next;
+    });
+  };
 
   const handleSubmit = async () => {
     if (!isFilled || verifying || finishPending) {
       return;
     }
 
+    unlockPuzzleAudio();
     if (!isSudokuBoardValidComplete(board)) {
+      playPuzzleCue("mistake");
       setMistakes((count) => count + 1);
       setErrorMessage(
         "تحتوي الشبكة على أرقام متكررة. راجع الخانات المُعلّمة ثم أعد الإرسال.",
@@ -90,11 +139,13 @@ export function DailySudokuStageView({
       });
 
       if (!valid) {
+        playPuzzleCue("mistake");
         setMistakes((count) => count + 1);
         setErrorMessage("الحل غير مطابق للحل الصحيح. راجع الأرقام وحاول مجددًا.");
         return;
       }
 
+      playPuzzleCue("solve");
       onStageComplete({
         stageIndex: stage.stageIndex,
         game: "sudoku",
@@ -127,22 +178,17 @@ export function DailySudokuStageView({
             board={board}
             onSelectCell={(index) => {
               noteInteraction(startedAtRef);
+              unlockPuzzleAudio();
+              playPuzzleCue("tap");
               setBoard((current) => selectSudokuCell(current, index));
             }}
             onMoveSelection={(next) => {
               noteInteraction(startedAtRef);
               setBoard(next);
             }}
-            onEnterDigit={(digit) => {
-              noteInteraction(startedAtRef);
-              setErrorMessage(null);
-              setBoard((current) => enterSudokuDigit(current, digit));
-            }}
-            onClearCell={() => {
-              noteInteraction(startedAtRef);
-              setErrorMessage(null);
-              setBoard((current) => clearSudokuCell(current));
-            }}
+            onEnterDigit={handleDigitInput}
+            onClearCell={handleClearInput}
+            onToggleNotesMode={handleToggleNotesMode}
           />
 
           {board.conflicts.length > 0 ? (
@@ -184,28 +230,38 @@ export function DailySudokuStageView({
 
           <SudokuKeypad
             size={board.size}
+            notesMode={board.notesMode}
             canEditSelected={canEditSelected}
+            canToggleNoteOnSelected={canToggleNoteOnSelected}
             canClearSelected={canClearSelected}
             canUndo={board.history.length > 0}
-            canReset={
-              board.history.length > 0 ||
-              board.grid.some((value, index) => value !== board.givens[index])
-            }
+            canReset={hasSudokuBoardProgress(board)}
             canSubmit={isFilled && !verifying && !finishPending}
             submitPending={verifying || finishPending}
             hasSubmitError={errorMessage !== null}
-            onDigit={(digit) => {
-              noteInteraction(startedAtRef);
-              setErrorMessage(null);
-              setBoard((current) => enterSudokuDigit(current, digit));
+            onDigit={handleDigitInput}
+            onToggleNotesMode={handleToggleNotesMode}
+            onClear={handleClearInput}
+            onUndo={() => {
+              unlockPuzzleAudio();
+              setBoard((current) => {
+                const next = undoSudokuMove(current);
+                if (next !== current) {
+                  playPuzzleCue("deselect");
+                }
+                return next;
+              });
             }}
-            onClear={() => {
-              noteInteraction(startedAtRef);
-              setErrorMessage(null);
-              setBoard((current) => clearSudokuCell(current));
+            onReset={() => {
+              unlockPuzzleAudio();
+              setBoard((current) => {
+                const next = resetSudokuBoard(current);
+                if (next !== current) {
+                  playPuzzleCue("deselect");
+                }
+                return next;
+              });
             }}
-            onUndo={() => setBoard((current) => undoSudokuMove(current))}
-            onReset={() => setBoard((current) => resetSudokuBoard(current))}
             onSubmit={() => void handleSubmit()}
           />
 

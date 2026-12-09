@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
 import { CheckCircle2Icon, CheckIcon, XIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
+import { useRovingGridNavigation } from "@/lib/hooks/use-roving-grid-navigation";
 import type { LogicCategory, LogicGridSize } from "@/lib/game/logic-grid-core";
 import { logicCellKey, type LogicCellMark } from "@/lib/game/logic-grid-board";
 
@@ -60,41 +60,12 @@ export function LogicPairTable({
   disabled = false,
   onToggleCell,
 }: LogicPairTableProps) {
-  const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isPrimaryPair = catA === 0;
-
-  const moveFocus = (row: number, col: number) => {
-    cellRefs.current[row * size + col]?.focus();
-  };
-
-  const handleCellKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    row: number,
-    col: number,
-  ) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-
-    const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    let nextRow = row;
-    let nextCol = col;
-
-    if (event.key === "ArrowUp") {
-      nextRow = Math.max(0, row - 1);
-    } else if (event.key === "ArrowDown") {
-      nextRow = Math.min(size - 1, row + 1);
-    } else if (event.key === "ArrowRight") {
-      nextCol = isRtl ? Math.max(0, col - 1) : Math.min(size - 1, col + 1);
-    } else if (event.key === "ArrowLeft") {
-      nextCol = isRtl ? Math.min(size - 1, col + 1) : Math.max(0, col - 1);
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    moveFocus(nextRow, nextCol);
-  };
+  const { setItemRef, getItemTabIndex, handleItemFocus, handleItemKeyDown } =
+    useRovingGridNavigation({
+      itemCount: size * size,
+      columns: size,
+    });
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 sm:p-4">
@@ -113,120 +84,129 @@ export function LogicPairTable({
         </div>
       </div>
 
-      <table className="w-full table-fixed border-collapse overflow-hidden rounded-lg border border-border bg-background">
-        <caption className="sr-only">
-          جدول الربط بين {categoryA.label} و{categoryB.label}
-        </caption>
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className={cn(
-                "border-e border-b border-border bg-muted/40 p-1.5 text-center text-xs font-medium leading-snug text-muted-foreground",
-                size === 4 ? "w-16 sm:w-24" : "w-18 sm:w-28",
-              )}
-            >
-              <span className="sr-only">
-                {categoryA.label} مقابل {categoryB.label}
-              </span>
-            </th>
-            {categoryB.items.map((itemB, colIndex) => (
+      <div className="w-full overflow-x-auto rounded-lg border border-border bg-background">
+        <table
+          className={cn(
+            "w-full table-fixed border-collapse bg-background",
+            size === 4
+              ? "min-w-[20rem] min-[390px]:min-w-0"
+              : "min-w-[16rem] min-[360px]:min-w-0",
+          )}
+        >
+          <caption className="sr-only">
+            جدول الربط بين {categoryA.label} و{categoryB.label}
+          </caption>
+          <thead>
+            <tr>
               <th
-                key={itemB}
                 scope="col"
                 className={cn(
-                  "border-b border-border bg-muted/40 px-1 py-2 text-center text-xs font-medium leading-snug text-foreground wrap-break-word",
-                  colIndex < size - 1 && "border-e border-e-border",
+                  "border-e border-b border-border bg-muted/40 p-1.5 text-center text-xs font-medium leading-snug text-muted-foreground",
+                  size === 4 ? "w-16 sm:w-24" : "w-18 sm:w-28",
                 )}
               >
-                {itemB}
+                <span className="sr-only">
+                  {categoryA.label} مقابل {categoryB.label}
+                </span>
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {categoryA.items.map((itemA, rowIndex) => {
-            const isLastRow = rowIndex === size - 1;
-            return (
-              <tr key={itemA}>
+              {categoryB.items.map((itemB, colIndex) => (
                 <th
-                  scope="row"
+                  key={itemB}
+                  scope="col"
                   className={cn(
-                    "border-e border-border bg-muted/25 px-2 py-2 text-start text-xs font-medium leading-snug text-foreground wrap-break-word",
-                    !isLastRow && "border-b border-b-border",
+                    "border-b border-border bg-muted/40 px-1.5 py-2 text-center text-xs font-medium leading-relaxed text-foreground wrap-break-word",
+                    colIndex < size - 1 && "border-e border-e-border",
                   )}
                 >
-                  {itemA}
+                  {itemB}
                 </th>
-                {categoryB.items.map((itemB, colIndex) => {
-                  const isLastCol = colIndex === size - 1;
-                  const mark = grid[rowIndex]?.[colIndex] ?? "unknown";
-                  const cellKey = logicCellKey(catA, rowIndex, catB, colIndex);
-                  const isConflicting = conflictingCells.has(cellKey);
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {categoryA.items.map((itemA, rowIndex) => {
+              const isLastRow = rowIndex === size - 1;
+              return (
+                <tr key={itemA}>
+                  <th
+                    scope="row"
+                    className={cn(
+                      "border-e border-border bg-muted/25 px-2 py-2 text-start text-xs font-medium leading-relaxed text-foreground wrap-break-word",
+                      !isLastRow && "border-b border-b-border",
+                    )}
+                  >
+                    {itemA}
+                  </th>
+                  {categoryB.items.map((itemB, colIndex) => {
+                    const isLastCol = colIndex === size - 1;
+                    const mark = grid[rowIndex]?.[colIndex] ?? "unknown";
+                    const cellKey = logicCellKey(catA, rowIndex, catB, colIndex);
+                    const isConflicting = conflictingCells.has(cellKey);
 
-                  return (
-                    <td
-                      key={`${rowIndex}-${colIndex}`}
-                      className={cn(
-                        "p-0",
-                        !isLastCol && "border-e border-e-border",
-                        !isLastRow && "border-b border-b-border",
-                      )}
-                    >
-                      <button
-                        ref={(element) => {
-                          cellRefs.current[rowIndex * size + colIndex] = element;
-                        }}
-                        type="button"
-                        disabled={disabled}
-                        data-mark={mark}
-                        data-conflict={isConflicting || undefined}
-                        aria-label={cellAriaLabel({
-                          itemALabel: itemA,
-                          itemBLabel: itemB,
-                          mark,
-                          conflicting: isConflicting,
-                        })}
-                        onClick={() => onToggleCell(rowIndex, colIndex)}
-                        onKeyDown={(event) =>
-                          handleCellKeyDown(event, rowIndex, colIndex)
-                        }
+                    return (
+                      <td
+                        key={`${rowIndex}-${colIndex}`}
                         className={cn(
-                          "relative flex min-h-11 w-full touch-manipulation items-center justify-center outline-none select-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-                          mark === "unknown" &&
-                            "bg-card text-muted-foreground/45 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/40",
-                          mark === "yes" &&
-                            "bg-primary/15 font-semibold text-primary [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/20",
-                          mark === "no" &&
-                            "bg-muted/65 text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/80",
-                          isConflicting &&
-                            "z-10 bg-destructive/15 text-destructive ring-2 ring-inset ring-destructive/80",
+                          "p-0",
+                          !isLastCol && "border-e border-e-border",
+                          !isLastRow && "border-b border-b-border",
                         )}
                       >
-                        {isConflicting && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute top-1 start-1 size-1.5 rounded-full bg-destructive"
-                          />
-                        )}
-                        {mark === "yes" ? (
-                          <CheckIcon className="size-5" aria-hidden="true" />
-                        ) : mark === "no" ? (
-                          <XIcon className="size-4" aria-hidden="true" />
-                        ) : (
-                          <span aria-hidden="true" className="text-xs">
-                            ·
-                          </span>
-                        )}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                        <button
+                          ref={setItemRef(rowIndex * size + colIndex)}
+                          type="button"
+                          tabIndex={getItemTabIndex(rowIndex * size + colIndex)}
+                          disabled={disabled}
+                          data-mark={mark}
+                          data-conflict={isConflicting || undefined}
+                          aria-label={cellAriaLabel({
+                            itemALabel: itemA,
+                            itemBLabel: itemB,
+                            mark,
+                            conflicting: isConflicting,
+                          })}
+                          onClick={() => onToggleCell(rowIndex, colIndex)}
+                          onFocus={() => handleItemFocus(rowIndex * size + colIndex)}
+                          onKeyDown={(event) =>
+                            handleItemKeyDown(event, rowIndex * size + colIndex)
+                          }
+                          className={cn(
+                            "relative flex min-h-11 w-full touch-manipulation items-center justify-center outline-none select-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+                            mark === "unknown" &&
+                              "bg-card text-muted-foreground/45 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/40",
+                            mark === "yes" &&
+                              "bg-primary/15 font-semibold text-primary [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/20",
+                            mark === "no" &&
+                              "bg-muted/65 text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/80",
+                            isConflicting &&
+                              "z-10 bg-destructive/15 text-destructive ring-2 ring-inset ring-destructive/80",
+                          )}
+                        >
+                          {isConflicting && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1 start-1 size-1.5 rounded-full bg-destructive"
+                            />
+                          )}
+                          {mark === "yes" ? (
+                            <CheckIcon className="size-5" aria-hidden="true" />
+                          ) : mark === "no" ? (
+                            <XIcon className="size-4" aria-hidden="true" />
+                          ) : (
+                            <span aria-hidden="true" className="text-xs">
+                              ·
+                            </span>
+                          )}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

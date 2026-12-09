@@ -22,33 +22,13 @@ export function DailyPrefetchFallback() {
     <DailySurface wide aria-busy="true" aria-label="لغز اليوم">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-2xl font-bold leading-snug">لغز اليوم</p>
-        <Skeleton className="h-5 w-14 rounded-full" aria-hidden="true" />
+        <Skeleton className="h-5 w-14 rounded-4xl" aria-hidden="true" />
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة الست
         بصعوبة موزونة (سهل ← صعب ← متوسط وهكذا).
       </p>
-      <Skeleton className="h-19.5 w-full rounded-lg lg:hidden" aria-hidden="true" />
-      <div className="hidden lg:grid lg:grid-cols-6 lg:gap-2" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-15 rounded-lg" />
-        ))}
-      </div>
-      <div className="flex flex-col gap-4 rounded-xl border bg-card/60 p-3.5 sm:p-6">
-        <div
-          className="flex items-center justify-between border-b pb-3"
-          aria-hidden="true"
-        >
-          <Skeleton className="h-7 w-44" />
-          <Skeleton className="h-6 w-20 rounded-full" />
-        </div>
-        <div className="flex min-h-104 flex-col justify-between gap-4">
-          <DailyLoadingState />
-        </div>
-        <div className="flex justify-center border-t pt-3" aria-hidden="true">
-          <Skeleton className="h-11 w-32 rounded-lg" />
-        </div>
-      </div>
+      <DailyLoadingState />
     </DailySurface>
   );
 }

@@ -15,6 +15,7 @@ import {
   matrixRunXp,
   nBackSessionXp,
   reverseRecallSessionXp,
+  rootsSessionXp,
   SUDOKU_SOLVE_XP,
   WORD_CONNECTIONS_LOSS_XP,
   wordConnectionsWinXp,
@@ -42,7 +43,13 @@ export type GuestFinishedRunFacts =
       readonly levelsCompleted: number;
       readonly bestLength: number;
     }
-  | { readonly game: "speed_blitz"; readonly score: number; readonly maxCombo: number };
+  | { readonly game: "speed_blitz"; readonly score: number; readonly maxCombo: number }
+  | {
+      readonly game: "roots";
+      readonly outcome: "win" | "loss";
+      readonly stagesPassed: number;
+      readonly mistakes: number;
+    };
 
 export interface GuestPotentialRewardSummary {
   readonly baseXp: number;
@@ -88,6 +95,9 @@ export function computeGuestPotentialReward(
     case "speed_blitz":
       baseXp = blitzRunXp(facts.score, facts.maxCombo);
       break;
+    case "roots":
+      baseXp = rootsSessionXp(facts.outcome, facts.stagesPassed, facts.mistakes);
+      break;
   }
 
   let dailyChallengeBonusXp = 0;
@@ -95,7 +105,9 @@ export function computeGuestPotentialReward(
     const challenges = getDailyChallengesForDate(riyadhToday);
     const qualifies = challengeQualifiesResult(challenges, {
       game: facts.game,
-      ...(facts.game === "word_connections" ? { solved: facts.outcome === "win" } : {}),
+      ...(facts.game === "word_connections" || facts.game === "roots"
+        ? { solved: facts.outcome === "win" }
+        : {}),
       ...(facts.game === "matrix" ? { bestLevel: facts.bestLevel } : {}),
       ...(facts.game === "n_back" ? { accuracy: facts.accuracy } : {}),
       ...(facts.game === "reverse_recall" ? { bestLength: facts.bestLength } : {}),

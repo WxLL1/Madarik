@@ -278,6 +278,20 @@ function buildGameBestForRow(
         playsText,
         detailBadges: [],
       };
+    case "roots":
+      return {
+        hasData: true,
+        primaryMetric: {
+          prefix: "الجولات الفائزة:",
+          numberText: formatWesternInteger(row.solves),
+          suffix: null,
+        },
+        playsText,
+        detailBadges:
+          row.bestScore > 0
+            ? [{ text: `أفضل رصيد: ${row.bestScore}/15`, bidi: true }]
+            : [],
+      };
   }
 }
 

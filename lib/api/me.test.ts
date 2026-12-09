@@ -346,4 +346,36 @@ describe("getSpeedBlitzProgress", () => {
       unlocked: {},
     });
   });
+
+  it("expands sparse recent_days into 90 calendar days and maps game_averages cleanly", () => {
+    const response = meResponseSchema.parse(
+      buildMeResponse({
+        ...EMPTY_INPUT,
+        today: "2026-12-09",
+        recentDays: [{ day: "2026-12-09", plays: 3, xp: 145 }],
+        gameAverages: [
+          {
+            game: "word_connections",
+            plays: 4,
+            avg_time_ms: 82_000,
+            avg_score: null,
+            avg_accuracy: 75,
+          },
+        ],
+      }),
+    );
+
+    expect(response.recentDays).toHaveLength(90);
+    expect(response.recentDays[0]).toEqual({ day: "2026-09-11", plays: 0, xp: 0 });
+    expect(response.recentDays[89]).toEqual({ day: "2026-12-09", plays: 3, xp: 145 });
+    expect(response.gameAverages).toEqual([
+      {
+        game: "word_connections",
+        plays: 4,
+        avgTimeMs: 82_000,
+        avgScore: null,
+        avgAccuracy: 75,
+      },
+    ]);
+  });
 });

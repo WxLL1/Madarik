@@ -45,8 +45,8 @@ describe("Schema.org JSON-LD builders", () => {
     expect(JSON.stringify(website)).not.toContain("SearchAction");
   });
 
-  it("builds VideoGame, BreadcrumbList, and synced FAQPage for all 8 games", () => {
-    expect(GAME_GUIDE_LIST).toHaveLength(8);
+  it("builds VideoGame, BreadcrumbList, and synced FAQPage for all 9 games", () => {
+    expect(GAME_GUIDE_LIST).toHaveLength(9);
 
     for (const guide of GAME_GUIDE_LIST) {
       const ogSlug = guide.key === "daily" ? "daily" : guide.key;

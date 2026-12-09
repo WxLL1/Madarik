@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   CheckCircle2Icon,
   DownloadIcon,
@@ -30,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
@@ -79,6 +79,9 @@ export function ProfileAccountLifecycle({
 }: ProfileAccountLifecycleProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const deleteInputId = useId();
+  const deleteHintId = useId();
+  const deleteErrorId = useId();
 
   const [linkingProvider, setLinkingProvider] = useState<SocialProvider | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -366,29 +369,40 @@ export function ProfileAccountLifecycle({
             </label>
 
             <Field>
-              <FieldLabel htmlFor="delete-account-confirmation">
+              <FieldLabel htmlFor={deleteInputId}>
                 للتأكيد، اكتب: <bdi>{DELETE_ACCOUNT_CONFIRMATION_PHRASE}</bdi>
               </FieldLabel>
               <Input
-                id="delete-account-confirmation"
+                id={deleteInputId}
                 name="deleteConfirmation"
                 type="text"
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                className="h-11"
                 value={confirmation}
+                aria-invalid={
+                  (deleteError !== null && !isDeleteConfirmationValid(confirmation)) ||
+                  undefined
+                }
+                aria-describedby={
+                  [deleteHintId, deleteError !== null ? deleteErrorId : null]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
                 onChange={(event) => {
                   setConfirmation(event.target.value);
                   setDeleteError(null);
                 }}
                 disabled={deleting}
               />
+              <FieldDescription id={deleteHintId} className="text-xs">
+                اكتب العبارة كما هي لتفعيل زر الحذف النهائي.
+              </FieldDescription>
             </Field>
           </div>
 
           {deleteError !== null && (
-            <Alert variant="destructive">
+            <Alert id={deleteErrorId} variant="destructive">
               <TriangleAlertIcon aria-hidden="true" />
               <AlertDescription className="flex flex-col gap-2 leading-relaxed">
                 <span>{deleteError}</span>

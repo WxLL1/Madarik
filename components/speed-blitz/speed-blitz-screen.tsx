@@ -21,6 +21,7 @@ import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { BLITZ_MAX_RUNS_PER_DAY } from "@/lib/progression/speed-blitz";
 import { markPwaGameCompleted } from "@/lib/pwa/install-state";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import { BlitzStateFetchError } from "@/lib/speed-blitz/fetch-blitz-state";
 import {
   useBlitzAnswer,
@@ -137,6 +138,7 @@ export function SpeedBlitzScreen() {
                 session: finishBlitzRunSession(previous.session, { endedEarly }),
               },
         );
+        playPuzzleCue("blitzEnd");
         trackGameFinished({
           game: "speed_blitz",
           signedIn: false,
@@ -158,6 +160,7 @@ export function SpeedBlitzScreen() {
               session: finishBlitzRunSession(previous.session, { endedEarly }),
             },
       );
+      playPuzzleCue("blitzEnd");
       markPwaGameCompleted();
       setFinishingTransition(false);
 
@@ -230,6 +233,7 @@ export function SpeedBlitzScreen() {
       const instanceId = instanceCounterRef.current;
       instanceCounterRef.current += 1;
 
+      playPuzzleCue("step");
       commitActiveRun({
         instanceId,
         session: createBlitzRunSession({
@@ -293,6 +297,11 @@ export function SpeedBlitzScreen() {
             questionId,
             answer,
           });
+
+          playPuzzleCue(
+            outcome.ack.correct ? "blitzCorrect" : "blitzWrong",
+            outcome.ack.correct ? { combo: outcome.ack.combo } : undefined,
+          );
 
           commitActiveRun((previous) => {
             if (previous === null || previous.instanceId !== current.instanceId) {

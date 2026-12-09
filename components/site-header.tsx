@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "cn";
 
 import { AccountMenu } from "@/components/auth/account-menu";
+import { AudioToggle } from "@/components/audio-toggle";
 import { MadarikMark } from "@/components/madarik-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -16,12 +17,13 @@ const DESKTOP_NAV_LINKS = [
   { href: "/about", label: "عن مدارك" },
 ] as const;
 
-function DesktopNavLinksList({ activePathname }: { readonly activePathname: string | null }) {
+function DesktopNavLinksList({
+  activePathname,
+}: {
+  readonly activePathname: string | null;
+}) {
   return (
-    <nav
-      aria-label="التنقّل الرئيسي"
-      className="ms-4 hidden items-center gap-1 md:flex"
-    >
+    <nav aria-label="التنقّل الرئيسي" className="ms-4 hidden items-center gap-1 md:flex">
       {DESKTOP_NAV_LINKS.map((item) => {
         const isActive =
           activePathname !== null &&
@@ -78,12 +80,13 @@ export function SiteHeader({
         <Link
           href="/about"
           prefetch={false}
-          className="ms-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:px-2 sm:text-sm md:hidden"
+          className="ms-auto hidden min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1 text-xs text-muted-foreground outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring min-[360px]:inline-flex sm:px-2 sm:text-sm md:hidden"
         >
           عن مدارك
         </Link>
 
-        <div className="flex items-center gap-1 sm:gap-2 md:ms-auto">
+        <div className="ms-auto flex items-center gap-0.5 min-[360px]:ms-0 min-[360px]:gap-1 sm:gap-2 md:ms-auto">
+          <AudioToggle />
           <ThemeToggle />
           {accountMenu ?? <AccountMenu />}
         </div>

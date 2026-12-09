@@ -3,10 +3,13 @@
 import { CheckCircle2Icon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
 
+import { CreateDuelPanel } from "@/components/challenges/create-duel-panel";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { ShareResultButton } from "@/components/share-result-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import type { GameResultSummary } from "@/lib/api/game-result";
 import type { MeResponse } from "@/lib/api/me";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
@@ -48,6 +51,8 @@ export function LogicResultState({
   onPlayNext,
 }: LogicResultStateProps) {
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, `logic-result:${puzzleId}`);
+  useCelebrationConfetti(true);
   const hasProof = guestStartToken !== null && mapping !== null;
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
     enabled: !signedIn && hasProof,
@@ -71,7 +76,13 @@ export function LogicResultState({
   return (
     <LogicSurface aria-label="نتيجة الألغاز المنطقية">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">الألغاز المنطقية</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          الألغاز المنطقية
+        </h1>
         <Badge variant="secondary" className="tabular-nums">
           <bdi>
             {size}×{size}
@@ -140,6 +151,18 @@ export function LogicResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
+
+      {mapping !== null && (
+        <CreateDuelPanel
+          signedIn={signedIn}
+          payload={{
+            game: "logic_grid",
+            puzzle_id: puzzleId,
+            mapping,
+            time_ms: elapsedMs,
+          }}
+        />
+      )}
     </LogicSurface>
   );
 }

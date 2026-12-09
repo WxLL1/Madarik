@@ -7,10 +7,17 @@ import {
   trackDailyStageCompleted,
   trackDailyStageSkipped,
   trackDailyStarted,
+  trackDuelCompleted,
+  trackDuelCreated,
+  trackDuelOpened,
   trackFirstVisit,
   trackGameFinished,
   trackGameStarted,
+  trackLeagueCreated,
+  trackLeagueInviteShared,
+  trackLeagueJoined,
   trackMatrixPlayed,
+  trackPushOptIn,
   trackPwaInstallAction,
   trackShareClicked,
 } from "./track-analytics-event";
@@ -319,5 +326,68 @@ describe("trackAnalyticsEvent", () => {
     // Let the rejected promise settle; nothing may surface as unhandled.
     await Promise.resolve();
     await Promise.resolve();
+  });
+
+  it("posts E9.1 duel lifecycle events without PII", () => {
+    const createdOpts = createOptions();
+    trackDuelCreated({ game: "speed_blitz", signedIn: true }, createdOpts);
+    expectPosted(createdOpts, {
+      anonId: ANON_ID,
+      event: "duel_created",
+      props: { game: "speed_blitz", signedIn: true },
+    });
+
+    const openedOpts = createOptions();
+    trackDuelOpened({ game: "sudoku", signedIn: false }, openedOpts);
+    expectPosted(openedOpts, {
+      anonId: ANON_ID,
+      event: "duel_opened",
+      props: { game: "sudoku", signedIn: false },
+    });
+
+    const completedOpts = createOptions();
+    trackDuelCompleted(
+      { game: "logic_grid", outcome: "challenger", signedIn: true },
+      completedOpts,
+    );
+    expectPosted(completedOpts, {
+      anonId: ANON_ID,
+      event: "duel_completed",
+      props: { game: "logic_grid", outcome: "challenger", signedIn: true },
+    });
+  });
+
+  it("tracks league lifecycle and invite sharing events", () => {
+    const createdOpts = createOptions();
+    trackLeagueCreated(createdOpts);
+    expectPosted(createdOpts, {
+      anonId: ANON_ID,
+      event: "league_created",
+      props: {},
+    });
+
+    const joinedOpts = createOptions();
+    trackLeagueJoined(joinedOpts);
+    expectPosted(joinedOpts, {
+      anonId: ANON_ID,
+      event: "league_joined",
+      props: {},
+    });
+
+    const sharedOpts = createOptions();
+    trackLeagueInviteShared(sharedOpts);
+    expectPosted(sharedOpts, {
+      anonId: ANON_ID,
+      event: "league_invite_shared",
+      props: {},
+    });
+
+    const pushOpts = createOptions();
+    trackPushOptIn({ action: "subscribed", surface: "streak_prompt" }, pushOpts);
+    expectPosted(pushOpts, {
+      anonId: ANON_ID,
+      event: "push_opt_in",
+      props: { action: "subscribed", surface: "streak_prompt" },
+    });
   });
 });

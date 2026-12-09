@@ -125,6 +125,30 @@ export const ARABIC_COUNT_UNITS = {
     many: "مرحلةً",
     hundred: "مرحلة",
   },
+  mistake: {
+    one: "خطأ واحد",
+    two: "خطآن",
+    twoOblique: "خطأين",
+    few: "أخطاء",
+    many: "خطأً",
+    hundred: "خطأ",
+  },
+  member: {
+    one: "عضو واحد",
+    two: "عضوان",
+    twoOblique: "عضوين",
+    few: "أعضاء",
+    many: "عضوًا",
+    hundred: "عضو",
+  },
+  point: {
+    one: "نقطة واحدة",
+    two: "نقطتان",
+    twoOblique: "نقطتين",
+    few: "نقاط",
+    many: "نقطةً",
+    hundred: "نقطة",
+  },
 } as const satisfies Record<string, ArabicCountForms>;
 
 export type ArabicCountUnit = keyof typeof ARABIC_COUNT_UNITS;

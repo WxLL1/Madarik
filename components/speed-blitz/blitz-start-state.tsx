@@ -81,10 +81,10 @@ export function BlitzStartState({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8">
         <div className="flex flex-col gap-5">
-          {signedIn ? (
-            statsPending ? (
-              <Skeleton className="h-24 w-full rounded-xl" aria-hidden="true" />
-            ) : stateErrorCode !== null ? (
+          {statsPending ? (
+            <Skeleton className="h-24 w-full rounded-xl" aria-hidden="true" />
+          ) : signedIn ? (
+            stateErrorCode !== null ? (
               <div className="flex flex-col gap-2">
                 <Alert variant="destructive">
                   <TriangleAlertIcon aria-hidden="true" />

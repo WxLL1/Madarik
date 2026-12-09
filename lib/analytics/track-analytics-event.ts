@@ -6,6 +6,7 @@ import {
   type AnalyticsShareTarget,
   type AuthCtaSurface,
 } from "@/lib/api/event-schemas";
+import type { DuelComparisonResult } from "@/lib/game/friend-challenge";
 import type { DailyStageDifficulty, DailyStageGame } from "@/lib/game/daily-constants";
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import type { GameKey } from "@/lib/progression/daily-challenges";
@@ -341,6 +342,55 @@ export function trackPwaInstallAction(
     },
     options,
   );
+}
+
+export type DuelAnalyticsGame = "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
+
+export function trackDuelCreated(
+  input: { readonly game: DuelAnalyticsGame; readonly signedIn: boolean },
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch({ event: "duel_created", props: input }, options);
+}
+
+export function trackDuelOpened(
+  input: { readonly game: DuelAnalyticsGame; readonly signedIn: boolean },
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch({ event: "duel_opened", props: input }, options);
+}
+
+export function trackDuelCompleted(
+  input: {
+    readonly game: DuelAnalyticsGame;
+    readonly outcome: DuelComparisonResult["winner"];
+    readonly signedIn: boolean;
+  },
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch({ event: "duel_completed", props: input }, options);
+}
+
+export function trackLeagueCreated(options: TrackAnalyticsEventOptions = {}): void {
+  dispatch({ event: "league_created", props: {} }, options);
+}
+
+export function trackLeagueJoined(options: TrackAnalyticsEventOptions = {}): void {
+  dispatch({ event: "league_joined", props: {} }, options);
+}
+
+export function trackLeagueInviteShared(options: TrackAnalyticsEventOptions = {}): void {
+  dispatch({ event: "league_invite_shared", props: {} }, options);
+}
+
+export function trackPushOptIn(
+  input: {
+    readonly action: "subscribed" | "updated" | "unsubscribed" | "dismissed";
+    readonly surface: "profile" | "streak_prompt";
+  },
+  options: TrackAnalyticsEventOptions = {},
+): void {
+  dispatch({ event: "push_opt_in", props: input }, options);
 }
 
 /** Legacy Matrix event preserved for backwards compatibility. */

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CheckIcon, DeleteIcon, EraserIcon, HeartIcon } from "lucide-react";
 import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   REVERSE_RECALL_LIVES,
   REVERSE_RECALL_MAX_LENGTH,
@@ -14,7 +15,10 @@ import {
   type ReverseRecallDigit,
   type ReverseRecallGameState,
 } from "@/lib/game/reverse-recall";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { ReverseRecallSurface } from "./reverse-recall-surface";
+
+const REVERSE_WRONG_BREATH_MS = 700;
 
 interface ReverseRecallPlayStageProps {
   readonly sessionId: number;
@@ -48,14 +52,63 @@ export function ReverseRecallPlayStage({
   onExit,
 }: ReverseRecallPlayStageProps) {
   const reducedMotion = useReducedMotion() === true;
+  const roundKey = `${sessionId}-${game.attempts}`;
+  const shouldHoldBreath =
+    game.status === "playing" &&
+    game.phase === "display" &&
+    game.lastRound !== null &&
+    !game.lastRound.correct;
+  const [clearedBreathKey, setClearedBreathKey] = useState<string | null>(null);
+  const inBreathPause = shouldHoldBreath && clearedBreathKey !== roundKey;
+
   const isDisplayPhase = game.phase === "display";
+  const isSequenceVisible = isDisplayPhase && !inBreathPause;
   const isInputPhase = game.phase === "input";
   const canSubmit = canSubmitReverseRecallInput(game);
   const hasInput = isInputPhase && game.input.length > 0;
   const canAppend = isInputPhase && game.input.length < game.sequence.length;
+  const headingRef = useFocusOnTransition(true, sessionId);
+
+  const handleDigitInput = useCallback(
+    (digit: ReverseRecallDigit) => {
+      if (!canAppend) {
+        return;
+      }
+      playPuzzleCue("tap");
+      onDigit(digit);
+    },
+    [canAppend, onDigit],
+  );
+
+  const handleBackspaceInput = useCallback(() => {
+    if (!hasInput) {
+      return;
+    }
+    playPuzzleCue("deselect");
+    onBackspace();
+  }, [hasInput, onBackspace]);
+
+  const handleClearInput = useCallback(() => {
+    if (!hasInput) {
+      return;
+    }
+    playPuzzleCue("deselect");
+    onClear();
+  }, [hasInput, onClear]);
 
   useEffect(() => {
-    if (game.status !== "playing" || game.phase !== "display") {
+    if (!inBreathPause) {
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setClearedBreathKey(roundKey),
+      REVERSE_WRONG_BREATH_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [inBreathPause, roundKey]);
+
+  useEffect(() => {
+    if (game.status !== "playing" || game.phase !== "display" || inBreathPause) {
       return;
     }
 
@@ -67,6 +120,7 @@ export function ReverseRecallPlayStage({
     game.phase,
     game.attempts,
     game.displayDurationMs,
+    inBreathPause,
     onHideSequence,
   ]);
 
@@ -93,19 +147,19 @@ export function ReverseRecallPlayStage({
 
       if (event.key >= "0" && event.key <= "9") {
         event.preventDefault();
-        onDigit(Number(event.key) as ReverseRecallDigit);
+        handleDigitInput(Number(event.key) as ReverseRecallDigit);
         return;
       }
 
       if (event.key === "Backspace") {
         event.preventDefault();
-        onBackspace();
+        handleBackspaceInput();
         return;
       }
 
       if (event.key === "Escape") {
         event.preventDefault();
-        onClear();
+        handleClearInput();
         return;
       }
 
@@ -121,7 +175,15 @@ export function ReverseRecallPlayStage({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [game.status, game.phase, canSubmit, onDigit, onBackspace, onClear, onSubmit]);
+  }, [
+    game.status,
+    game.phase,
+    canSubmit,
+    handleDigitInput,
+    handleBackspaceInput,
+    handleClearInput,
+    onSubmit,
+  ]);
 
   const previousRoundFeedback =
     isDisplayPhase && game.lastRound !== null
@@ -143,8 +205,15 @@ export function ReverseRecallPlayStage({
 
   return (
     <ReverseRecallSurface aria-label="جلسة الاستدعاء العكسي">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-lg font-bold leading-snug outline-none"
+          >
+            الاستدعاء العكسي
+          </h1>
           <Badge variant="secondary" className="tabular-nums">
             الطول <bdi>{game.length}</bdi>
           </Badge>
@@ -205,12 +274,34 @@ export function ReverseRecallPlayStage({
       <LazyMotion features={domAnimation}>
         <div className="relative flex min-h-40 flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-6">
           <p className="text-xs font-medium leading-relaxed text-muted-foreground">
-            {isDisplayPhase
-              ? "احفظ الأرقام من اليسار إلى اليمين:"
-              : "أدخل الأرقام بالترتيب العكسي:"}
+            {inBreathPause
+              ? "استعدّ لمشاهدة التسلسل الجديد…"
+              : isSequenceVisible
+                ? "احفظ الأرقام من اليسار إلى اليمين:"
+                : "أدخل الأرقام بالترتيب العكسي:"}
           </p>
 
-          {isDisplayPhase ? (
+          {inBreathPause ? (
+            <div
+              dir="ltr"
+              aria-hidden="true"
+              className="flex flex-wrap justify-center gap-2 opacity-60"
+            >
+              {game.sequence.map((_, index) => (
+                <div
+                  key={`breath-${index}`}
+                  className="flex w-10 flex-col items-center justify-center rounded-lg border border-border bg-background py-2 sm:w-12"
+                >
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    <bdi className="tabular-nums">{index + 1}</bdi>
+                  </span>
+                  <span className="text-2xl font-bold leading-snug text-muted-foreground select-none">
+                    ·
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : isSequenceVisible ? (
             <m.div
               key={`${sessionId}-${game.attempts}-display`}
               dir="ltr"
@@ -273,7 +364,10 @@ export function ReverseRecallPlayStage({
                       {enteredDigit !== undefined ? (
                         <bdi className="tabular-nums">{enteredDigit}</bdi>
                       ) : (
-                        <span aria-hidden="true" className="select-none text-transparent">
+                        <span
+                          aria-hidden="true"
+                          className="select-none text-transparent"
+                        >
                           0
                         </span>
                       )}
@@ -284,7 +378,7 @@ export function ReverseRecallPlayStage({
             </div>
           )}
 
-          {isDisplayPhase && (
+          {isSequenceVisible && (
             <div
               aria-hidden="true"
               className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
@@ -313,13 +407,17 @@ export function ReverseRecallPlayStage({
 
       {/* Screen-reader live region: exposes digits only while visible in display phase. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {isDisplayPhase
-          ? `تسلسل من ${game.sequence.length} أرقام: ${game.sequence.join("، ")}.`
-          : `اختفى التسلسل. أدخل ${game.sequence.length} أرقام بالترتيب العكسي.`}
+        {inBreathPause
+          ? "إجابة غير صحيحة. استعدّ، يظهر التسلسل الجديد بعد لحظة."
+          : isSequenceVisible
+            ? `تسلسل من ${game.sequence.length} أرقام: ${game.sequence.join("، ")}.`
+            : `اختفى التسلسل. أدخل ${game.sequence.length} أرقام بالترتيب العكسي.`}
       </p>
 
       <p className="text-center text-sm leading-relaxed text-muted-foreground">
-        {isDisplayPhase ? (
+        {inBreathPause ? (
+          "يستعدّ التسلسل الجديد…"
+        ) : isSequenceVisible ? (
           "راقب التسلسل، سيختفي تلقائيًا بعد لحظات."
         ) : (
           <>
@@ -344,7 +442,7 @@ export function ReverseRecallPlayStage({
               variant="outline"
               size="lg"
               disabled={!canAppend}
-              onClick={() => onDigit(digit)}
+              onClick={() => handleDigitInput(digit)}
               aria-label={`إدخال الرقم ${digit}`}
               className="h-12 text-base font-semibold"
             >
@@ -353,14 +451,14 @@ export function ReverseRecallPlayStage({
           ))}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="outline"
             size="lg"
             disabled={!hasInput}
-            onClick={onBackspace}
-            className="h-11 flex-1"
+            onClick={handleBackspaceInput}
+            className="h-11 min-w-28 flex-1"
           >
             <DeleteIcon data-icon="inline-start" aria-hidden="true" />
             حذف
@@ -370,8 +468,8 @@ export function ReverseRecallPlayStage({
             variant="outline"
             size="lg"
             disabled={!hasInput}
-            onClick={onClear}
-            className="h-11 flex-1"
+            onClick={handleClearInput}
+            className="h-11 min-w-28 flex-1"
           >
             <EraserIcon data-icon="inline-start" aria-hidden="true" />
             مسح الكل
@@ -390,7 +488,8 @@ export function ReverseRecallPlayStage({
         </Button>
 
         <p className="hidden text-center text-xs leading-relaxed text-muted-foreground lg:block">
-          يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi> للإرسال.
+          يمكنك كتابة الأرقام مباشرة من لوحة المفاتيح والضغط على <bdi>Enter</bdi>{" "}
+          للإرسال.
         </p>
       </div>
     </ReverseRecallSurface>

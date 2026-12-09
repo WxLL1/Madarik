@@ -143,9 +143,9 @@ describe("formatProfileDate", () => {
 });
 
 describe("formatProfileGameBests", () => {
-  it("formats all 8 canonical games with honest empty states when unplayed", () => {
+  it("formats all 9 canonical games with honest empty states when unplayed", () => {
     const emptyBests = formatProfileGameBests([]);
-    expect(emptyBests).toHaveLength(8);
+    expect(emptyBests).toHaveLength(9);
     expect(emptyBests.map((item) => item.game)).toEqual([
       "daily_puzzle",
       "word_connections",
@@ -154,6 +154,7 @@ describe("formatProfileGameBests", () => {
       "logic_grid",
       "n_back",
       "reverse_recall",
+      "roots",
       "speed_blitz",
     ]);
     for (const item of emptyBests) {

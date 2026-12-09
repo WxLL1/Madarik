@@ -17,7 +17,6 @@ export function getMadarikManifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
     background_color: MADARIK_THEME_COLOR_LIGHT,
     theme_color: MADARIK_THEME_COLOR_LIGHT,
     categories: ["games", "puzzle", "entertainment"],

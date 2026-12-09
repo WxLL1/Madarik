@@ -15,6 +15,7 @@ const FOOTER_GAME_LINKS = [
   { href: "/logic-grid", label: "الألغاز المنطقية", bidi: false },
   { href: "/n-back", label: "N-Back", bidi: true },
   { href: "/reverse-recall", label: "الاستدعاء العكسي", bidi: false },
+  { href: "/roots", label: "شبكة الجذور", bidi: false },
 ] as const;
 
 export function SiteFooter() {
@@ -23,6 +24,7 @@ export function SiteFooter() {
 
   const platformLinks = [
     { href: "/", label: "الصفحة الرئيسية" },
+    { href: "/leagues", label: "الأندية الخاصة" },
     ...(signedIn ? [{ href: "/profile", label: "الملف الشخصي" }] : []),
     { href: "/about", label: "عن مدارك" },
   ] as const;

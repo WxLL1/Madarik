@@ -55,14 +55,22 @@ export function DailyStepper({
               const isCurrent =
                 stage.stageIndex === currentStageIndex && done === undefined;
               const label = DAILY_STAGE_GAME_LABELS[stage.game];
+              const statusLabel =
+                done !== undefined
+                  ? done.passed
+                    ? "مكتملة بنجاح"
+                    : "غير مكتملة"
+                  : isCurrent
+                    ? "المرحلة الحالية"
+                    : "قادمة";
 
               return (
                 <li
                   key={stage.stageIndex}
                   aria-current={isCurrent ? "step" : undefined}
-                  aria-label={`المرحلة ${stage.stageIndex + 1}: ${label}`}
+                  aria-label={`المرحلة ${stage.stageIndex + 1}: ${label} — ${statusLabel}`}
                   className={cn(
-                    "flex h-7 items-center justify-center gap-1 rounded-md border text-[11px] font-medium",
+                    "flex h-8 items-center justify-center gap-1 rounded-md border text-xs font-medium leading-relaxed",
                     isCurrent
                       ? "border-primary bg-primary/12 text-foreground"
                       : done !== undefined
@@ -97,11 +105,20 @@ export function DailyStepper({
           const isCurrent =
             stage.stageIndex === currentStageIndex && done === undefined;
           const label = DAILY_STAGE_GAME_LABELS[stage.game];
+          const statusLabel =
+            done !== undefined
+              ? done.passed
+                ? "مكتملة بنجاح"
+                : "غير مكتملة"
+              : isCurrent
+                ? "المرحلة الحالية"
+                : "قادمة";
 
           return (
             <li
               key={stage.stageIndex}
               aria-current={isCurrent ? "step" : undefined}
+              aria-label={`المرحلة ${stage.stageIndex + 1}: ${label} — ${statusLabel}`}
               className={cn(
                 "flex flex-col gap-1.5 rounded-lg border px-3 py-2 text-xs",
                 isCurrent
@@ -120,19 +137,19 @@ export function DailyStepper({
                   done.passed ? (
                     <CheckCircle2Icon
                       className="size-4 shrink-0 text-primary"
-                      aria-label="ناجحة"
+                      aria-hidden="true"
                     />
                   ) : (
                     <MinusCircleIcon
                       className="size-4 shrink-0 text-muted-foreground"
-                      aria-label="غير مكتملة"
+                      aria-hidden="true"
                     />
                   )
                 ) : null}
               </div>
               <DailyDifficultyBadge
                 difficulty={stage.difficulty}
-                className="self-start text-[11px]"
+                className="self-start text-xs"
               />
             </li>
           );

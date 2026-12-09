@@ -30,6 +30,8 @@ import {
 } from "@/lib/game/daily-bundle";
 import { getNextRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { buildDailyShareText, formatElapsedTime } from "@/lib/game/share";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { useMe } from "@/lib/hooks/use-me";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
@@ -41,37 +43,12 @@ interface DailyResultStateProps {
   readonly record: DailyRecord;
   readonly payload: DailyBundlePayload | null;
   readonly signedIn: boolean;
+  readonly finishPending?: boolean;
   readonly finishSummary?: GameResultSummary | null;
   readonly guestClaimSubmission?: GuestProofSubmission | null;
   readonly achievementCatalog?: MeResponse["achievements"];
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly onRetryFinish?: () => void;
-}
-
-const RAMP_VARIABLES = ["--d1", "--d2", "--d3", "--d4"] as const;
-
-function readRampColors(): string[] {
-  const styles = getComputedStyle(document.documentElement);
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    return [];
-  }
-
-  return RAMP_VARIABLES.flatMap((name) => {
-    const value = styles.getPropertyValue(name).trim();
-    if (value.length === 0) {
-      return [];
-    }
-
-    context.clearRect(0, 0, 1, 1);
-    context.fillStyle = value;
-    context.fillRect(0, 0, 1, 1);
-    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-    return alpha === 0 ? [] : [`rgb(${red} ${green} ${blue})`];
-  });
 }
 
 function medalBadgeStyle(tier: DailyMedalTier): {
@@ -186,6 +163,7 @@ export function DailyResultState({
   record,
   payload,
   signedIn,
+  finishPending = false,
   finishSummary = null,
   guestClaimSubmission = null,
   achievementCatalog,
@@ -195,6 +173,8 @@ export function DailyResultState({
   const me = useMe();
   const stagesPassed = record.completedStages.filter((stage) => stage.passed).length;
   const won = record.status === "won";
+  const headingRef = useFocusOnTransition(true, `daily-result:${puzzleDate}`);
+  useCelebrationConfetti(won);
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
     enabled: !signedIn && guestClaimSubmission !== null,
     game: "daily_puzzle",
@@ -210,37 +190,16 @@ export function DailyResultState({
   const badgeStyle = medalBadgeStyle(medal.tier);
   const userTimezone = signedIn ? (me.data?.profile.timezone ?? null) : null;
 
-  useEffect(() => {
-    if (!won) {
-      return;
-    }
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    let cancelled = false;
-    void import("canvas-confetti").then(({ default: confetti }) => {
-      if (cancelled) {
-        return;
-      }
-      confetti({
-        particleCount: 120,
-        spread: 75,
-        origin: { y: 0.6 },
-        colors: readRampColors(),
-      });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [won]);
-
   return (
     <DailySurface wide aria-label="نتيجة لغز اليوم">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          لغز اليوم
+        </h1>
         {payload !== null && (
           <Badge variant="secondary" className="tabular-nums">
             رقم <bdi>{payload.number}</bdi>
@@ -271,6 +230,8 @@ export function DailyResultState({
           <GameProgressionSummary
             signedIn={signedIn}
             summary={finishSummary}
+            finishPending={finishPending}
+            pendingMessage="جارٍ حفظ نتيجة لغز اليوم…"
             fallbackStreak={me.data?.streak ?? null}
             streakLastDay={
               finishSummary !== null ? puzzleDate : (me.data?.streak.lastDay ?? null)

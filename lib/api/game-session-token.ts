@@ -38,6 +38,7 @@ export const CLIENT_SCORED_GAMES = [
   "reverse_recall",
   "word_connections",
   "daily_puzzle",
+  "roots",
 ] as const;
 
 export type ClientScoredGameKey = (typeof CLIENT_SCORED_GAMES)[number];
@@ -60,6 +61,7 @@ const gameSessionTokenPayloadSchema = z.strictObject({
     .min(0)
     .max(DAILY_STAGE_COUNT - 1)
     .optional(),
+  rootIds: z.array(z.number().int().positive()).length(3).optional(),
 });
 
 export type GameSessionTokenPayload = z.infer<typeof gameSessionTokenPayloadSchema>;
@@ -95,6 +97,7 @@ export interface CreateGameSessionTokenInput {
   readonly puzzleId?: string;
   readonly day?: CivilDate;
   readonly draftCount?: number;
+  readonly rootIds?: readonly [number, number, number];
   readonly nowMs?: number;
   readonly nonce?: string;
 }
@@ -113,6 +116,7 @@ export function createGameSessionToken(input: CreateGameSessionTokenInput): stri
     ...(input.puzzleId !== undefined ? { puzzleId: input.puzzleId } : {}),
     ...(input.day !== undefined ? { day: input.day } : {}),
     ...(input.draftCount !== undefined ? { draftCount: input.draftCount } : {}),
+    ...(input.rootIds !== undefined ? { rootIds: [...input.rootIds] } : {}),
   });
 
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");

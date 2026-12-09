@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeftIcon } from "lucide-react";
 
+import { HowToPlayDialog } from "@/components/how-to-play-dialog";
 import { LogicCatalogLinks } from "@/components/logic-grid/logic-catalog-links";
 import {
   LogicPrefetch,
@@ -172,6 +173,7 @@ async function LogicPuzzleDetailContent({
             <Badge variant="outline" className="tabular-nums">
               <bdi>{puzzle.payload.clues.length}</bdi> معطيات
             </Badge>
+            <HowToPlayDialog game="logic_grid" />
           </div>
         </div>
       </header>

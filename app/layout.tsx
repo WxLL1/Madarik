@@ -82,6 +82,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {/* The provider wraps the whole tree, header included: the account
                 menu clears cached account data at sign-out (P2.4). */}
             <QueryProvider>
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-ring focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-md focus:outline-none focus:ring-3 focus:ring-ring/50"
+              >
+                تخطّ إلى المحتوى الرئيسي
+              </a>
               <Suspense fallback={null}>
                 <ServerSessionBridge />
               </Suspense>
@@ -89,7 +95,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 accountMenu={
                   <Suspense
                     fallback={
-                      <Skeleton className="h-11 w-28 rounded-md" aria-hidden="true" />
+                      <Skeleton
+                        className="h-11 w-24 rounded-md min-[360px]:w-28"
+                        aria-hidden="true"
+                      />
                     }
                   >
                     <ServerAccountMenu />
@@ -100,7 +109,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Suspense fallback={null}>
                 <GuestRunAutoClaimer />
               </Suspense>
-              <main className="flex flex-1 flex-col">{children}</main>
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className="flex flex-1 flex-col outline-none"
+              >
+                {children}
+              </main>
               <SiteFooter />
               <MobileBottomNav />
               <DeferredToaster position="bottom-center" />

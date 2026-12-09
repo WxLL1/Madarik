@@ -272,23 +272,23 @@ Eliminates hot-path render churn, Postgres scalability ceilings, bundle bloat, a
 
 Raises usability, accessibility, and tactile polish across all 8 game surfaces (`accessibility` + `impeccable` + `arabic-rtl` + `review-animations`).
 
-- [ ] **E8.1** WCAG 2.2 AA compliance & keyboard-only mastery `[UX-03]`:
+- [x] **E8.1** WCAG 2.2 AA compliance & keyboard-only mastery `[UX-03]`:
   - Add an Arabic skip-to-main-content link (`تخطّ إلى المحتوى الرئيسي`) targeting `<main id="main-content">` in `app/layout.tsx`.
   - Extract a shared `useRovingGridNavigation` RTL hook and adopt it in `LogicPairTable` (96 → 6 Tab stops), `MatrixGrid`, and `WordConnectionsBoard` (matching `SudokuBoard`'s gold standard).
   - Fix invalid `<h2>` inside `<button>` in `components/logic-grid/logic-clues-list.tsx` (+ add `aria-controls`); fix WCAG 2.5.3 Label-in-Name mismatches in `MobileBottomNav` and `LogicPuzzlePicker`; add `<h1>` during active play on Matrix, N-Back, and Reverse Recall; add `aria-live` announcements to Daily N-Back and Daily Reverse Recall; fix `DailyStepper` mobile/desktop ARIA status and remove duplicate `sr-only` difficulty block in `DailyStageRunner`; replace warning checkmark icon in `NBackResultState`; wire `aria-describedby` on profile forms.
   - Gate all CSS transitions/animations (`dialog`, `dropdown-menu`, `daily-tile`, `matrix-grid`, `logic-clues-list`, `badge`, `input`) behind `motion-safe:` and add a `@media (prefers-reduced-motion: reduce)` fallback in `app/globals.css`; manage focus cleanly on stage/result transitions.
-- [ ] **E8.2** 320px/360px mobile tap targets & layout ergonomics `[UX-03]`:
+- [x] **E8.2** 320px/360px mobile tap targets & layout ergonomics `[UX-03]`:
   - Raise default `Dialog` close button and `Input` height to ≥ 44px (`size="icon"`, `h-11`); add `flex-wrap` to `MatrixGameOverState` actions; align `DailyRolloverPrompt` width with `DailySurface wide`; remove `truncate` clipping on `BlitzPlayStage` answer options.
   - Adapt Sudoku 6×6 keypad to `grid-cols-3 sm:grid-cols-6` and optimize Sudoku 9×9 board spacing on `< 360px`; wrap `LogicPairTable` (4×4) in an `overflow-x-auto` container with sane `min-w` so Arabic headers never split mid-letter; remove `orientation: "portrait"` tablet lock from `lib/pwa/manifest-config.ts`.
   - Fix `BlitzPlayStage` (`text-[11px] leading-tight`) and `MobileBottomNav` / `FieldDescription` line-height floors (`>= 1.6` Arabic body).
-- [ ] **E8.3** Onboarding, tactile feedback & Daily/Standalone parity `[UX-04]`:
+- [x] **E8.3** Onboarding, tactile feedback & Daily/Standalone parity `[UX-04]`:
   - Add lightweight «كيف تلعب؟» dialogs on the 4 instant-board games (`/daily`, `/word-connections`, `/sudoku`, `/logic-grid`).
   - Add a 700ms breath pause (or explicit next-attempt cue) after a wrong attempt in Matrix and Reverse Recall before the next timed reveal window starts; add subtle shake + status message on wrong non-one-away Word Connections guesses.
   - Unify Daily stages with standalone UX (`DailyNBackStageView` gets letter transition pulse + 2s step bar; `DailyReverseRecallStageView` gets display countdown bar; `DailyLogicStageView` gets conflict summary banner & keeps first clue visible on mobile).
   - Add lightweight confirmation before destructive actions (Daily Skip Stage, Speed Blitz early End, and New Puzzle after progress has started); explain disabled `جولة جديدة` when 12/day Blitz cap is reached.
   - Eliminate `<GuestSavePrompt />` flash for signed-in users on all 4 start screens (`sessionPending` check first) and align loading skeletons (`DailyLoadingState`, `ProfileLoadingSkeleton`, `SpeedBlitzPrefetch`, `MatrixGameOverState` pending spinner).
   - Add **Pencil Marks / Notes mode** to Mini Sudoku (6×6 & 9×9) and celebratory reduced-motion-aware confetti on standalone wins & personal bests.
-- [ ] **E8.4** Interactive puzzle audio & haptic feedback (`الأصوات التفاعلية`) (`impeccable` + `arabic-rtl` + `shadcn` + `vitest`) `[UX-04]`:
+- [x] **E8.4** Interactive puzzle audio & haptic feedback (`الأصوات التفاعلية`) (`impeccable` + `arabic-rtl` + `shadcn` + `vitest`) `[UX-04]`:
   - Extend `madarikStateSchema` (`v: 2` in `lib/store/schema.ts` & `lib/store/madarik-store.ts`) with backward-compatible non-essential `prefs: { soundEnabled, hapticsEnabled }` (PRD §6/§8 compliant — strictly UI prefs, never progress) + unit tests for migration/corrupt-storage recovery.
   - Build a zero-asset Web Audio synthesizer (`lib/audio/puzzle-sound.ts` + `puzzle-sound.test.ts`) using `AudioContext` / `OscillatorNode` (< 2 KB, no MP3 fetches, lazy unlock on first user gesture, safe no-op in SSR/unsupported browsers) paired with optional `navigator.vibrate` haptics.
   - Wire distinct, calm, non-fatiguing sound cues across all 8 games: tile/cell tap, deselect/undo, Word Connections group reveal (pitch-scaled by difficulty `1–4`) & mistake/one-away, Sudoku/Logic cell conflict & puzzle solve chord, Matrix/Reverse Recall step & life-loss cues, N-Back decision feedback, Speed Blitz correct/combo escalation (`>= 3`, `>= 10`) & timer-end tone, plus win/achievement unlock chord.
@@ -302,22 +302,22 @@ Raises usability, accessibility, and tactile polish across all 8 game surfaces (
 
 High-differentiation features to build after `E1`–`E8` stabilize conversion, retention, and platform reliability (ordered by ROI; ship incrementally behind feature flags or clean milestones).
 
-- [ ] **E9.1** **Async Friend Duels (`/c/[code]`)** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-04b]`:
+- [x] **E9.1** **Async Friend Duels (`/c/[code]`)** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-04b]`:
   - Create `friend_challenges` table (RLS deny-by-default; `code`, `game`, `seed_or_puzzle_id`, `creator_display_name`, `creator_score`, `expires_at`) + `POST /api/challenges` + `/c/[code]` route.
   - Let players finishing Speed Blitz, Word Connections, Sudoku, or Logic Grid generate a 1-tap WhatsApp/X duel link loading the exact same puzzle/seed with a top challenge banner and post-game head-to-head comparison card.
-- [ ] **E9.2** **Private Leagues / Clubs** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-05b]`:
+- [x] **E9.2** **Private Leagues / Clubs** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-05b]`:
   - Create `leagues` and `league_members` tables (max 30 members, join via invite code, RLS deny-by-default) + server-only RPCs for weekly Speed Blitz and Daily Puzzle club leaderboards.
   - Ship lightweight club creation, invite sharing, and member leaderboard views so friends/families compete in cozy circles (Puzzmo/LinkedIn model).
-- [ ] **E9.3** **Opt-In Smart Web Push Reminders** (`pwa-development` + `supabase-postgres-best-practices` + `arabic-rtl`) `[GR-08]`:
+- [x] **E9.3** **Opt-In Smart Web Push Reminders** (`pwa-development` + `supabase-postgres-best-practices` + `arabic-rtl`) `[GR-08]`:
   - Add `push_subscriptions` table (RLS deny-by-default; endpoint, keys, preferred hour, timezone, enabled flags) and `push` / `notificationclick` listeners in `public/sw.js`.
   - Offer opt-in activation only after a 3-day streak (or inside `/profile`); run an hourly Vercel Cron sending concise MSA reminders only to opted-in users who have not yet logged a game on the current Riyadh day (plus Friday Speed Blitz kickoff).
-- [ ] **E9.4** **Personal Performance Dashboard ("You vs. Past You")** (`impeccable` + `arabic-rtl`) `[GR-10a]`:
+- [x] **E9.4** **Personal Performance Dashboard ("You vs. Past You")** (`impeccable` + `arabic-rtl`) `[GR-10a]`:
   - Extend `get_me_summary` with a 90-day daily activity array (`recentDays`) and per-game personal averages (solve time, score, accuracy).
   - Render a clean 90-day RTL activity heatmap SVG and personal-best comparisons inside `/profile` — strictly describing in-game performance (PRD §2 compliant, zero medical/cognitive claims).
-- [ ] **E9.5** **Offline AI-Assisted Editorial Pipeline + Post-Solve Linguistic Notes** `[GR-09]`:
+- [x] **E9.5** **Offline AI-Assisted Editorial Pipeline + Post-Solve Linguistic Notes** `[GR-09]`:
   - Add optional offline-only CLI helpers (`scripts/puzzles/ai-draft.ts`, `scripts/logic-grid/ai-phrase.ts`) that generate draft JSON files into `drafts/`, enforce all automated Zod + `normalizeArabic` + overlap/uniqueness checks, and keep status strictly `draft` until human founder review (`draft → approved`). Zero runtime AI calls.
   - Add optional `note?: string` on `word_connections` groups (especially difficulty 3–4) and render a one-line Arabic cultural/linguistic insight inside `DailyGroupBand` **after** a group is revealed.
-- [ ] **E9.6** **Signature Arabic-Native Game — "Roots & Derivation" (`شبكة الجذور`)** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-10b]`:
+- [x] **E9.6** **Signature Arabic-Native Game — "Roots & Derivation" (`شبكة الجذور`)** (`hallmark` + `arabic-rtl` + `supabase-postgres-best-practices`) `[GR-10b]`:
   - Curate and human-review an offline MSA trilateral root-and-derivation bank validated via `normalizeArabic` (no runtime AI).
   - Build a pure game engine in `lib/game/roots.ts` (+ unit tests), server-validated endpoints, and `/roots` route integrated into XP, streaks, daily challenges, and share cards.
 

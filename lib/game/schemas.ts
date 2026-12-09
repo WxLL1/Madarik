@@ -18,10 +18,17 @@ export const difficultySchema = z.union([
   z.literal(4),
 ]);
 
+const optionalNoteSchema = z
+  .string()
+  .refine((value) => value.trim().length > 0, "Note must not be empty when set")
+  .refine((value) => value.trim().length <= 240, "Note must be at most 240 characters")
+  .optional();
+
 export const groupSchema = z.strictObject({
   label: requiredTextSchema,
   difficulty: difficultySchema,
   words: z.array(wordSchema).length(4),
+  note: optionalNoteSchema,
 });
 
 export const puzzleSchema = z

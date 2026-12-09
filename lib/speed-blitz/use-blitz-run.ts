@@ -49,11 +49,15 @@ export function useBlitzStart() {
   return useMutation({
     mutationFn: async (input: {
       readonly signedIn: boolean;
+      readonly challengeCode?: string;
     }): Promise<StartedBlitzRun> => {
+      const payload =
+        input.challengeCode !== undefined ? { challengeCode: input.challengeCode } : {};
+
       if (input.signedIn) {
         const response = await postGameJson(
           "/api/games/speed-blitz/start",
-          {},
+          payload,
           blitzStartResponseSchema,
         );
         return {
@@ -66,7 +70,7 @@ export function useBlitzStart() {
 
       const response = await postGameJson(
         "/api/games/speed-blitz/guest/start",
-        {},
+        payload,
         blitzGuestStartResponseSchema,
       );
       return {

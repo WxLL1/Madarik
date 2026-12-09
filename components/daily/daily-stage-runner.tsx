@@ -16,13 +16,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DAILY_STAGE_COUNT,
-  DAILY_STAGE_DIFFICULTY_LABELS,
   DAILY_STAGE_GAME_LABELS,
   type DailyStage,
   type DailyStageOutcome,
 } from "@/lib/game/daily-bundle";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import { DailyDifficultyBadge, DailyDifficultyIcon } from "./daily-difficulty-badge";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
+import { DailyDifficultyBadge } from "./daily-difficulty-badge";
 
 interface StageRunnerProps {
   readonly puzzleDate: CivilDate;
@@ -30,6 +30,7 @@ interface StageRunnerProps {
   readonly nextGame?: DailyStage["game"] | null;
   readonly isLastStage: boolean;
   readonly finishPending?: boolean;
+  readonly focusHeadingOnMount?: boolean;
   readonly onStageComplete: (
     outcome: DailyStageOutcome,
     meta?: { readonly skipped?: boolean },
@@ -105,12 +106,14 @@ export function DailyStageRunner({
   nextGame = null,
   isLastStage,
   finishPending = false,
+  focusHeadingOnMount = false,
   onStageComplete,
 }: StageRunnerProps) {
   const continueLabel = getContinueLabel(isLastStage);
   const gameTitle = DAILY_STAGE_GAME_LABELS[stage.game];
   const [stageResolved, setStageResolved] = useState(false);
   const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  const stageHeadingRef = useFocusOnTransition(focusHeadingOnMount, stage.stageIndex);
   const progressRef = useRef<{ mistakes: number; resolved: boolean }>({
     mistakes: 0,
     resolved: false,
@@ -176,16 +179,15 @@ export function DailyStageRunner({
             المرحلة <bdi className="tabular-nums">{stage.stageIndex + 1}</bdi> من{" "}
             <bdi className="tabular-nums">{DAILY_STAGE_COUNT}</bdi>
           </span>
-          <h2 className="text-xl font-bold leading-snug text-foreground">
+          <h2
+            ref={stageHeadingRef}
+            tabIndex={-1}
+            className="text-xl font-bold leading-snug text-foreground outline-none"
+          >
             {stage.game === "n_back" ? <bdi>{gameTitle}</bdi> : gameTitle}
           </h2>
         </div>
         <DailyDifficultyBadge difficulty={stage.difficulty} />
-      </div>
-
-      <div className="sr-only">
-        <DailyDifficultyIcon difficulty={stage.difficulty} className="size-3.5" />
-        {DAILY_STAGE_DIFFICULTY_LABELS[stage.difficulty]}
       </div>
 
       <div className="flex min-h-104 flex-col">

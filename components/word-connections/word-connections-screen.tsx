@@ -12,9 +12,12 @@ import {
 import Link from "next/link";
 import { cn } from "cn";
 
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { CreateDuelPanel } from "@/components/challenges/create-duel-panel";
 import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DifficultyLegend } from "@/components/difficulty-legend";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
+import { HowToPlayDialog } from "@/components/how-to-play-dialog";
 import { ShareResultButton } from "@/components/share-result-button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +47,8 @@ import {
   requestGuestStartToken,
   useGuestPreparedClaim,
 } from "@/lib/hooks/use-guest-claim-flow";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
@@ -88,6 +93,152 @@ function WordConnectionsSurface({
   );
 }
 
+function WordConnectionsResultView({
+  completed,
+  round,
+  signedIn,
+  finishPending,
+  finishFailureCode,
+  canClaim,
+  potential,
+  achievementCatalog,
+  onSignInClick,
+  onRetryFinish,
+  onLoadNewPuzzle,
+}: {
+  readonly completed: CompletedRun;
+  readonly round: number;
+  readonly signedIn: boolean;
+  readonly finishPending: boolean;
+  readonly finishFailureCode: GamePostErrorCode | null;
+  readonly canClaim: boolean;
+  readonly potential: ReturnType<typeof computeGuestPotentialReward> | null;
+  readonly achievementCatalog?: ReturnType<typeof useMe>["data"] extends infer D
+    ? D extends { readonly achievements?: infer A }
+      ? A
+      : never
+    : never;
+  readonly onSignInClick: React.MouseEventHandler<HTMLAnchorElement>;
+  readonly onRetryFinish: () => void;
+  readonly onLoadNewPuzzle: (puzzleId: string) => void;
+}) {
+  const won = completed.outcome === "win";
+  const headingRef = useFocusOnTransition(
+    true,
+    `wc-result:${completed.puzzleId}:${round}`,
+  );
+  useCelebrationConfetti(won);
+
+  return (
+    <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          الربط اللغوي
+        </h1>
+        <Badge variant={won ? "secondary" : "destructive"} className="h-7 px-3 text-sm">
+          {won ? (
+            <CircleCheckIcon aria-hidden="true" />
+          ) : (
+            <CircleXIcon aria-hidden="true" />
+          )}
+          {won ? "أحسنت! حللت اللغز" : "انتهت المحاولات"}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            الوقت:{" "}
+            <bdi className="tabular-nums font-semibold text-foreground">
+              {formatElapsedTime(completed.elapsedMs)}
+            </bdi>
+            ، والأخطاء: <bdi className="tabular-nums">{completed.mistakes}</bdi> من{" "}
+            <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
+          </p>
+
+          <GameProgressionSummary
+            signedIn={signedIn}
+            summary={completed.summary}
+            finishPending={finishPending}
+            finishFailure={
+              finishFailureCode !== null ? { code: finishFailureCode } : null
+            }
+            onRetryFinish={completed.sessionToken !== null ? onRetryFinish : undefined}
+            signInHref="/signin?next=/word-connections"
+            showGuestSignInCta
+            guestConversion={
+              potential !== null
+                ? {
+                    potentialXp: potential.totalPotentialXp,
+                    challengeBonusXp: potential.dailyChallengeBonusXp,
+                    embedded: true,
+                    game: "word_connections",
+                    action: canClaim ? "claim_and_signin" : "signin",
+                    extraNote: canClaim
+                      ? "تُحفظ نتيجة هذه الجولة تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
+                      : undefined,
+                    onSignInClick: canClaim ? onSignInClick : undefined,
+                  }
+                : undefined
+            }
+            achievementCatalog={achievementCatalog}
+          />
+
+          <div className="flex flex-wrap justify-start gap-2 pt-1">
+            <Button
+              type="button"
+              size="lg"
+              className="h-11 min-w-32"
+              onClick={() => onLoadNewPuzzle(completed.puzzleId)}
+            >
+              <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
+              لغز جديد
+            </Button>
+            <ShareResultButton
+              game="word_connections"
+              variant="outline"
+              label="شارك النتيجة"
+              className="h-11 min-w-32"
+              buildText={() =>
+                buildWordConnectionsShareText({
+                  guesses: completed.guesses,
+                  mistakes: completed.mistakes,
+                  timeMs: completed.elapsedMs,
+                  siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
+                })
+              }
+            />
+            <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
+              <Link href="/">الصفحة الرئيسية</Link>
+            </Button>
+          </div>
+
+          <CreateDuelPanel
+            signedIn={signedIn}
+            payload={{
+              game: "word_connections",
+              puzzle_id: completed.puzzleId,
+              outcome: completed.outcome,
+              mistakes: completed.mistakes,
+              time_ms: completed.elapsedMs,
+            }}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2" aria-label="الحل الكامل">
+          {completed.puzzle.groups.map((group) => (
+            <DailyGroupBand key={group.difficulty} group={group} />
+          ))}
+        </div>
+      </div>
+    </WordConnectionsSurface>
+  );
+}
+
 export function WordConnectionsScreen() {
   const { user } = useMadarikSession();
   const signedIn = user !== null;
@@ -97,6 +248,8 @@ export function WordConnectionsScreen() {
   const [round, setRound] = useState(0);
   const [excludeId, setExcludeId] = useState<string | null>(null);
   const [completed, setCompleted] = useState<CompletedRun | null>(null);
+  const [boardHasProgress, setBoardHasProgress] = useState(false);
+  const [confirmNewPuzzleId, setConfirmNewPuzzleId] = useState<string | null>(null);
   const [guestStartTokens, setGuestStartTokens] = useState<Record<string, string>>({});
   const startedKeyRef = useRef<string | null>(null);
   const requestedGuestKeysRef = useRef<Set<string>>(new Set());
@@ -170,9 +323,19 @@ export function WordConnectionsScreen() {
 
   const handleLoadNewPuzzle = (currentId: string | null) => {
     finish.reset();
+    setBoardHasProgress(false);
+    setConfirmNewPuzzleId(null);
     setCompleted(null);
     setExcludeId(currentId);
     setRound((value) => value + 1);
+  };
+
+  const requestNewPuzzle = (currentId: string) => {
+    if (boardHasProgress) {
+      setConfirmNewPuzzleId(currentId);
+      return;
+    }
+    handleLoadNewPuzzle(currentId);
   };
 
   const handleComplete = (
@@ -232,8 +395,6 @@ export function WordConnectionsScreen() {
   };
 
   if (completed !== null) {
-    const won = completed.outcome === "win";
-    const summary = completed.summary;
     const finishFailureCode: GamePostErrorCode | null =
       finish.isError && finish.error instanceof GamePostError
         ? finish.error.code
@@ -250,120 +411,40 @@ export function WordConnectionsScreen() {
       : null;
 
     return (
-      <WordConnectionsSurface wide aria-label="نتيجة الربط اللغوي">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold leading-snug">الربط اللغوي</h1>
-          <Badge
-            variant={won ? "secondary" : "destructive"}
-            className="h-7 px-3 text-sm"
-          >
-            {won ? (
-              <CircleCheckIcon aria-hidden="true" />
-            ) : (
-              <CircleXIcon aria-hidden="true" />
-            )}
-            {won ? "أحسنت! حللت اللغز" : "انتهت المحاولات"}
-          </Badge>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
-          <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              الوقت:{" "}
-              <bdi className="tabular-nums font-semibold text-foreground">
-                {formatElapsedTime(completed.elapsedMs)}
-              </bdi>
-              ، والأخطاء: <bdi className="tabular-nums">{completed.mistakes}</bdi> من{" "}
-              <bdi className="tabular-nums">{MAX_DAILY_MISTAKES}</bdi>.
-            </p>
-
-            <GameProgressionSummary
-              signedIn={signedIn}
-              summary={summary}
-              finishPending={finish.isPending}
-              finishFailure={
-                finishFailureCode !== null ? { code: finishFailureCode } : null
-              }
-              onRetryFinish={
-                completed.sessionToken !== null
-                  ? () => {
-                      finish.mutate(
-                        {
-                          puzzle_id: completed.puzzleId,
-                          outcome: completed.outcome,
-                          mistakes: completed.mistakes,
-                          elapsed_ms: completed.elapsedMs,
-                          guesses: completed.guesses.map((row) => [...row]),
-                          session_token: completed.sessionToken!,
-                        },
-                        {
-                          onSuccess: (nextSummary) => {
-                            setCompleted((current) =>
-                              current ? { ...current, summary: nextSummary } : current,
-                            );
-                          },
-                        },
-                      );
-                    }
-                  : undefined
-              }
-              signInHref="/signin?next=/word-connections"
-              showGuestSignInCta
-              guestConversion={
-                potential !== null
-                  ? {
-                      potentialXp: potential.totalPotentialXp,
-                      challengeBonusXp: potential.dailyChallengeBonusXp,
-                      embedded: true,
-                      game: "word_connections",
-                      action: canClaim ? "claim_and_signin" : "signin",
-                      extraNote: canClaim
-                        ? "تُحفظ نتيجة هذه الجولة تلقائيًا عند تسجيل الدخول خلال 15 دقيقة."
-                        : undefined,
-                      onSignInClick: canClaim ? handleSignInClick : undefined,
-                    }
-                  : undefined
-              }
-              achievementCatalog={me.data?.achievements}
-            />
-
-            <div className="flex flex-wrap justify-start gap-2 pt-1">
-              <Button
-                type="button"
-                size="lg"
-                className="h-11 min-w-32"
-                onClick={() => handleLoadNewPuzzle(completed.puzzleId)}
-              >
-                <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-                لغز جديد
-              </Button>
-              <ShareResultButton
-                game="word_connections"
-                variant="outline"
-                label="شارك النتيجة"
-                className="h-11 min-w-32"
-                buildText={() =>
-                  buildWordConnectionsShareText({
-                    guesses: completed.guesses,
-                    mistakes: completed.mistakes,
-                    timeMs: completed.elapsedMs,
-                    siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
-                  })
-                }
-              />
-              <Button asChild variant="outline" size="lg" className="h-11 min-w-32">
-                <Link href="/">الصفحة الرئيسية</Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2" aria-label="الحل الكامل">
-            {completed.puzzle.groups.map((group) => (
-              <DailyGroupBand key={group.difficulty} group={group} />
-            ))}
-          </div>
-        </div>
-      </WordConnectionsSurface>
+      <WordConnectionsResultView
+        completed={completed}
+        round={round}
+        signedIn={signedIn}
+        finishPending={finish.isPending}
+        finishFailureCode={finishFailureCode}
+        canClaim={canClaim}
+        potential={potential}
+        achievementCatalog={me.data?.achievements}
+        onSignInClick={handleSignInClick}
+        onRetryFinish={() => {
+          if (completed.sessionToken === null) {
+            return;
+          }
+          finish.mutate(
+            {
+              puzzle_id: completed.puzzleId,
+              outcome: completed.outcome,
+              mistakes: completed.mistakes,
+              elapsed_ms: completed.elapsedMs,
+              guesses: completed.guesses.map((row) => [...row]),
+              session_token: completed.sessionToken,
+            },
+            {
+              onSuccess: (nextSummary) => {
+                setCompleted((current) =>
+                  current ? { ...current, summary: nextSummary } : current,
+                );
+              },
+            },
+          );
+        }}
+        onLoadNewPuzzle={handleLoadNewPuzzle}
+      />
     );
   }
 
@@ -471,17 +552,20 @@ export function WordConnectionsScreen() {
             </p>
           )}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-11 shrink-0 px-3"
-          disabled={query.isFetching}
-          onClick={() => handleLoadNewPuzzle(data.puzzle.id)}
-        >
-          <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-          لغز جديد
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <HowToPlayDialog game="word_connections" />
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-11 shrink-0 px-3"
+            disabled={query.isFetching}
+            onClick={() => requestNewPuzzle(data.puzzle.id)}
+          >
+            <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+            لغز جديد
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
@@ -504,6 +588,9 @@ export function WordConnectionsScreen() {
         <WordConnectionsBoard
           key={`${data.puzzle.id}-${round}`}
           puzzle={data.puzzle.payload}
+          onProgressChange={({ hasProgress }) =>
+            setBoardHasProgress(Boolean(hasProgress))
+          }
           onComplete={handleComplete(
             data.puzzle.id,
             data.puzzle.payload,
@@ -512,6 +599,24 @@ export function WordConnectionsScreen() {
           )}
         />
       </div>
+
+      <ConfirmActionDialog
+        open={confirmNewPuzzleId !== null}
+        title="بدء لغز جديد؟"
+        description="ستفقد تقدمك الحالي في هذا اللغز عند الانتقال إلى لغز جديد."
+        confirmLabel="لغز جديد"
+        confirmVariant="destructive"
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmNewPuzzleId(null);
+          }
+        }}
+        onConfirm={() => {
+          if (confirmNewPuzzleId !== null) {
+            handleLoadNewPuzzle(confirmNewPuzzleId);
+          }
+        }}
+      />
     </WordConnectionsSurface>
   );
 }

@@ -89,14 +89,26 @@ export function HomeLeaderboardSection() {
       aria-labelledby="home-leaderboards-heading"
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="home-leaderboards-heading" className="text-2xl font-bold leading-snug">
-          لوحة الصدارة
-        </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي لنقاط
-          الخبرة.
-        </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 id="home-leaderboards-heading" className="text-2xl font-bold leading-snug">
+            لوحة الصدارة
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي لنقاط
+            الخبرة.
+          </p>
+        </div>
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="h-11 shrink-0 self-start sm:self-auto"
+        >
+          <Link href="/leagues" prefetch={false}>
+            أندية الأصدقاء الخاصة
+          </Link>
+        </Button>
       </div>
 
       <div

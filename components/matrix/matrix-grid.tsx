@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, type ComponentProps, type CSSProperties, type KeyboardEvent } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import type { MatrixGridSize } from "@/lib/game/matrix";
+import { useRovingGridNavigation } from "@/lib/hooks/use-roving-grid-navigation";
 import { cn } from "cn";
 
 type MatrixGridBaseProps = Omit<ComponentProps<"div">, "children">;
@@ -43,7 +44,11 @@ function gridStyle(gridSize: MatrixGridSize): CSSProperties {
  * renders identical anonymous tiles so the board cannot leak the answer.
  */
 export function MatrixGrid(props: MatrixGridProps) {
-  const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { setItemRef, getItemTabIndex, handleItemFocus, handleItemKeyDown } =
+    useRovingGridNavigation({
+      itemCount: props.gridSize * props.gridSize,
+      columns: props.gridSize,
+    });
 
   if (props.mode === "reveal") {
     const { gridSize, litIndices, className, ...rest } = props;
@@ -51,7 +56,11 @@ export function MatrixGrid(props: MatrixGridProps) {
 
     return (
       <div
-        className={cn("grid aspect-square w-full gap-2", className)}
+        className={cn(
+          "grid aspect-square w-full",
+          gridSize === 6 ? "gap-1 min-[360px]:gap-2" : "gap-2",
+          className,
+        )}
         style={gridStyle(gridSize)}
         {...rest}
       >
@@ -73,36 +82,13 @@ export function MatrixGrid(props: MatrixGridProps) {
   const { gridSize, selection, onTileToggle, className, ...rest } = props;
   const selected = new Set(selection);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-
-    const row = Math.floor(index / gridSize);
-    const col = index % gridSize;
-    const isRtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    let nextRow = row;
-    let nextCol = col;
-
-    if (event.key === "ArrowUp") {
-      nextRow = Math.max(0, row - 1);
-    } else if (event.key === "ArrowDown") {
-      nextRow = Math.min(gridSize - 1, row + 1);
-    } else if (event.key === "ArrowRight") {
-      nextCol = isRtl ? Math.max(0, col - 1) : Math.min(gridSize - 1, col + 1);
-    } else if (event.key === "ArrowLeft") {
-      nextCol = isRtl ? Math.min(gridSize - 1, col + 1) : Math.max(0, col - 1);
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    tileRefs.current[nextRow * gridSize + nextCol]?.focus();
-  };
-
   return (
     <div
-      className={cn("grid aspect-square w-full gap-2", className)}
+      className={cn(
+        "grid aspect-square w-full",
+        gridSize === 6 ? "gap-1 min-[360px]:gap-2" : "gap-2",
+        className,
+      )}
       style={gridStyle(gridSize)}
       {...rest}
     >
@@ -116,17 +102,17 @@ export function MatrixGrid(props: MatrixGridProps) {
         return (
           <button
             key={index}
-            ref={(element) => {
-              tileRefs.current[index] = element;
-            }}
+            ref={setItemRef(index)}
             type="button"
+            tabIndex={getItemTabIndex(index)}
             aria-pressed={isSelected}
             aria-label={`بلاطة، الصف ${row}، العمود ${column}`}
             autoFocus={index === 0}
             onClick={() => onTileToggle(index)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
+            onFocus={() => handleItemFocus(index)}
+            onKeyDown={(event) => handleItemKeyDown(event, index)}
             className={cn(
-              "aspect-square h-full w-full min-h-0 min-w-0 touch-manipulation rounded-lg border p-0 outline-none select-none transition-[background-color,border-color,opacity] ease-out focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-90",
+              "aspect-square h-full w-full min-h-0 min-w-0 touch-manipulation rounded-lg border p-0 outline-none select-none motion-safe:transition-[background-color,border-color,opacity] motion-safe:ease-out focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-90",
               isSelected
                 ? "border-primary bg-primary/10"
                 : "border-border/70 bg-card [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50",

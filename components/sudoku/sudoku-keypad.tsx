@@ -1,15 +1,18 @@
 "use client";
 
-import { EraserIcon, RotateCcwIcon, Undo2Icon } from "lucide-react";
+import { EraserIcon, PencilIcon, RotateCcwIcon, Undo2Icon } from "lucide-react";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { supportsSudokuNotes } from "@/lib/game/sudoku-board";
 import type { SudokuSize } from "@/lib/game/sudoku-core";
 
 interface SudokuKeypadProps {
   readonly size: SudokuSize;
+  readonly notesMode?: boolean;
   readonly canEditSelected: boolean;
+  readonly canToggleNoteOnSelected?: boolean;
   readonly canClearSelected: boolean;
   readonly canUndo: boolean;
   readonly canReset: boolean;
@@ -17,6 +20,7 @@ interface SudokuKeypadProps {
   readonly submitPending: boolean;
   readonly hasSubmitError: boolean;
   readonly onDigit: (digit: number) => void;
+  readonly onToggleNotesMode?: () => void;
   readonly onClear: () => void;
   readonly onUndo: () => void;
   readonly onReset: () => void;
@@ -24,11 +28,15 @@ interface SudokuKeypadProps {
 }
 
 /**
- * Touch-friendly keypad and action controls (≥ 44px targets at every width).
+ * Touch-friendly keypad and action controls (≥ 44px targets at every width,
+ * 3×2 keypad layout on 6×6 mobile, plus optional pencil-mark notes toggle on
+ * 6×6 and 9×9).
  */
 export function SudokuKeypad({
   size,
+  notesMode = false,
   canEditSelected,
+  canToggleNoteOnSelected = canEditSelected,
   canClearSelected,
   canUndo,
   canReset,
@@ -36,21 +44,28 @@ export function SudokuKeypad({
   submitPending,
   hasSubmitError,
   onDigit,
+  onToggleNotesMode,
   onClear,
   onUndo,
   onReset,
   onSubmit,
 }: SudokuKeypadProps) {
   const digits = Array.from({ length: size }, (_, index) => index + 1);
+  const allowNotes = supportsSudokuNotes(size) && onToggleNotesMode !== undefined;
+  const digitEnabled = notesMode ? canToggleNoteOnSelected : canEditSelected;
 
   return (
     <div className="flex flex-col gap-3">
       <div
         role="group"
-        aria-label="لوحة الأرقام"
+        aria-label={notesMode ? "لوحة الملاحظات" : "لوحة الأرقام"}
         className={cn(
           "grid gap-2",
-          size === 4 ? "grid-cols-4" : size === 6 ? "grid-cols-6" : "grid-cols-5",
+          size === 4
+            ? "grid-cols-4"
+            : size === 6
+              ? "grid-cols-3 sm:grid-cols-6"
+              : "grid-cols-5",
         )}
       >
         {digits.map((digit) => (
@@ -59,10 +74,15 @@ export function SudokuKeypad({
             type="button"
             variant="outline"
             size="lg"
-            disabled={!canEditSelected || submitPending}
+            disabled={!digitEnabled || submitPending}
             onClick={() => onDigit(digit)}
-            aria-label={`إدخال الرقم ${digit}`}
-            className="h-11 text-base font-semibold"
+            aria-label={
+              notesMode ? `تبديل ملاحظة الرقم ${digit}` : `إدخال الرقم ${digit}`
+            }
+            className={cn(
+              "h-11 font-semibold",
+              notesMode ? "border-dashed text-sm" : "text-base",
+            )}
           >
             <bdi className="tabular-nums">{digit}</bdi>
           </Button>
@@ -83,6 +103,20 @@ export function SudokuKeypad({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {allowNotes && (
+          <Button
+            type="button"
+            variant={notesMode ? "default" : "outline"}
+            size="lg"
+            disabled={submitPending}
+            aria-pressed={notesMode}
+            onClick={onToggleNotesMode}
+            className="h-11 min-w-fit flex-1"
+          >
+            <PencilIcon data-icon="inline-start" aria-hidden="true" />
+            ملاحظات
+          </Button>
+        )}
         {size !== 9 && (
           <Button
             type="button"

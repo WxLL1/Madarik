@@ -22,6 +22,7 @@ export const OG_CARD_KINDS = [
   "logic_grid",
   "n_back",
   "reverse_recall",
+  "roots",
 ] as const;
 
 export type OgCardKind = (typeof OG_CARD_KINDS)[number];
@@ -43,6 +44,7 @@ const GAME_PARAM_ALIASES: Readonly<Record<string, OgCardKind>> = {
   "n-back": "n_back",
   reverse_recall: "reverse_recall",
   "reverse-recall": "reverse_recall",
+  roots: "roots",
 };
 
 const rawIdSchema = z
@@ -217,6 +219,7 @@ const GAME_OG_PILLS: Readonly<
   logic_grid: ["3×3 · 4×4", "معطيات بالعربية الفصحى", "تلميحات فورية"],
   n_back: ["2-Back · 3-Back", "24 خطوة", "حروف عربية"],
   reverse_recall: ["من 3 إلى 9 أرقام", "3 أرواح", "إدخال معكوس"],
+  roots: ["3 جذور ثلاثية", "شبكة 3×3", "اشتقاق وموازين صرفية"],
 };
 
 const GAME_OG_BADGE: Readonly<
@@ -229,6 +232,7 @@ const GAME_OG_BADGE: Readonly<
   logic_grid: "الألغاز المنطقية",
   n_back: "تتبّع التسلسل",
   reverse_recall: "الأرقام المعكوسة",
+  roots: "الجذور والمشتقّات",
 };
 
 /**

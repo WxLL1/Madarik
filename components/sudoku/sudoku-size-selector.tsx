@@ -102,7 +102,7 @@ export function SudokuSizeSelector({
             الحجمان <bdi className="tabular-nums">6×6</bdi> و
             <bdi className="tabular-nums">9×9</bdi> مقفلان للضيوف.
           </p>
-          <Button asChild variant="outline" size="sm" className="h-9">
+          <Button asChild variant="outline" size="lg" className="h-11">
             <Link
               href="/signin?next=/sudoku"
               prefetch={false}

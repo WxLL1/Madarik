@@ -1,4 +1,5 @@
 import {
+  SUDOKU_UNITS,
   colOf,
   findConflicts,
   givensMatchSolution,
@@ -10,10 +11,15 @@ import {
 import { resolveSudokuUnlocks } from "@/lib/progression/adaptive";
 import type { SudokuUnlocksSummary } from "@/lib/api/sudoku";
 
-/** One reversible cell edit on the interactive Sudoku board. */
+/** One reversible cell edit (digit or pencil-mark notes) on the Sudoku board. */
 export interface SudokuMove {
   readonly index: number;
   readonly previousValue: number;
+  readonly previousNotes: readonly number[];
+  readonly clearedPeerNotes?: ReadonlyArray<{
+    readonly index: number;
+    readonly digit: number;
+  }>;
 }
 
 /** Logical grid movement independent of visual RTL/LTR direction. */
@@ -24,9 +30,34 @@ export interface SudokuBoardState {
   readonly size: SudokuSize;
   readonly givens: readonly number[];
   readonly grid: readonly number[];
+  readonly notes: readonly (readonly number[])[];
+  readonly notesMode: boolean;
   readonly selectedIndex: number | null;
   readonly conflicts: readonly number[];
   readonly history: readonly SudokuMove[];
+}
+
+/** Pencil marks / candidate notes are enabled on 6×6 and 9×9 grids. */
+export function supportsSudokuNotes(size: SudokuSize): boolean {
+  return size >= 6;
+}
+
+function emptyNotesGrid(length: number): readonly (readonly number[])[] {
+  return Array.from({ length }, () => []);
+}
+
+function findPeerIndices(size: SudokuSize, index: number): readonly number[] {
+  const peers = new Set<number>();
+  for (const unit of SUDOKU_UNITS[size]) {
+    if (unit.includes(index)) {
+      for (const cell of unit) {
+        if (cell !== index) {
+          peers.add(cell);
+        }
+      }
+    }
+  }
+  return [...peers];
 }
 
 /**
@@ -60,6 +91,8 @@ export function createSudokuBoardState(puzzle: {
     size: puzzle.size,
     givens: [...puzzle.givens],
     grid: [...puzzle.givens],
+    notes: emptyNotesGrid(expectedLength),
+    notesMode: false,
     selectedIndex: firstEditable === -1 ? null : firstEditable,
     conflicts: findConflicts(puzzle.givens, puzzle.size),
     history: [],
@@ -115,9 +148,68 @@ export function moveSudokuSelection(
   return selectSudokuCell(state, nextIndex);
 }
 
+/** Toggles pencil-mark candidate notes mode (6×6 and 9×9 only). */
+export function setSudokuNotesMode(
+  state: SudokuBoardState,
+  enabled: boolean,
+): SudokuBoardState {
+  if (!supportsSudokuNotes(state.size)) {
+    return state;
+  }
+  if (state.notesMode === enabled) {
+    return state;
+  }
+  return { ...state, notesMode: enabled };
+}
+
+export function toggleSudokuNotesMode(state: SudokuBoardState): SudokuBoardState {
+  return setSudokuNotesMode(state, !state.notesMode);
+}
+
+/**
+ * Toggles a pencil-mark candidate digit (1..size) on the selected empty
+ * editable cell (6×6 and 9×9 only). Recorded in move history for undo.
+ */
+export function toggleSudokuNote(
+  state: SudokuBoardState,
+  digit: number,
+): SudokuBoardState {
+  if (!supportsSudokuNotes(state.size)) {
+    return state;
+  }
+  if (state.selectedIndex === null) {
+    return state;
+  }
+  if (!isCellEditable(state.givens, state.selectedIndex)) {
+    return state;
+  }
+  if (!Number.isInteger(digit) || digit < 1 || digit > state.size) {
+    return state;
+  }
+  if ((state.grid[state.selectedIndex] ?? 0) !== 0) {
+    return state;
+  }
+
+  const index = state.selectedIndex;
+  const previousNotes = state.notes[index] ?? [];
+  const nextCellNotes = previousNotes.includes(digit)
+    ? previousNotes.filter((item) => item !== digit)
+    : [...previousNotes, digit].sort((a, b) => a - b);
+
+  const nextNotes = [...state.notes];
+  nextNotes[index] = nextCellNotes;
+
+  return {
+    ...state,
+    notes: nextNotes,
+    history: [...state.history, { index, previousValue: 0, previousNotes }],
+  };
+}
+
 /**
  * Writes a digit (1..size, or 0 to erase) into the selected editable cell,
- * ignoring fixed givens and recomputing row/column/region conflicts live.
+ * ignoring fixed givens, clearing cell notes and matching peer notes on
+ * digit placement, and recomputing row/column/region conflicts live.
  */
 export function enterSudokuDigit(
   state: SudokuBoardState,
@@ -133,28 +225,69 @@ export function enterSudokuDigit(
     return state;
   }
 
-  const previousValue = state.grid[state.selectedIndex] ?? 0;
-  if (previousValue === digit) {
+  const index = state.selectedIndex;
+  const previousValue = state.grid[index] ?? 0;
+  const previousNotes = state.notes[index] ?? [];
+  if (previousValue === digit && (digit !== 0 || previousNotes.length === 0)) {
     return state;
   }
 
   const nextGrid = [...state.grid];
-  nextGrid[state.selectedIndex] = digit;
+  nextGrid[index] = digit;
+
+  const nextNotes = [...state.notes];
+  nextNotes[index] = [];
+
+  const clearedPeerNotes: Array<{ readonly index: number; readonly digit: number }> =
+    [];
+  if (digit > 0) {
+    for (const peerIndex of findPeerIndices(state.size, index)) {
+      const peerNotes = nextNotes[peerIndex] ?? [];
+      if (peerNotes.includes(digit)) {
+        nextNotes[peerIndex] = peerNotes.filter((item) => item !== digit);
+        clearedPeerNotes.push({ index: peerIndex, digit });
+      }
+    }
+  }
 
   return {
     ...state,
     grid: nextGrid,
+    notes: nextNotes,
     conflicts: findConflicts(nextGrid, state.size),
-    history: [...state.history, { index: state.selectedIndex, previousValue }],
+    history: [
+      ...state.history,
+      {
+        index,
+        previousValue,
+        previousNotes,
+        ...(clearedPeerNotes.length > 0 ? { clearedPeerNotes } : {}),
+      },
+    ],
   };
 }
 
-/** Clears the selected editable cell back to 0. */
+/**
+ * Applies a keypad/keyboard digit according to the active mode: toggles a
+ * pencil-mark note when `notesMode` is active on an empty cell, or writes the
+ * digit otherwise.
+ */
+export function applySudokuKeypadDigit(
+  state: SudokuBoardState,
+  digit: number,
+): SudokuBoardState {
+  if (state.notesMode && supportsSudokuNotes(state.size)) {
+    return toggleSudokuNote(state, digit);
+  }
+  return enterSudokuDigit(state, digit);
+}
+
+/** Clears the selected editable cell's digit and any pencil-mark notes. */
 export function clearSudokuCell(state: SudokuBoardState): SudokuBoardState {
   return enterSudokuDigit(state, 0);
 }
 
-/** Reverts the most recent edit, restoring focus to that cell. */
+/** Reverts the most recent edit (digit or note), restoring focus to that cell. */
 export function undoSudokuMove(state: SudokuBoardState): SudokuBoardState {
   if (state.history.length === 0) {
     return state;
@@ -164,20 +297,41 @@ export function undoSudokuMove(state: SudokuBoardState): SudokuBoardState {
   const nextGrid = [...state.grid];
   nextGrid[lastMove.index] = lastMove.previousValue;
 
+  const nextNotes = [...state.notes];
+  nextNotes[lastMove.index] = [...lastMove.previousNotes];
+
+  if (lastMove.clearedPeerNotes) {
+    for (const cleared of lastMove.clearedPeerNotes) {
+      const currentPeerNotes = nextNotes[cleared.index] ?? [];
+      if (!currentPeerNotes.includes(cleared.digit)) {
+        nextNotes[cleared.index] = [...currentPeerNotes, cleared.digit].sort(
+          (a, b) => a - b,
+        );
+      }
+    }
+  }
+
   return {
     ...state,
     grid: nextGrid,
+    notes: nextNotes,
     selectedIndex: lastMove.index,
     conflicts: findConflicts(nextGrid, state.size),
     history: state.history.slice(0, -1),
   };
 }
 
-/** Resets every editable cell back to the original givens. */
+export function hasSudokuBoardProgress(state: SudokuBoardState): boolean {
+  return (
+    state.history.length > 0 ||
+    state.grid.some((value, index) => value !== state.givens[index]) ||
+    state.notes.some((cellNotes) => cellNotes.length > 0)
+  );
+}
+
+/** Resets every editable cell and pencil-mark note back to the original givens. */
 export function resetSudokuBoard(state: SudokuBoardState): SudokuBoardState {
-  const isAlreadyPristine =
-    state.history.length === 0 &&
-    state.grid.every((value, index) => value === state.givens[index]);
+  const isAlreadyPristine = !hasSudokuBoardProgress(state);
   if (isAlreadyPristine) {
     return state;
   }
@@ -187,6 +341,7 @@ export function resetSudokuBoard(state: SudokuBoardState): SudokuBoardState {
   return {
     ...state,
     grid: [...state.givens],
+    notes: emptyNotesGrid(state.grid.length),
     selectedIndex: firstEditable === -1 ? null : firstEditable,
     conflicts: findConflicts(state.givens, state.size),
     history: [],

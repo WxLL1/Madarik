@@ -10,6 +10,8 @@ export const DAILY_XP_CAP = 1_000;
 
 export const DAILY_LOSS_XP = 20;
 export const WORD_CONNECTIONS_LOSS_XP = 20;
+export const ROOTS_WIN_BASE_XP = 100;
+export const ROOTS_LOSS_BASE_XP = 20;
 export const DAILY_CHALLENGE_XP = 50;
 
 /** PRD §5.7: fixed solve XP per sudoku grid size. */
@@ -43,6 +45,26 @@ function assertNonNegativeInteger(value: number, label: string): number {
 export function wordConnectionsWinXp(mistakes: number): number {
   assertNonNegativeInteger(mistakes, "Mistakes");
   return Math.max(40, 100 - 10 * mistakes);
+}
+
+/** Roots & Derivation: win awards 100 - 10 * mistakes (min 70); loss awards 20 + 15 * stagesPassed. */
+export function rootsSessionXp(
+  outcome: "win" | "loss",
+  stagesPassed: number,
+  mistakes: number,
+): number {
+  assertNonNegativeInteger(stagesPassed, "Stages passed");
+  assertNonNegativeInteger(mistakes, "Mistakes");
+  if (stagesPassed > 3) {
+    throw new RangeError("Stages passed must be between 0 and 3.");
+  }
+  if (mistakes > 3) {
+    throw new RangeError("Mistakes must be between 0 and 3.");
+  }
+  if (outcome === "win") {
+    return Math.max(70, ROOTS_WIN_BASE_XP - 10 * mistakes);
+  }
+  return ROOTS_LOSS_BASE_XP + 15 * stagesPassed;
 }
 
 /** 6-stage daily puzzle XP: 20 + 25 × stagesPassed + 30 completion bonus (20–200). */

@@ -2,15 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyOptimisticSudokuSolve,
+  applySudokuKeypadDigit,
   clearSudokuCell,
   countSudokuRemainingCells,
   createSudokuBoardState,
   enterSudokuDigit,
+  hasSudokuBoardProgress,
   isSudokuBoardFilled,
   isSudokuBoardValidComplete,
   moveSudokuSelection,
   resetSudokuBoard,
   selectSudokuCell,
+  supportsSudokuNotes,
+  toggleSudokuNote,
+  toggleSudokuNotesMode,
   undoSudokuMove,
 } from "./sudoku-board";
 
@@ -188,5 +193,101 @@ describe("applyOptimisticSudokuSolve", () => {
       solves: { "4": 3, "6": 3, "9": 0 },
       remainingToNext: null,
     });
+  });
+});
+
+const SIZE_6_GIVENS = [
+  1, 0, 0, 4, 0, 6, 0, 5, 6, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0,
+];
+
+describe("pencil marks / notes mode (6×6 and 9×9)", () => {
+  it("supports notes mode on 6×6 and 9×9 only, not 4×4", () => {
+    expect(supportsSudokuNotes(4)).toBe(false);
+    expect(supportsSudokuNotes(6)).toBe(true);
+    expect(supportsSudokuNotes(9)).toBe(true);
+
+    const state4 = createSize4State();
+    expect(toggleSudokuNotesMode(state4)).toBe(state4);
+    expect(toggleSudokuNote(state4, 2)).toBe(state4);
+  });
+
+  it("toggles sorted candidate notes on empty editable cells and supports undo", () => {
+    let state = createSudokuBoardState({
+      challengeToken: "token-6",
+      size: 6,
+      givens: SIZE_6_GIVENS,
+    });
+    expect(state.selectedIndex).toBe(1);
+    state = toggleSudokuNotesMode(state);
+    expect(state.notesMode).toBe(true);
+
+    state = applySudokuKeypadDigit(state, 3);
+    state = applySudokuKeypadDigit(state, 2);
+    state = applySudokuKeypadDigit(state, 6);
+    expect(state.notes[1]).toEqual([2, 3, 6]);
+    expect(hasSudokuBoardProgress(state)).toBe(true);
+
+    // Toggling an existing candidate removes it.
+    state = applySudokuKeypadDigit(state, 3);
+    expect(state.notes[1]).toEqual([2, 6]);
+
+    // Undo restores the removed note.
+    state = undoSudokuMove(state);
+    expect(state.notes[1]).toEqual([2, 3, 6]);
+  });
+
+  it("clears cell and matching peer notes when placing a digit and restores them on undo", () => {
+    let state = createSudokuBoardState({
+      challengeToken: "token-6",
+      size: 6,
+      givens: SIZE_6_GIVENS,
+    });
+    // Cell 1 and cell 2 share row 0; cell 7 shares column 1; cell 14 is in another box/row/col.
+    state = toggleSudokuNote(state, 2);
+    state = toggleSudokuNote(state, 3);
+    state = selectSudokuCell(state, 2);
+    state = toggleSudokuNote(state, 3);
+    state = toggleSudokuNote(state, 5);
+    state = selectSudokuCell(state, 14);
+    state = toggleSudokuNote(state, 3);
+
+    // Place 3 into cell 1 -> clears cell 1 notes and removes 3 from peer cell 2.
+    state = selectSudokuCell(state, 1);
+    state = enterSudokuDigit(state, 3);
+    expect(state.grid[1]).toBe(3);
+    expect(state.notes[1]).toEqual([]);
+    expect(state.notes[2]).toEqual([5]);
+    expect(state.notes[14]).toEqual([3]);
+
+    // Placing a digit ignores note toggles until cleared.
+    expect(toggleSudokuNote(state, 4)).toBe(state);
+
+    // Undo restores cell 1's digit/notes AND peer cell 2's cleared candidate 3.
+    state = undoSudokuMove(state);
+    expect(state.grid[1]).toBe(0);
+    expect(state.notes[1]).toEqual([2, 3]);
+    expect(state.notes[2]).toEqual([3, 5]);
+  });
+
+  it("clears notes via clearSudokuCell and resetSudokuBoard", () => {
+    let state = createSudokuBoardState({
+      challengeToken: "token-6",
+      size: 6,
+      givens: SIZE_6_GIVENS,
+    });
+    state = toggleSudokuNote(state, 2);
+    state = toggleSudokuNote(state, 3);
+    expect(state.notes[1]).toEqual([2, 3]);
+
+    state = clearSudokuCell(state);
+    expect(state.notes[1]).toEqual([]);
+
+    state = undoSudokuMove(state);
+    expect(state.notes[1]).toEqual([2, 3]);
+
+    state = resetSudokuBoard(state);
+    expect(state.notes[1]).toEqual([]);
+    expect(hasSudokuBoardProgress(state)).toBe(false);
   });
 });

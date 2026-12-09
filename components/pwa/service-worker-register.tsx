@@ -140,7 +140,7 @@ export function ServiceWorkerRegister() {
   };
 
   return (
-    <aside
+    <div
       role="status"
       aria-live="polite"
       aria-label="تحديث جديد متاح"
@@ -177,6 +177,6 @@ export function ServiceWorkerRegister() {
           <XIcon className="size-4" aria-hidden="true" />
         </Button>
       </div>
-    </aside>
+    </div>
   );
 }

@@ -2,11 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { displayNameSchema, isAutoProvisionedDisplayName } from "@/lib/auth-forms";
@@ -23,6 +23,10 @@ export function ProfileDisplayNameEditor({
   readonly currentDisplayName: string | null;
 }) {
   const queryClient = useQueryClient();
+  const inputId = useId();
+  const hintId = useId();
+  const fieldErrorId = useId();
+  const formErrorId = useId();
   // Auto-provisioned aliases ("لاعب 4821") are placeholders, not a chosen name.
   const needsName =
     currentDisplayName === null || isAutoProvisionedDisplayName(currentDisplayName);
@@ -100,11 +104,11 @@ export function ProfileDisplayNameEditor({
       className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3"
     >
       <Field data-invalid={fieldError !== null || undefined}>
-        <FieldLabel htmlFor="profile-display-name">الاسم الظاهر في الموقع</FieldLabel>
+        <FieldLabel htmlFor={inputId}>الاسم الظاهر في الموقع</FieldLabel>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <div className="flex flex-1 flex-col gap-1">
             <Input
-              id="profile-display-name"
+              id={inputId}
               name="displayName"
               type="text"
               placeholder="مثال: عبد الله"
@@ -115,11 +119,25 @@ export function ProfileDisplayNameEditor({
                 setFormError(null);
               }}
               aria-invalid={fieldError !== null || undefined}
+              aria-describedby={
+                [
+                  hintId,
+                  fieldError !== null ? fieldErrorId : null,
+                  formError !== null ? formErrorId : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
               disabled={pending}
               autoFocus
               required
             />
-            {fieldError !== null ? <FieldError>{fieldError}</FieldError> : null}
+            <FieldDescription id={hintId} className="text-xs">
+              أحرف عربية ومسافات وأرقام غربية فقط دون رموز خفية.
+            </FieldDescription>
+            {fieldError !== null ? (
+              <FieldError id={fieldErrorId}>{fieldError}</FieldError>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             <Button type="submit" className="h-11 px-4" disabled={pending}>
@@ -140,7 +158,7 @@ export function ProfileDisplayNameEditor({
       </Field>
 
       {formError !== null ? (
-        <Alert variant="destructive">
+        <Alert id={formErrorId} variant="destructive">
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       ) : null}

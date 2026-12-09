@@ -11,6 +11,8 @@ import {
 import Link from "next/link";
 
 import { ArabicCount } from "@/components/arabic-count";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { HowToPlayDialog } from "@/components/how-to-play-dialog";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ import {
   trackGameFinished,
   trackGameStarted,
 } from "@/lib/analytics/track-analytics-event";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   GamePostError,
   getGamePostMessage,
@@ -82,16 +85,18 @@ function LogicHeader({
   title,
   size,
   headingAs = "h1",
+  showGuide = true,
 }: {
   readonly title?: string;
   readonly size?: LogicGridSize;
   readonly headingAs?: "h1" | "h2";
+  readonly showGuide?: boolean;
 }) {
   const Heading = headingAs;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Heading className="text-2xl font-bold leading-snug">
             الألغاز المنطقية
           </Heading>
@@ -103,6 +108,7 @@ function LogicHeader({
             </Badge>
           )}
         </div>
+        {showGuide && <HowToPlayDialog game="logic_grid" />}
       </div>
       {title !== undefined ? (
         <p className="text-sm font-medium leading-relaxed text-foreground">
@@ -141,6 +147,12 @@ function LogicLoadingBody() {
   );
 }
 
+type PendingLogicConfirm =
+  | { readonly type: "reset" }
+  | { readonly type: "size"; readonly size: LogicGridSize | null }
+  | { readonly type: "puzzle"; readonly item: LogicCatalogItem }
+  | { readonly type: "random" };
+
 interface LogicPlayableBoardProps {
   readonly puzzle: LogicNextPuzzle;
   readonly repeat: boolean;
@@ -178,6 +190,9 @@ function LogicPlayableBoard({
     }),
   );
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingLogicConfirm | null>(
+    null,
+  );
   const startedAtRef = useRef<number | null>(null);
   const submit = useLogicSubmit();
 
@@ -189,23 +204,15 @@ function LogicPlayableBoard({
     setBoard(next);
   };
 
-  const handleToggleCell = (
-    catA: number,
-    itemA: number,
-    catB: number,
-    itemB: number,
-  ) => {
-    noteFirstInteraction(startedAtRef);
-    updateBoard(toggleLogicBoardCell(board, catA, itemA, catB, itemB));
-  };
-
   const handleUndo = () => {
     noteFirstInteraction(startedAtRef);
+    playPuzzleCue("tap");
     updateBoard(undoLogicBoardMove(board));
   };
 
-  const handleReset = () => {
+  const executeReset = () => {
     noteFirstInteraction(startedAtRef);
+    playPuzzleCue("deselect");
     updateBoard(resetLogicBoard(board));
   };
 
@@ -233,6 +240,76 @@ function LogicPlayableBoard({
     };
   }, [board]);
   const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
+  const hasEdits = hasLogicBoardEdits(board);
+
+  const handleToggleCell = (
+    catA: number,
+    itemA: number,
+    catB: number,
+    itemB: number,
+  ) => {
+    noteFirstInteraction(startedAtRef);
+    const next = toggleLogicBoardCell(board, catA, itemA, catB, itemB);
+    const nextHints = evaluateLogicBoardHints(next);
+    playPuzzleCue(
+      nextHints.allConflictingCells.length > conflictingCellSet.size
+        ? "conflict"
+        : "tap",
+    );
+    updateBoard(next);
+  };
+
+  const requestReset = () => {
+    if (!hasEdits || submit.isPending) {
+      return;
+    }
+    setPendingConfirm({ type: "reset" });
+  };
+
+  const requestSizeFilter = (nextSize: LogicGridSize | null) => {
+    if (hasEdits) {
+      setPendingConfirm({ type: "size", size: nextSize });
+      return;
+    }
+    onSelectSizeFilter(nextSize);
+  };
+
+  const requestSelectPuzzle = (item: LogicCatalogItem) => {
+    if (hasEdits && item.id !== puzzle.id) {
+      setPendingConfirm({ type: "puzzle", item });
+      return;
+    }
+    onSelectPuzzle(item);
+  };
+
+  const requestPickRandom = () => {
+    if (hasEdits) {
+      setPendingConfirm({ type: "random" });
+      return;
+    }
+    onPickRandom();
+  };
+
+  const handleConfirmDiscard = () => {
+    if (pendingConfirm === null) {
+      return;
+    }
+    const action = pendingConfirm;
+    setPendingConfirm(null);
+    if (action.type === "reset") {
+      executeReset();
+      return;
+    }
+    if (action.type === "size") {
+      onSelectSizeFilter(action.size);
+      return;
+    }
+    if (action.type === "puzzle") {
+      onSelectPuzzle(action.item);
+      return;
+    }
+    onPickRandom();
+  };
 
   const handleSubmit = () => {
     if (mapping === null) {
@@ -240,6 +317,7 @@ function LogicPlayableBoard({
     }
 
     if (!isLogicBoardValidComplete(board)) {
+      playPuzzleCue("mistake");
       setValidationError(
         "الربط الحالي يخالف أحد المعطيات أو يحتوي تعارضًا بين الجداول. راجع الخانات المُعلّمة ثم أعد الإرسال.",
       );
@@ -252,6 +330,7 @@ function LogicPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
+      playPuzzleCue("win");
       trackGameFinished({
         game: "logic_grid",
         signedIn: false,
@@ -275,6 +354,7 @@ function LogicPlayableBoard({
       { puzzle_id: board.puzzleId, mapping },
       {
         onSuccess: (summary) => {
+          playPuzzleCue("win");
           trackGameFinished({
             game: "logic_grid",
             signedIn: true,
@@ -289,8 +369,11 @@ function LogicPlayableBoard({
             size: board.size,
             elapsedMs,
             summary,
-            mapping: null,
+            mapping,
           });
+        },
+        onError: () => {
+          playPuzzleCue("mistake");
         },
       },
     );
@@ -308,9 +391,9 @@ function LogicPlayableBoard({
         catalog={catalog}
         signedIn={signedIn}
         disabled={submit.isPending || switchingPuzzle}
-        onSelectSizeFilter={onSelectSizeFilter}
-        onSelectPuzzle={onSelectPuzzle}
-        onPickRandom={onPickRandom}
+        onSelectSizeFilter={requestSizeFilter}
+        onSelectPuzzle={requestSelectPuzzle}
+        onPickRandom={requestPickRandom}
       />
 
       {repeat && (
@@ -440,8 +523,8 @@ function LogicPlayableBoard({
                 type="button"
                 variant="outline"
                 size="lg"
-                disabled={!hasLogicBoardEdits(board) || submit.isPending}
-                onClick={handleReset}
+                disabled={!hasEdits || submit.isPending}
+                onClick={requestReset}
                 className="h-11 flex-1"
               >
                 <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
@@ -464,6 +547,28 @@ function LogicPlayableBoard({
           </div>
         </div>
       </div>
+
+      <ConfirmActionDialog
+        open={pendingConfirm !== null}
+        title={
+          pendingConfirm?.type === "reset" ? "إعادة ضبط الجدول؟" : "تبديل اللغز الحالي؟"
+        }
+        description={
+          pendingConfirm?.type === "reset"
+            ? "سيُمسح ما أدخلته في هذا اللغز الحالي، ولا يمكن التراجع عن ذلك."
+            : "لديك اختيارات غير مرسلة في هذا اللغز، وسيؤدي الانتقال إلى فقدانها."
+        }
+        confirmLabel={
+          pendingConfirm?.type === "reset" ? "إعادة الضبط" : "نعم، بدّل اللغز"
+        }
+        confirmVariant="destructive"
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingConfirm(null);
+          }
+        }}
+        onConfirm={handleConfirmDiscard}
+      />
     </>
   );
 }
@@ -682,6 +787,7 @@ export function LogicScreen({
           title={data.puzzle.payload.title}
           size={data.puzzle.size}
           headingAs={hideHeading ? "h2" : "h1"}
+          showGuide={!hideHeading}
         />
       )}
       <LogicPlayableBoard

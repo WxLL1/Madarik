@@ -173,6 +173,22 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     badgeNumber: null,
     badgeUnit: null,
   },
+  {
+    key: "roots",
+    href: "/roots",
+    title: "شبكة الجذور",
+    description: "استخرج المشتقّات الأصيلة للجذر الثلاثي وتجنّب الكلمات الدخيلة.",
+    descriptionParts: splitArabicBidiTokens(
+      "استخرج المشتقّات الأصيلة للجذر الثلاثي وتجنّب الكلمات الدخيلة.",
+    ),
+    formatTag: [
+      { text: "3", bidi: true },
+      { text: "جذور ثلاثية" },
+    ],
+    featured: false,
+    badgeNumber: null,
+    badgeUnit: null,
+  },
 ];
 
 /** Canonical ordered catalog covering all 7 featured/brain-challenge cards. */
@@ -258,6 +274,15 @@ export function formatHomeGameCardProgress(
         prefix: "أفضل نتيجة شخصية:",
         numberText: String(row.bestScore),
         suffix: "نقطة",
+      };
+    case "roots":
+      if (row.solves <= 0) {
+        return null;
+      }
+      return {
+        prefix: "الجولات المكتملة:",
+        numberText: String(row.solves),
+        suffix: null,
       };
   }
 }

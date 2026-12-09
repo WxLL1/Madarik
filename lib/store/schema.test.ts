@@ -1,9 +1,12 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
+  DEFAULT_MADARIK_PREFS,
   MADARIK_STATE_VERSION,
   createInitialMadarikState,
+  madarikPrefsSchema,
   madarikStateSchema,
+  resolveMadarikPrefs,
   type MadarikPersistedState,
 } from "./schema";
 
@@ -14,11 +17,26 @@ function createValidState(): MadarikPersistedState {
 }
 
 describe("madarikStateSchema (v2)", () => {
-  it("persists the anonymous identity only (PRD §6)", () => {
+  it("persists the anonymous identity and optional non-essential UI prefs (PRD §6)", () => {
     const state = createValidState();
+    const withPrefs: MadarikPersistedState = {
+      ...state,
+      prefs: { soundEnabled: false, hapticsEnabled: true },
+    };
 
     expect(madarikStateSchema.parse(state)).toEqual(state);
+    expect(madarikStateSchema.parse(withPrefs)).toEqual(withPrefs);
     expectTypeOf(state.v).toEqualTypeOf<2>();
+  });
+
+  it("resolves default UI preferences when omitted", () => {
+    expect(resolveMadarikPrefs(undefined)).toEqual(DEFAULT_MADARIK_PREFS);
+    expect(resolveMadarikPrefs({ soundEnabled: false, hapticsEnabled: false })).toEqual(
+      {
+        soundEnabled: false,
+        hapticsEnabled: false,
+      },
+    );
   });
 
   it("creates a valid initial state", () => {
@@ -48,7 +66,26 @@ describe("madarikStateSchema (v2)", () => {
         matrix: { bestLevel: 4, plays: 2 },
       },
     },
+    {
+      label: "malformed prefs types",
+      state: {
+        v: MADARIK_STATE_VERSION,
+        anonId: TEST_ANON_ID,
+        prefs: { soundEnabled: "yes", hapticsEnabled: true },
+      },
+    },
+    {
+      label: "extra progress fields inside prefs",
+      state: {
+        v: MADARIK_STATE_VERSION,
+        anonId: TEST_ANON_ID,
+        prefs: { soundEnabled: true, hapticsEnabled: true, score: 100 },
+      },
+    },
   ])("rejects $label", ({ state }) => {
     expect(madarikStateSchema.safeParse(state).success).toBe(false);
+    expect(
+      madarikPrefsSchema.safeParse((state as { prefs?: unknown }).prefs).success,
+    ).toBe(false);
   });
 });

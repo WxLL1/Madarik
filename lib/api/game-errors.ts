@@ -27,6 +27,13 @@ export const gameErrorCodeSchema = z.enum([
   "PUZZLE_UNAVAILABLE",
   "CLAIM_EXPIRED",
   "CLAIM_ALREADY_USED",
+  "CHALLENGE_NOT_FOUND",
+  "CHALLENGE_EXPIRED",
+  "LEAGUE_NOT_FOUND",
+  "LEAGUE_FULL",
+  "LEAGUE_USER_LIMIT",
+  "LEAGUE_FORBIDDEN",
+  "PUSH_UNCONFIGURED",
   "INTERNAL_ERROR",
 ]);
 
@@ -124,6 +131,34 @@ const errorDefinitions = {
     status: 409,
     message: "تم حفظ هذه الجولة مسبقًا.",
   },
+  CHALLENGE_NOT_FOUND: {
+    status: 404,
+    message: "رابط التحدّي غير موجود أو غير صحيح.",
+  },
+  CHALLENGE_EXPIRED: {
+    status: 410,
+    message: "انتهت صلاحية رابط التحدّي (7 أيام). يمكنك بدء لغز جديد أو تحدّي أصدقائك.",
+  },
+  LEAGUE_NOT_FOUND: {
+    status: 404,
+    message: "لم يتم العثور على النادي أو رمز الدعوة غير صحيح.",
+  },
+  LEAGUE_FULL: {
+    status: 409,
+    message: "اكتمل الحدّ الأقصى لأعضاء هذا النادي (30 عضوًا).",
+  },
+  LEAGUE_USER_LIMIT: {
+    status: 409,
+    message: "بلغتَ الحدّ الأقصى للانضمام إلى الأندية (10 أندية).",
+  },
+  LEAGUE_FORBIDDEN: {
+    status: 403,
+    message: "لستَ عضوًا في هذا النادي.",
+  },
+  PUSH_UNCONFIGURED: {
+    status: 503,
+    message: "خدمة التنبيهات غير مهيّأة على هذا الخادم حاليًا.",
+  },
   INTERNAL_ERROR: {
     status: 500,
     message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
@@ -191,6 +226,10 @@ const rpcErrorCodes: Readonly<Record<string, GameErrorCode>> = {
   QUESTION_NOT_ISSUED: "QUESTION_NOT_ISSUED",
   ALREADY_ANSWERED: "ALREADY_ANSWERED",
   TIER_MISMATCH: "TIER_MISMATCH",
+  LEAGUE_NOT_FOUND: "LEAGUE_NOT_FOUND",
+  LEAGUE_FULL: "LEAGUE_FULL",
+  LEAGUE_USER_LIMIT: "LEAGUE_USER_LIMIT",
+  LEAGUE_FORBIDDEN: "LEAGUE_FORBIDDEN",
 };
 
 export function resolveRpcErrorCode(message: string): GameErrorCode {

@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { HowToPlayDialog } from "@/components/how-to-play-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   trackDailyStageCompleted,
   trackDailyStageSkipped,
@@ -41,9 +44,12 @@ import { DailySurface } from "./daily-surface";
 function DailyHeader({ rightSlot }: { readonly rightSlot: ReactNode }) {
   return (
     <>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold leading-snug">لغز اليوم</h1>
-        {rightSlot}
+        <div className="flex flex-wrap items-center gap-2">
+          {rightSlot}
+          <HowToPlayDialog game="daily" />
+        </div>
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         جولة يومية من <bdi className="tabular-nums">6</bdi> مراحل تجمع ألعاب المنصّة الست
@@ -138,6 +144,7 @@ export function DailyScreen() {
   }, [pageState, seedDailyAttempt, signedIn]);
 
   const [rolloverAvailable, setRolloverAvailable] = useState(false);
+  const [focusNextStage, setFocusNextStage] = useState(false);
 
   useEffect(() => {
     if (puzzleDate === null) {
@@ -189,6 +196,7 @@ export function DailyScreen() {
     }
 
     if (meta?.skipped) {
+      playPuzzleCue("step");
       trackDailyStageSkipped({
         puzzleDate: pageState.puzzleDate,
         stageIndex: outcome.stageIndex,
@@ -221,7 +229,9 @@ export function DailyScreen() {
 
     if (!signedIn) {
       if (nextCompleted.length >= DAILY_STAGE_COUNT) {
+        setFocusNextStage(false);
         const stagesPassed = nextCompleted.filter((stage) => stage.passed).length;
+        playPuzzleCue(stagesPassed === DAILY_STAGE_COUNT ? "win" : "solve");
         const totalMistakes = nextCompleted.reduce(
           (sum, stage) => sum + stage.mistakes,
           0,
@@ -255,6 +265,8 @@ export function DailyScreen() {
             stages: nextCompleted,
           });
         }
+      } else {
+        setFocusNextStage(true);
       }
       return;
     }
@@ -265,6 +277,7 @@ export function DailyScreen() {
     }
 
     if (nextCompleted.length < DAILY_STAGE_COUNT) {
+      setFocusNextStage(true);
       draftSync.mutate({
         currentStageIndex: nextCompleted.length,
         completedStages: nextCompleted,
@@ -273,7 +286,9 @@ export function DailyScreen() {
       return;
     }
 
+    setFocusNextStage(false);
     const stagesPassed = nextCompleted.filter((stage) => stage.passed).length;
+    playPuzzleCue(stagesPassed === DAILY_STAGE_COUNT ? "win" : "solve");
     const totalMistakes = nextCompleted.reduce((sum, stage) => sum + stage.mistakes, 0);
     const totalTimeMs = nextCompleted.reduce((sum, stage) => sum + stage.timeMs, 0);
 
@@ -302,7 +317,9 @@ export function DailyScreen() {
   if (pageState.kind === "loading") {
     screen = (
       <DailySurface wide aria-busy="true" aria-label="لغز اليوم">
-        <DailyHeader rightSlot={<span className="h-5 w-14" aria-hidden="true" />} />
+        <DailyHeader
+          rightSlot={<Skeleton className="h-5 w-14 rounded-4xl" aria-hidden="true" />}
+        />
         <DailyLoadingState />
       </DailySurface>
     );
@@ -330,6 +347,7 @@ export function DailyScreen() {
         record={pageState.record}
         payload={pageState.payload}
         signedIn={signedIn}
+        finishPending={finish.isPending}
         finishSummary={finish.data ?? null}
         guestClaimSubmission={guestClaimSubmission}
         achievementCatalog={me.data?.achievements}
@@ -369,6 +387,7 @@ export function DailyScreen() {
           nextGame={nextStage?.game ?? null}
           isLastStage={activeStage.stageIndex === DAILY_STAGE_COUNT - 1}
           finishPending={finish.isPending}
+          focusHeadingOnMount={focusNextStage}
           onStageComplete={handleStageComplete}
         />
       </DailySurface>

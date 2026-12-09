@@ -81,7 +81,8 @@ export function buildGameOgImage(
     | "sudoku"
     | "logic_grid"
     | "n_back"
-    | "reverse_recall",
+    | "reverse_recall"
+    | "roots",
   options?: { readonly alt?: string; readonly logicPuzzleId?: number },
 ): PageOgImageInput {
   const params = new URLSearchParams({ game });

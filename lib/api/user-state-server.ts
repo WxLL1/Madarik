@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { z } from "zod";
@@ -23,8 +24,10 @@ import {
 import {
   buildMeResponse,
   meAchievementCatalogRowSchema,
+  meGameAverageRowSchema,
   meProfileRowSchema,
   meProgressRowSchema,
+  meRecentDayRowSchema,
   meStatsRowSchema,
   meUnlockedAchievementRowSchema,
   type MeResponse,
@@ -50,7 +53,7 @@ import type { WordConnectionsNextResponse } from "@/lib/api/word-connections";
 import { getRiyadhMidnight, type CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
 import type { SudokuSize } from "@/lib/game/sudoku";
-import { generateUniqueSudoku } from "@/lib/game/sudoku-generator";
+import { deriveSudokuSeedFromNonce, generateSeededSudoku } from "@/lib/api/sudoku-seed";
 import { resolveSudokuUnlocks, type SudokuSolves } from "@/lib/progression/adaptive";
 import { resolveBlitzWeekStart } from "@/lib/progression/speed-blitz";
 import type { Database } from "@/lib/supabase/database.types";
@@ -92,6 +95,8 @@ const meSummaryRpcSchema = z.strictObject({
   achievements: z.array(meAchievementCatalogRowSchema),
   unlocked: z.array(meUnlockedAchievementRowSchema),
   challenge_completed: z.boolean(),
+  recent_days: z.array(meRecentDayRowSchema).optional().default([]),
+  game_averages: z.array(meGameAverageRowSchema).optional().default([]),
 });
 
 export async function fetchMeSummaryForUser(
@@ -121,6 +126,8 @@ export async function fetchMeSummaryForUser(
     achievementCatalog: parsed.data.achievements,
     unlockedAchievements: parsed.data.unlocked,
     challengeCompleted: parsed.data.challenge_completed,
+    recentDays: parsed.data.recent_days,
+    gameAverages: parsed.data.game_averages,
   });
 }
 
@@ -593,8 +600,11 @@ export async function fetchSudokuNextForUser(options: {
     };
   }
 
-  const generated = generateUniqueSudoku(options.requestedSize);
+  const nonce = randomUUID();
+  const seed = deriveSudokuSeedFromNonce(nonce, options.requestedSize);
+  const generated = generateSeededSudoku(options.requestedSize, seed);
   const challengeToken = createSudokuChallengeToken({
+    nonce,
     userId: options.userId,
     size: generated.size,
     solution: generated.solution,

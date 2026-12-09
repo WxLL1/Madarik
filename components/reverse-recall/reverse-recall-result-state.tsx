@@ -25,6 +25,8 @@ import type {
   ReverseRecallSessionSummary,
 } from "@/lib/game/reverse-recall";
 import { buildReverseRecallShareText } from "@/lib/game/share";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { ReverseRecallSurface } from "./reverse-recall-surface";
@@ -75,6 +77,8 @@ export function ReverseRecallResultState({
 }: ReverseRecallResultStateProps) {
   const expectedReverse = lastRound !== null ? [...lastRound.sequence].reverse() : null;
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, runKey);
+  useCelebrationConfetti(signedIn && isNewBest);
   const hasProof = guestStartToken !== null && finishPayload !== null;
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
     enabled: !signedIn && hasProof,
@@ -107,8 +111,14 @@ export function ReverseRecallResultState({
       wide={lastRound !== null && expectedReverse !== null}
       aria-label="نتيجة الاستدعاء العكسي"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">انتهت الجلسة</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          انتهت الجلسة
+        </h1>
         <Badge variant="destructive" className="h-7 px-3 text-sm">
           <HeartCrackIcon aria-hidden="true" />
           نفدت الأرواح

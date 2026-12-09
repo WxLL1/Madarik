@@ -13,6 +13,8 @@ import type { MeResponse } from "@/lib/api/me";
 import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { publicEnv } from "@/lib/env";
 import { buildMatrixShareText } from "@/lib/game/share";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { MatrixSurface } from "./matrix-surface";
@@ -57,6 +59,8 @@ export function MatrixGameOverState({
   onReplay,
 }: MatrixGameOverStateProps) {
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, runKey);
+  useCelebrationConfetti(signedIn && isNewBest);
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
     enabled: !signedIn && guestStartToken !== null,
     game: "matrix",
@@ -77,8 +81,14 @@ export function MatrixGameOverState({
 
   return (
     <MatrixSurface aria-label="انتهى التدريب">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">انتهى التدريب</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          انتهى التدريب
+        </h1>
         <Badge variant="destructive" className="h-7 px-3 text-sm">
           <HeartCrackIcon aria-hidden="true" />
           نفدت الأرواح
@@ -104,6 +114,7 @@ export function MatrixGameOverState({
         signedIn={signedIn}
         summary={finishSummary}
         finishPending={finishPending}
+        pendingMessage="جارٍ حفظ نتيجة الجلسة…"
         finishFailure={finishFailure ?? null}
         onRetryFinish={onRetryFinish}
         signInHref="/signin?next=/matrix"

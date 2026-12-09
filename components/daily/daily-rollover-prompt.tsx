@@ -12,10 +12,10 @@ interface DailyRolloverPromptProps {
  */
 export function DailyRolloverPrompt({ onRefresh }: DailyRolloverPromptProps) {
   return (
-    <div className="mx-auto w-full max-w-md px-4 pt-6">
+    <div className="mx-auto w-full max-w-md px-4 pt-6 lg:max-w-5xl">
       <div
         role="status"
-        className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2.5"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2.5"
       >
         <p className="text-sm leading-relaxed">
           نُشِر لغز اليوم الجديد. حدّث الصفحة للانتقال إليه.

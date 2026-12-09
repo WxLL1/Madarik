@@ -15,20 +15,30 @@ interface DailyGroupBandProps {
 export function DailyGroupBand({ group }: DailyGroupBandProps) {
   const { icon: Icon, chip } = DIFFICULTY_STYLES[group.difficulty];
 
+  const noteText =
+    typeof group.note === "string" && group.note.trim().length > 0
+      ? group.note.trim()
+      : null;
+
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg px-3 py-2",
+        "flex flex-col items-center gap-1 rounded-lg px-3 py-2 text-center",
         chip,
       )}
     >
-      <span className="flex items-center gap-2 text-sm font-semibold leading-relaxed">
-        <Icon className="size-4" aria-hidden="true" />
-        {group.label}
-      </span>
-      <span className="text-sm font-medium leading-relaxed">
-        {group.words.join("، ")}
-      </span>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <span className="flex items-center gap-2 text-sm font-semibold leading-relaxed">
+          <Icon className="size-4" aria-hidden="true" />
+          {group.label}
+        </span>
+        <span className="text-sm font-medium leading-relaxed">
+          {group.words.join("، ")}
+        </span>
+      </div>
+      {noteText !== null ? (
+        <p className="max-w-prose text-xs leading-relaxed opacity-85">{noteText}</p>
+      ) : null}
     </div>
   );
 }

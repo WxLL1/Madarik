@@ -77,6 +77,19 @@ describe("groupSchema", () => {
       false,
     );
   });
+
+  it("accepts an optional cultural/linguistic note and rejects blank notes", () => {
+    expect(
+      groupSchema.parse({
+        ...validGroup,
+        note: "كلها كلمات من الجذر الثلاثي نفسه.",
+      }).note,
+    ).toBe("كلها كلمات من الجذر الثلاثي نفسه.");
+
+    expect(groupSchema.safeParse({ ...validGroup, note: "   " }).success).toBe(
+      false,
+    );
+  });
 });
 
 describe("puzzleSchema", () => {

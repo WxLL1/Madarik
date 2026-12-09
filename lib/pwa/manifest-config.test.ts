@@ -19,7 +19,7 @@ describe("getMadarikManifest", () => {
     expect(manifest.dir).toBe("rtl");
     expect(manifest.lang).toBe("ar");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.orientation).toBe("portrait");
+    expect(manifest.orientation).toBeUndefined();
     expect(manifest.start_url).toBe("/");
     expect(manifest.scope).toBe("/");
     expect(manifest.theme_color).toBe(MADARIK_THEME_COLOR_LIGHT);

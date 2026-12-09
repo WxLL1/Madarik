@@ -187,6 +187,68 @@ const pwaInstallActionEventSchema = z.strictObject({
   }),
 });
 
+const duelGameSchema = z.enum([
+  "speed_blitz",
+  "word_connections",
+  "sudoku",
+  "logic_grid",
+]);
+
+const duelCreatedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("duel_created"),
+  props: z.strictObject({
+    game: duelGameSchema,
+    signedIn: z.boolean(),
+  }),
+});
+
+const duelOpenedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("duel_opened"),
+  props: z.strictObject({
+    game: duelGameSchema,
+    signedIn: z.boolean(),
+  }),
+});
+
+const duelCompletedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("duel_completed"),
+  props: z.strictObject({
+    game: duelGameSchema,
+    outcome: z.enum(["challenger", "creator", "tie"]),
+    signedIn: z.boolean(),
+  }),
+});
+
+const leagueCreatedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("league_created"),
+  props: emptyPropsSchema,
+});
+
+const leagueJoinedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("league_joined"),
+  props: emptyPropsSchema,
+});
+
+const leagueInviteSharedEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("league_invite_shared"),
+  props: emptyPropsSchema,
+});
+
+const pushOptInEventSchema = z.strictObject({
+  anonId: z.uuid(),
+  event: z.literal("push_opt_in"),
+  props: z.strictObject({
+    action: z.enum(["subscribed", "updated", "unsubscribed", "dismissed"]),
+    surface: z.enum(["profile", "streak_prompt"]),
+  }),
+});
+
 export const analyticsEventSchema = z.discriminatedUnion("event", [
   firstVisitEventSchema,
   dailyStartedEventSchema,
@@ -200,6 +262,13 @@ export const analyticsEventSchema = z.discriminatedUnion("event", [
   dailyChallengeViewedEventSchema,
   authCtaClickedEventSchema,
   pwaInstallActionEventSchema,
+  duelCreatedEventSchema,
+  duelOpenedEventSchema,
+  duelCompletedEventSchema,
+  leagueCreatedEventSchema,
+  leagueJoinedEventSchema,
+  leagueInviteSharedEventSchema,
+  pushOptInEventSchema,
 ]);
 
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;

@@ -509,6 +509,150 @@ export type Database = {
         };
         Relationships: [];
       };
+      friend_challenges: {
+        Row: {
+          code: string;
+          game: "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
+          seed_or_puzzle_id: string;
+          creator_user_id: string | null;
+          creator_display_name: string;
+          creator_score: number;
+          creator_metrics: unknown;
+          payload: unknown;
+          created_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          code: string;
+          game: "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
+          seed_or_puzzle_id: string;
+          creator_user_id?: string | null;
+          creator_display_name: string;
+          creator_score: number;
+          creator_metrics?: unknown;
+          payload?: unknown;
+          created_at?: string;
+          expires_at: string;
+        };
+        Update: {
+          code?: string;
+          game?: "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
+          seed_or_puzzle_id?: string;
+          creator_user_id?: string | null;
+          creator_display_name?: string;
+          creator_score?: number;
+          creator_metrics?: unknown;
+          payload?: unknown;
+          created_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
+      leagues: {
+        Row: {
+          id: string;
+          name: string;
+          invite_code: string;
+          creator_user_id: string;
+          max_members: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          invite_code: string;
+          creator_user_id: string;
+          max_members?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          invite_code?: string;
+          creator_user_id?: string;
+          max_members?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      league_members: {
+        Row: {
+          league_id: string;
+          user_id: string;
+          role: "owner" | "member";
+          joined_at: string;
+        };
+        Insert: {
+          league_id: string;
+          user_id: string;
+          role?: "owner" | "member";
+          joined_at?: string;
+        };
+        Update: {
+          league_id?: string;
+          user_id?: string;
+          role?: "owner" | "member";
+          joined_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          preferred_hour: number;
+          timezone: string;
+          daily_reminder_enabled: boolean;
+          friday_blitz_enabled: boolean;
+          last_daily_sent_date: string | null;
+          last_friday_sent_date: string | null;
+          failure_count: number;
+          last_error_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          preferred_hour?: number;
+          timezone?: string;
+          daily_reminder_enabled?: boolean;
+          friday_blitz_enabled?: boolean;
+          last_daily_sent_date?: string | null;
+          last_friday_sent_date?: string | null;
+          failure_count?: number;
+          last_error_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          preferred_hour?: number;
+          timezone?: string;
+          daily_reminder_enabled?: boolean;
+          friday_blitz_enabled?: boolean;
+          last_daily_sent_date?: string | null;
+          last_friday_sent_date?: string | null;
+          failure_count?: number;
+          last_error_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -753,6 +897,139 @@ export type Database = {
       };
       cleanup_expired_retention_rows: {
         Args: Record<string, never>;
+        Returns: unknown;
+      };
+      create_friend_challenge: {
+        Args: {
+          p_code: string;
+          p_game: string;
+          p_seed_or_puzzle_id: string;
+          p_creator_user_id: string | null;
+          p_creator_display_name: string;
+          p_creator_score: number;
+          p_creator_metrics?: unknown;
+          p_payload?: unknown;
+          p_expires_at?: string;
+        };
+        Returns: unknown;
+      };
+      get_friend_challenge: {
+        Args: {
+          p_code: string;
+        };
+        Returns: unknown;
+      };
+      get_blitz_questions_by_ids: {
+        Args: {
+          p_ids: number[];
+        };
+        Returns: Array<{
+          id: number;
+          tier: number;
+          payload: unknown;
+        }>;
+      };
+      start_blitz_duel_run: {
+        Args: {
+          p_user_id: string;
+          p_week_start: string;
+          p_day_start_utc: string;
+          p_day_end_utc: string;
+          p_max_runs?: number;
+          p_question_ids: number[];
+        };
+        Returns: unknown;
+      };
+      cleanup_expired_friend_challenges: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      create_private_league: {
+        Args: {
+          p_user_id: string;
+          p_name: string;
+          p_invite_code: string;
+        };
+        Returns: unknown;
+      };
+      join_private_league: {
+        Args: {
+          p_user_id: string;
+          p_invite_code: string;
+        };
+        Returns: unknown;
+      };
+      leave_private_league: {
+        Args: {
+          p_user_id: string;
+          p_league_id: string;
+        };
+        Returns: unknown;
+      };
+      get_user_leagues: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: unknown;
+      };
+      get_league_leaderboards: {
+        Args: {
+          p_user_id: string;
+          p_league_id: string;
+          p_today: string;
+          p_week_start: string;
+        };
+        Returns: unknown;
+      };
+      get_push_preferences: {
+        Args: {
+          p_user_id: string;
+        };
+        Returns: unknown;
+      };
+      upsert_push_subscription: {
+        Args: {
+          p_user_id: string;
+          p_endpoint: string;
+          p_p256dh: string;
+          p_auth: string;
+          p_preferred_hour: number;
+          p_timezone: string;
+          p_daily_enabled: boolean;
+          p_friday_enabled: boolean;
+        };
+        Returns: unknown;
+      };
+      update_push_preferences: {
+        Args: {
+          p_user_id: string;
+          p_preferred_hour: number;
+          p_timezone: string;
+          p_daily_enabled: boolean;
+          p_friday_enabled: boolean;
+        };
+        Returns: unknown;
+      };
+      delete_push_subscription: {
+        Args: {
+          p_user_id: string;
+          p_endpoint?: string | null;
+        };
+        Returns: unknown;
+      };
+      get_due_push_reminders: {
+        Args: {
+          p_riyadh_date: string;
+          p_riyadh_hour: number;
+          p_is_friday: boolean;
+          p_limit?: number;
+        };
+        Returns: unknown;
+      };
+      record_push_delivery_outcomes: {
+        Args: {
+          p_outcomes: unknown;
+        };
         Returns: unknown;
       };
     };

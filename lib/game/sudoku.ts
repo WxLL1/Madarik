@@ -177,7 +177,7 @@ export function sudokuClueCountRange(size: SudokuSize): {
 
 export const sudokuSizeSchema = z.union([z.literal(4), z.literal(6), z.literal(9)]);
 
-const sudokuValuesSchema = z.array(z.number().int());
+export const sudokuValuesSchema = z.array(z.number().int());
 
 const sudokuPayloadSchema = z.strictObject({ givens: sudokuValuesSchema });
 

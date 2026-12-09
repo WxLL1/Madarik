@@ -42,7 +42,9 @@ export function AccountMenu({
     return (
       <Skeleton
         className={
-          initialSummary !== null ? "size-11 rounded-full" : "h-11 w-28 rounded-md"
+          initialSummary !== null
+            ? "size-11 rounded-full"
+            : "h-11 w-24 rounded-md min-[360px]:w-28"
         }
         aria-hidden="true"
       />
@@ -63,7 +65,10 @@ export function AccountMenu({
     };
 
     return (
-      <Button asChild className="h-11 w-28 px-3 text-sm">
+      <Button
+        asChild
+        className="h-11 w-auto min-w-22 px-2.5 text-xs min-[360px]:w-28 min-[360px]:px-3 min-[360px]:text-sm"
+      >
         <Link href={signInHref} prefetch={false} onClick={trackHeaderClick}>
           تسجيل الدخول
         </Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import {
   ArrowRightIcon,
@@ -13,6 +13,7 @@ import { DailyGroupBand } from "@/components/daily/daily-group-band";
 import { DailyTile } from "@/components/daily/daily-tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   canSubmitDailyGuess,
   deselectAll,
@@ -25,6 +26,7 @@ import {
 import type { CivilDate } from "@/lib/game/riyadh-date";
 import { shuffle } from "@/lib/game/shuffle";
 import type { Puzzle } from "@/lib/game/schemas";
+import { useRovingGridNavigation } from "@/lib/hooks/use-roving-grid-navigation";
 import { cn } from "cn";
 
 function hashSeed(input: string): number {
@@ -98,6 +100,15 @@ function MistakeCounter({
   );
 }
 
+function hasBoardActivity(state: DailyGameState): boolean {
+  return (
+    state.selectedWords.length > 0 ||
+    state.mistakes > 0 ||
+    state.revealedGroups.length > 0 ||
+    state.guesses.length > 0
+  );
+}
+
 interface WordConnectionsBoardProps {
   readonly puzzle: Puzzle;
   readonly puzzleDate?: CivilDate;
@@ -108,6 +119,7 @@ interface WordConnectionsBoardProps {
   readonly onProgressChange?: (info: {
     readonly mistakes: number;
     readonly resolved: boolean;
+    readonly hasProgress?: boolean;
   }) => void;
 }
 
@@ -128,16 +140,78 @@ export function WordConnectionsBoard({
     withShuffledOrder(startDailyAttempt(puzzle, puzzleDate)),
   );
   const [finishedTimeMs, setFinishedTimeMs] = useState(0);
+  const [wrongGuessNotice, setWrongGuessNotice] = useState(false);
+  const [shakingWrong, setShakingWrong] = useState(false);
   const reducedMotion = useReducedMotion();
   const startedAtRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+  const { setItemRef, getItemTabIndex, handleItemFocus, handleItemKeyDown } =
+    useRovingGridNavigation({
+      itemCount: gameState.remainingWords.length,
+      columns: 4,
+    });
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) {
+        window.clearTimeout(shakeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearWrongNotice = () => {
+    if (wrongGuessNotice) {
+      setWrongGuessNotice(false);
+    }
+  };
+
+  const triggerWrongShake = () => {
+    if (reducedMotion === true) {
+      return;
+    }
+    if (shakeTimerRef.current !== null) {
+      window.clearTimeout(shakeTimerRef.current);
+    }
+    setShakingWrong(true);
+    shakeTimerRef.current = window.setTimeout(() => {
+      shakeTimerRef.current = null;
+      setShakingWrong(false);
+    }, 280);
+  };
 
   const handleToggle = (word: string) => {
     noteFirstInteraction(startedAtRef);
-    setGameState((current) => toggleDailySelection(current, word));
+    clearWrongNotice();
+    const next = toggleDailySelection(gameState, word);
+    if (next.selectedWords.length > gameState.selectedWords.length) {
+      playPuzzleCue("tap");
+    } else if (next.selectedWords.length < gameState.selectedWords.length) {
+      playPuzzleCue("deselect");
+    }
+    setGameState(next);
+    onProgressChange?.({
+      mistakes: next.mistakes,
+      resolved: next.status !== "in_progress",
+      hasProgress: hasBoardActivity(next),
+    });
+  };
+
+  const handleDeselectAll = () => {
+    clearWrongNotice();
+    playPuzzleCue("deselect");
+    const next = deselectAll(gameState);
+    setGameState(next);
+    onProgressChange?.({
+      mistakes: next.mistakes,
+      resolved: next.status !== "in_progress",
+      hasProgress: hasBoardActivity(next),
+    });
   };
 
   const handleShuffle = () => {
     noteFirstInteraction(startedAtRef);
+    clearWrongNotice();
+    playPuzzleCue("step");
     setGameState((current) => ({
       ...current,
       remainingWords: shuffle(current.remainingWords),
@@ -150,10 +224,32 @@ export function WordConnectionsBoard({
     }
 
     const next = submitDailyGuess(gameState, maxMistakes);
+    const revealedNewGroup =
+      next.revealedGroups.length > gameState.revealedGroups.length;
+    const latestGroup = revealedNewGroup
+      ? next.revealedGroups[next.revealedGroups.length - 1]
+      : null;
+
+    if (next.status === "won") {
+      setWrongGuessNotice(false);
+      playPuzzleCue("win");
+    } else if (revealedNewGroup && latestGroup !== null) {
+      setWrongGuessNotice(false);
+      playPuzzleCue("groupReveal", { difficulty: latestGroup.difficulty });
+    } else if (next.oneAway) {
+      setWrongGuessNotice(false);
+      playPuzzleCue("oneAway");
+    } else if (next.mistakes > gameState.mistakes) {
+      setWrongGuessNotice(true);
+      triggerWrongShake();
+      playPuzzleCue("mistake");
+    }
+
     setGameState(next);
     onProgressChange?.({
       mistakes: next.mistakes,
       resolved: next.status !== "in_progress",
+      hasProgress: hasBoardActivity(next),
     });
 
     if (next.status !== "in_progress") {
@@ -213,22 +309,35 @@ export function WordConnectionsBoard({
         </div>
       )}
       <LazyMotion features={domAnimation}>
-        <ul className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="كلمات اللغز">
-          {gameState.remainingWords.map((word) => (
+        <m.ul
+          className="grid grid-cols-4 gap-1.5 sm:gap-2"
+          aria-label="كلمات اللغز"
+          animate={
+            shakingWrong && reducedMotion !== true
+              ? { x: [0, -6, 6, -4, 4, 0] }
+              : { x: 0 }
+          }
+          transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+        >
+          {gameState.remainingWords.map((word, index) => (
             <m.li
               key={word}
               initial={reducedMotion === true ? false : { opacity: 0.9, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
             >
               <DailyTile
+                ref={setItemRef(index)}
                 word={word}
                 selected={gameState.selectedWords.includes(word)}
+                tabIndex={getItemTabIndex(index)}
                 onToggle={() => handleToggle(word)}
+                onFocus={() => handleItemFocus(index)}
+                onKeyDown={(event) => handleItemKeyDown(event, index)}
               />
             </m.li>
           ))}
-        </ul>
+        </m.ul>
       </LazyMotion>
       {gameState.oneAway && (
         <p
@@ -236,6 +345,14 @@ export function WordConnectionsBoard({
           className="rounded-lg bg-accent px-3 py-2 text-center text-sm font-medium leading-relaxed text-accent-foreground"
         >
           قريب جدًا
+        </p>
+      )}
+      {!gameState.oneAway && wrongGuessNotice && (
+        <p
+          role="status"
+          className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-center text-sm font-medium leading-relaxed text-destructive"
+        >
+          ليست مجموعة صحيحة — حاول مرّة أخرى.
         </p>
       )}
       <MistakeCounter mistakes={gameState.mistakes} maxMistakes={maxMistakes} />
@@ -258,7 +375,7 @@ export function WordConnectionsBoard({
           variant="outline"
           size="lg"
           className="h-11"
-          onClick={() => setGameState((current) => deselectAll(current))}
+          onClick={handleDeselectAll}
           disabled={gameState.selectedWords.length === 0}
         >
           <CircleXIcon data-icon="inline-start" aria-hidden="true" />

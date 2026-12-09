@@ -414,3 +414,62 @@ describe("migrateMadarikState", () => {
     expect(() => migrateMadarikState(createValidState(), version)).toThrow(RangeError);
   });
 });
+
+describe("non-essential UI prefs persistence and corrupt recovery (E8.4)", () => {
+  it("hydrates legacy v2 snapshots without prefs using default sound & haptics enabled", async () => {
+    const { readMadarikPrefs, toggleMadarikSound, setMadarikHapticsEnabled } =
+      await import("./madarik-store");
+    const storage = new MemoryStorage();
+    seedStorage(storage, createValidState(), 2);
+
+    const store = createTestStore(storage);
+    expect(readMadarikPrefs(store)).toEqual({
+      soundEnabled: true,
+      hapticsEnabled: true,
+    });
+
+    expect(toggleMadarikSound(store)).toBe(false);
+    setMadarikHapticsEnabled(false, store);
+
+    expect(readStoredEnvelope(storage)).toEqual({
+      version: 2,
+      state: {
+        v: 2,
+        anonId: TEST_ANON_ID,
+        prefs: { soundEnabled: false, hapticsEnabled: false },
+      },
+    });
+
+    const restored = createTestStore(storage, OTHER_ANON_ID);
+    expect(readMadarikPrefs(restored)).toEqual({
+      soundEnabled: false,
+      hapticsEnabled: false,
+    });
+    expect(restored.getState().anonId).toBe(TEST_ANON_ID);
+  });
+
+  it("recovers cleanly from corrupt prefs while preserving valid anonId", async () => {
+    const { readMadarikPrefs } = await import("./madarik-store");
+    const storage = new MemoryStorage();
+    seedStorage(
+      storage,
+      {
+        v: 2,
+        anonId: OTHER_ANON_ID,
+        prefs: { soundEnabled: "invalid", hapticsEnabled: 123, xp: 999 },
+      },
+      2,
+    );
+
+    const store = createTestStore(storage, TEST_ANON_ID);
+    expect(store.getState().anonId).toBe(OTHER_ANON_ID);
+    expect(readMadarikPrefs(store)).toEqual({
+      soundEnabled: true,
+      hapticsEnabled: true,
+    });
+    expect(readStoredEnvelope(storage)).toEqual({
+      version: 2,
+      state: { v: 2, anonId: OTHER_ANON_ID },
+    });
+  });
+});

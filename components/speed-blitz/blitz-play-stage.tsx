@@ -11,6 +11,7 @@ import {
 import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -254,6 +255,7 @@ export function BlitzPlayStage({
 }: BlitzPlayStageProps) {
   const reducedMotion = useReducedMotion() === true;
   const [timeUp, setTimeUp] = useState(false);
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const onTimeUpRef = useRef(onTimeUp);
 
   useEffect(() => {
@@ -316,7 +318,7 @@ export function BlitzPlayStage({
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <div className="rounded-lg border bg-card px-2 py-1 text-center sm:px-2.5">
-            <span className="block text-[11px] leading-tight text-muted-foreground">
+            <span className="block text-xs leading-relaxed text-muted-foreground">
               النقاط
             </span>
             <span className="text-base font-bold leading-snug text-foreground">
@@ -331,7 +333,7 @@ export function BlitzPlayStage({
                 : "bg-card text-foreground",
             )}
           >
-            <span className="flex items-center justify-center gap-0.5 text-[11px] leading-tight text-muted-foreground">
+            <span className="flex items-center justify-center gap-0.5 text-xs leading-relaxed text-muted-foreground">
               <FlameIcon className="size-3" aria-hidden="true" />
               كومبو
             </span>
@@ -344,8 +346,8 @@ export function BlitzPlayStage({
             variant="ghost"
             size="lg"
             className="h-11 px-2.5 sm:px-3"
-            disabled={finishing}
-            onClick={onEndEarly}
+            disabled={finishing || timeUp}
+            onClick={() => setConfirmEndOpen(true)}
           >
             إنهاء
           </Button>
@@ -475,9 +477,9 @@ export function BlitzPlayStage({
                   size="lg"
                   disabled={inputsDisabled}
                   onClick={() => onAnswer(option)}
-                  className="h-14 justify-between px-4 text-base font-semibold"
+                  className="h-auto min-h-14 justify-between gap-2 px-4 py-3 text-base font-semibold whitespace-normal"
                 >
-                  <span className="truncate">
+                  <span className="text-start leading-snug">
                     <bdi className="tabular-nums">{option}</bdi>
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1.5">
@@ -502,6 +504,19 @@ export function BlitzPlayStage({
           </p>
         </div>
       )}
+
+      <ConfirmActionDialog
+        open={confirmEndOpen && !finishing && !timeUp}
+        title="إنهاء الجولة الآن؟"
+        description="سيتم إنهاء جولة التحدّي السريع مبكرًا وحساب النتيجة الحالية فقط."
+        confirmLabel="إنهاء الجولة"
+        confirmVariant="destructive"
+        onOpenChange={setConfirmEndOpen}
+        onConfirm={() => {
+          setConfirmEndOpen(false);
+          onEndEarly();
+        }}
+      />
     </BlitzSurface>
   );
 }

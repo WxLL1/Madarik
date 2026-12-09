@@ -80,12 +80,12 @@ export function NBackLevelSelector({
         })}
       </div>
 
-      {!signedIn ? (
+      {statsPending ? null : !signedIn ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs">
           <p className="leading-relaxed text-muted-foreground">
             المستوى <bdi className="tabular-nums">3-Back</bdi> مقفل للضيوف.
           </p>
-          <Button asChild variant="outline" size="sm" className="h-9">
+          <Button asChild variant="outline" size="lg" className="h-11">
             <Link
               href="/signin?next=/n-back"
               prefetch={false}
@@ -105,7 +105,7 @@ export function NBackLevelSelector({
             </Link>
           </Button>
         </div>
-      ) : statsPending ? null : unlockedLevel < 3 ? (
+      ) : unlockedLevel < 3 ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
           لفتح <bdi className="tabular-nums">3-Back</bdi>: يتبقّى{" "}
           <bdi className="tabular-nums">

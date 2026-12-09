@@ -120,7 +120,10 @@ describe("GET /api/me", () => {
       p_today: "2026-11-27",
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(meResponseSchema.parse(await response.json())).toEqual({
+    const parsed = meResponseSchema.parse(await response.json());
+    expect(parsed.recentDays).toHaveLength(90);
+    expect(parsed.gameAverages).toEqual([]);
+    expect(parsed).toMatchObject({
       profile: { displayName: "عبدالله", timezone: "Asia/Riyadh" },
       xp: { total: 1650, today: 120, day: "2026-11-27" },
       rank: {

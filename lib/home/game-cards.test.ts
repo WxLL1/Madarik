@@ -101,7 +101,7 @@ const sampleMe: MeResponse = buildMeResponse({
 
 describe("Home game cards catalog", () => {
   it("opens Brain Challenges with standalone الربط اللغوي at /word-connections", () => {
-    expect(BRAIN_CHALLENGE_CARDS).toHaveLength(6);
+    expect(BRAIN_CHALLENGE_CARDS).toHaveLength(7);
     expect(BRAIN_CHALLENGE_CARDS.map((card) => card.key)).toEqual([
       "word_connections",
       "matrix",
@@ -109,6 +109,7 @@ describe("Home game cards catalog", () => {
       "logic_grid",
       "n_back",
       "reverse_recall",
+      "roots",
     ]);
     expect(BRAIN_CHALLENGE_CARDS[0]?.title).toBe("الربط اللغوي");
     expect(BRAIN_CHALLENGE_CARDS[0]?.href).toBe("/word-connections");
@@ -119,7 +120,7 @@ describe("Home game cards catalog", () => {
     expect(SPEED_BLITZ_HOME_CARD.badgeNumber).toBe("90");
     expect(DAILY_PUZZLE_HOME_CARD.key).toBe("daily_puzzle");
     expect(DAILY_PUZZLE_HOME_CARD.href).toBe("/daily");
-    expect(HOME_GAME_CARDS).toHaveLength(7);
+    expect(HOME_GAME_CARDS).toHaveLength(8);
   });
 });
 

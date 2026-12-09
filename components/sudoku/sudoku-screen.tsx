@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Grid3X3Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { HowToPlayDialog } from "@/components/how-to-play-dialog";
 import { ArabicCount } from "@/components/arabic-count";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +25,7 @@ import {
   trackGameFinished,
   trackGameStarted,
 } from "@/lib/analytics/track-analytics-event";
+import { playPuzzleCue, unlockPuzzleAudio } from "@/lib/audio/puzzle-sound";
 import {
   GamePostError,
   getGamePostMessage,
@@ -33,14 +36,17 @@ import type { SudokuNextPuzzle, SudokuUnlocksSummary } from "@/lib/api/sudoku";
 import { isCellEditable, type SudokuSize } from "@/lib/game/sudoku-core";
 import {
   applyOptimisticSudokuSolve,
+  applySudokuKeypadDigit,
   clearSudokuCell,
   countSudokuRemainingCells,
   createSudokuBoardState,
-  enterSudokuDigit,
+  hasSudokuBoardProgress,
   isSudokuBoardFilled,
   isSudokuBoardValidComplete,
   resetSudokuBoard,
   selectSudokuCell,
+  supportsSudokuNotes,
+  toggleSudokuNotesMode,
   undoSudokuMove,
   type SudokuBoardState,
 } from "@/lib/game/sudoku-board";
@@ -106,23 +112,26 @@ function SudokuHeader({
             </bdi>
           </Badge>
         </div>
-        {(showNewPuzzle || onNewPuzzle !== undefined) && (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={newPuzzleDisabled || onNewPuzzle === undefined}
-            onClick={onNewPuzzle}
-            className="h-11 shrink-0 px-3"
-          >
-            {newPuzzlePending ? (
-              <Spinner data-icon="inline-start" aria-hidden="true" />
-            ) : (
-              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-            )}
-            لغز جديد
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <HowToPlayDialog game="sudoku" />
+          {(showNewPuzzle || onNewPuzzle !== undefined) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={newPuzzleDisabled || onNewPuzzle === undefined}
+              onClick={onNewPuzzle}
+              className="h-11 shrink-0 px-3"
+            >
+              {newPuzzlePending ? (
+                <Spinner data-icon="inline-start" aria-hidden="true" />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+              )}
+              لغز جديد
+            </Button>
+          )}
+        </div>
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         املأ كل صف وعمود ومنطقة بالأرقام دون تكرار.
@@ -133,7 +142,11 @@ function SudokuHeader({
 
 function SudokuLoadingBody({ size }: { readonly size: SudokuSize }) {
   const keypadColsClass =
-    size === 4 ? "grid-cols-4" : size === 6 ? "grid-cols-6" : "grid-cols-5";
+    size === 4
+      ? "grid-cols-4"
+      : size === 6
+        ? "grid-cols-3 sm:grid-cols-6"
+        : "grid-cols-5";
   const skeletonCount = size === 9 ? 10 : size;
 
   return (
@@ -163,6 +176,7 @@ interface SudokuPlayableBoardProps {
   readonly signedIn: boolean;
   readonly onSelectSize: (size: SudokuSize) => void;
   readonly onNewPuzzle: () => void;
+  readonly onProgressChange?: (hasProgress: boolean) => void;
   readonly onSubmittingChange: (pending: boolean) => void;
   readonly onComplete: (result: CompletedSudokuResult) => void;
 }
@@ -178,6 +192,7 @@ function SudokuPlayableBoard({
   signedIn,
   onSelectSize,
   onNewPuzzle,
+  onProgressChange,
   onSubmittingChange,
   onComplete,
 }: SudokuPlayableBoardProps) {
@@ -198,10 +213,13 @@ function SudokuPlayableBoard({
       submit.reset();
     }
     setBoard(next);
+    onProgressChange?.(hasSudokuBoardProgress(next));
   };
 
   const handleSelectCell = (index: number) => {
     noteFirstInteraction(startedAtRef);
+    unlockPuzzleAudio();
+    playPuzzleCue("tap");
     setBoard((current) => selectSudokuCell(current, index));
   };
 
@@ -212,22 +230,56 @@ function SudokuPlayableBoard({
 
   const handleEnterDigit = (digit: number) => {
     noteFirstInteraction(startedAtRef);
-    updateBoard(enterSudokuDigit(board, digit));
+    unlockPuzzleAudio();
+    const next = applySudokuKeypadDigit(board, digit);
+    if (next !== board) {
+      if (next.conflicts.length > board.conflicts.length) {
+        playPuzzleCue("conflict");
+      } else {
+        playPuzzleCue("tap");
+      }
+    }
+    updateBoard(next);
+  };
+
+  const handleToggleNotesMode = () => {
+    if (!supportsSudokuNotes(board.size)) {
+      return;
+    }
+    noteFirstInteraction(startedAtRef);
+    unlockPuzzleAudio();
+    playPuzzleCue("tap");
+    setBoard((current) => toggleSudokuNotesMode(current));
   };
 
   const handleClearCell = () => {
     noteFirstInteraction(startedAtRef);
-    updateBoard(clearSudokuCell(board));
+    unlockPuzzleAudio();
+    const next = clearSudokuCell(board);
+    if (next !== board) {
+      playPuzzleCue("deselect");
+    }
+    updateBoard(next);
   };
 
   const handleUndo = () => {
     noteFirstInteraction(startedAtRef);
-    updateBoard(undoSudokuMove(board));
+    unlockPuzzleAudio();
+    const next = undoSudokuMove(board);
+    if (next !== board) {
+      playPuzzleCue("deselect");
+    }
+    updateBoard(next);
   };
 
   const handleReset = () => {
     noteFirstInteraction(startedAtRef);
-    updateBoard(resetSudokuBoard(board));
+    unlockPuzzleAudio();
+    const next = resetSudokuBoard(board);
+    if (next !== board) {
+      playPuzzleCue("deselect");
+    }
+    updateBoard(next);
   };
 
   const handleSubmit = () => {
@@ -235,7 +287,9 @@ function SudokuPlayableBoard({
       return;
     }
 
+    unlockPuzzleAudio();
     if (!isSudokuBoardValidComplete(board)) {
+      playPuzzleCue("mistake");
       setValidationError(
         "تحتوي الشبكة على أرقام متكررة. راجع الخانات المُعلّمة ثم أعد الإرسال.",
       );
@@ -248,6 +302,7 @@ function SudokuPlayableBoard({
         : Math.max(0, Date.now() - startedAtRef.current);
 
     if (!signedIn) {
+      playPuzzleCue("solve");
       trackGameFinished({
         game: "sudoku",
         signedIn: false,
@@ -272,6 +327,12 @@ function SudokuPlayableBoard({
       { challenge_token: board.challengeToken, solution: board.grid },
       {
         onSuccess: (summary) => {
+          const { newlyUnlockedSize } = applyOptimisticSudokuSolve(unlocks, board.size);
+          playPuzzleCue(
+            newlyUnlockedSize !== null || summary.new_achievements.length > 0
+              ? "achievement"
+              : "solve",
+          );
           trackGameFinished({
             game: "sudoku",
             signedIn: true,
@@ -280,14 +341,13 @@ function SudokuPlayableBoard({
             mode: String(board.size),
           });
           markPwaGameCompleted();
-          const { newlyUnlockedSize } = applyOptimisticSudokuSolve(unlocks, board.size);
           onComplete({
             size: board.size,
             elapsedMs,
             summary,
             newlyUnlockedSize,
-            challengeToken: null,
-            solution: null,
+            challengeToken: board.challengeToken,
+            solution: [...board.grid],
           });
         },
         onSettled: () => {
@@ -299,10 +359,16 @@ function SudokuPlayableBoard({
 
   const canEditSelected =
     board.selectedIndex !== null && isCellEditable(board.givens, board.selectedIndex);
+  const canToggleNoteOnSelected =
+    canEditSelected &&
+    board.selectedIndex !== null &&
+    (board.grid[board.selectedIndex] ?? 0) === 0;
   const canClearSelected =
     canEditSelected &&
     board.selectedIndex !== null &&
-    (board.grid[board.selectedIndex] ?? 0) !== 0;
+    ((board.grid[board.selectedIndex] ?? 0) !== 0 ||
+      (board.notes[board.selectedIndex]?.length ?? 0) > 0);
+  const hasProgress = hasSudokuBoardProgress(board);
   const remainingCells = countSudokuRemainingCells(board);
   const isFilled = isSudokuBoardFilled(board);
 
@@ -331,6 +397,7 @@ function SudokuPlayableBoard({
             onMoveSelection={handleMoveSelection}
             onEnterDigit={handleEnterDigit}
             onClearCell={handleClearCell}
+            onToggleNotesMode={handleToggleNotesMode}
           />
 
           {board.conflicts.length > 0 ? (
@@ -419,17 +486,17 @@ function SudokuPlayableBoard({
 
           <SudokuKeypad
             size={board.size}
+            notesMode={board.notesMode}
             canEditSelected={canEditSelected}
+            canToggleNoteOnSelected={canToggleNoteOnSelected}
             canClearSelected={canClearSelected}
             canUndo={board.history.length > 0}
-            canReset={
-              board.history.length > 0 ||
-              board.grid.some((value, index) => value !== board.givens[index])
-            }
+            canReset={hasProgress}
             canSubmit={isFilled && !isStaleChallenge}
             submitPending={submit.isPending}
             hasSubmitError={submitFailureCode !== null && !isStaleChallenge}
             onDigit={handleEnterDigit}
+            onToggleNotesMode={handleToggleNotesMode}
             onClear={handleClearCell}
             onUndo={handleUndo}
             onReset={handleReset}
@@ -452,6 +519,12 @@ export function SudokuScreen() {
   const me = useMe();
   const [selectedSize, setSelectedSize] = useState<SudokuSize>(4);
   const [round, setRound] = useState(0);
+  const [hasProgress, setHasProgress] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    | { readonly kind: "size"; readonly size: SudokuSize }
+    | { readonly kind: "new"; readonly size: SudokuSize }
+    | null
+  >(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedResult, setCompletedResult] = useState<CompletedSudokuResult | null>(
     null,
@@ -505,15 +578,49 @@ export function SudokuScreen() {
       return;
     }
     setIsSubmitting(false);
+    setHasProgress(false);
     setCompletedResult(null);
     setSelectedSize(nextSize);
   };
 
   const handlePlayNext = (nextSize: SudokuSize) => {
     setIsSubmitting(false);
+    setHasProgress(false);
     setCompletedResult(null);
     setSelectedSize(nextSize);
     setRound((current) => current + 1);
+  };
+
+  const requestSelectSize = (nextSize: SudokuSize) => {
+    if (nextSize === selectedSize && completedResult === null) {
+      return;
+    }
+    if (completedResult === null && hasProgress) {
+      setPendingAction({ kind: "size", size: nextSize });
+      return;
+    }
+    handleSelectSize(nextSize);
+  };
+
+  const requestNewPuzzle = (nextSize: SudokuSize) => {
+    if (completedResult === null && hasProgress) {
+      setPendingAction({ kind: "new", size: nextSize });
+      return;
+    }
+    handlePlayNext(nextSize);
+  };
+
+  const handleConfirmPendingAction = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+    if (action === null) {
+      return;
+    }
+    if (action.kind === "size") {
+      handleSelectSize(action.size);
+    } else {
+      handlePlayNext(action.size);
+    }
   };
 
   if (completedResult !== null) {
@@ -638,7 +745,7 @@ export function SudokuScreen() {
     <SudokuSurface wide aria-label="سودوكو">
       <SudokuHeader
         size={data.puzzle.size}
-        onNewPuzzle={() => handlePlayNext(data.puzzle.size)}
+        onNewPuzzle={() => requestNewPuzzle(data.puzzle.size)}
         newPuzzleDisabled={query.isFetching || isSubmitting}
       />
       <SudokuPlayableBoard
@@ -646,10 +753,26 @@ export function SudokuScreen() {
         puzzle={data.puzzle}
         unlocks={unlocks}
         signedIn={signedIn}
-        onSelectSize={handleSelectSize}
+        onSelectSize={requestSelectSize}
         onNewPuzzle={() => handlePlayNext(data.puzzle.size)}
+        onProgressChange={setHasProgress}
         onSubmittingChange={setIsSubmitting}
-        onComplete={setCompletedResult}
+        onComplete={(result) => {
+          setHasProgress(false);
+          setCompletedResult(result);
+        }}
+      />
+      <ConfirmActionDialog
+        open={pendingAction !== null}
+        title="بدء لغز جديد؟"
+        description="سيُفقد تقدّمك الحالي في شبكة سودوكو هذه."
+        confirmLabel="نعم، لغز جديد"
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingAction(null);
+          }
+        }}
+        onConfirm={handleConfirmPendingAction}
       />
     </SudokuSurface>
   );

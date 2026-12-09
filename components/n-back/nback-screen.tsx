@@ -9,6 +9,7 @@ import {
 } from "@/lib/analytics/track-analytics-event";
 import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { startClientGameSession } from "@/lib/api/start-game-session";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   advanceNBackStep,
   createNBackSession,
@@ -40,6 +41,7 @@ interface ActiveNBackRun {
   readonly guestStartToken: string | null;
   readonly preSessionUnlockedLevel: NBackLevel;
   readonly preSessionQualifyingSessions: number | null;
+  readonly preSessionBestScore: number;
 }
 
 /**
@@ -143,6 +145,7 @@ export function NBackScreen() {
       finishReset();
       finishedTrackedRunIdRef.current = null;
       setSelectedLevel(targetLevel);
+      playPuzzleCue("step");
       setActiveRun({
         id: runId,
         state: createNBackSession(targetLevel),
@@ -150,6 +153,7 @@ export function NBackScreen() {
         guestStartToken: null,
         preSessionUnlockedLevel: baselineUnlockedLevel,
         preSessionQualifyingSessions: baselineQualifyingSessions,
+        preSessionBestScore: bestScore,
       });
 
       if (!signedIn) {
@@ -165,7 +169,7 @@ export function NBackScreen() {
         });
       }
     },
-    [finishReset, nBackState.data, signedIn, unlockedLevel],
+    [bestScore, finishReset, nBackState.data, signedIn, unlockedLevel],
   );
 
   const handleDecision = useCallback((choice: NBackChoice) => {
@@ -200,6 +204,12 @@ export function NBackScreen() {
     finishedTrackedRunIdRef.current = activeRun.id;
     const summary = summarizeNBackSession(activeRun.state);
     const payload = toNBackFinishPayload(activeRun.state);
+
+    if (summary.canRecordResult) {
+      playPuzzleCue(summary.accuracy >= 80 ? "win" : "solve");
+    } else {
+      playPuzzleCue("mistake");
+    }
 
     trackGameFinished({
       game: "n_back",
@@ -258,6 +268,12 @@ export function NBackScreen() {
             })
           : null;
 
+    const isNewBest =
+      signedIn &&
+      finish.isSuccess &&
+      summary.canRecordResult &&
+      Math.round(summary.accuracy) > activeRun.preSessionBestScore;
+
     return (
       <NBackResultState
         summary={summary}
@@ -269,6 +285,7 @@ export function NBackScreen() {
         finishFailure={finishFailure}
         resultSummary={finish.data ?? null}
         promotion={promotion}
+        isNewBest={isNewBest}
         achievementCatalog={me.data?.achievements}
         onRetryFinish={
           finishFailure === undefined ||

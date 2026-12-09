@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe("app/sitemap.ts", () => {
-  it("lists all 10 core public routes plus approved /logic-grid/[id] entries", async () => {
+  it("lists all 11 core public routes plus approved /logic-grid/[id] entries", async () => {
     mocks.getCachedLogicBaseCatalog.mockResolvedValue(
       Array.from({ length: 60 }, (_, idx) => ({
         id: idx + 1,
@@ -27,18 +27,19 @@ describe("app/sitemap.ts", () => {
     );
 
     const entries = await sitemap();
-    expect(entries).toHaveLength(70);
+    expect(entries).toHaveLength(71);
     expect(entries.some((entry) => entry.url.endsWith("/daily"))).toBe(true);
+    expect(entries.some((entry) => entry.url.endsWith("/roots"))).toBe(true);
     expect(entries.some((entry) => entry.url.endsWith("/logic-grid/1"))).toBe(true);
     expect(entries.some((entry) => entry.url.endsWith("/logic-grid/60"))).toBe(true);
     expect(entries.find((entry) => entry.url.endsWith("/daily"))?.lastModified).toBeUndefined();
   });
 
-  it("falls back cleanly to the 10 core public routes if catalog lookup fails", async () => {
+  it("falls back cleanly to the 11 core public routes if catalog lookup fails", async () => {
     mocks.getCachedLogicBaseCatalog.mockRejectedValue(new Error("db offline"));
 
     const entries = await sitemap();
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(11);
   });
 });
 

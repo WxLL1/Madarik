@@ -21,6 +21,7 @@ export const GAME_KEYS = [
   "n_back",
   "reverse_recall",
   "speed_blitz",
+  "roots",
 ] as const;
 
 export type GameKey = (typeof GAME_KEYS)[number];
@@ -29,6 +30,7 @@ const GAME_ARABIC_TITLES: Readonly<Record<GameKey, string>> = {
   ...DAILY_STAGE_GAME_LABELS,
   daily_puzzle: "لغز اليوم",
   speed_blitz: "التحدّي السريع",
+  roots: "شبكة الجذور",
 };
 
 export function getArabicGameTitle(game: GameKey | DailyStageGame): string {
@@ -51,7 +53,8 @@ export type DailyChallengeTarget =
     }
   | { readonly game: "logic_grid"; readonly kind: "any_solve" }
   | { readonly game: "speed_blitz"; readonly kind: "score"; readonly minScore: number }
-  | { readonly game: "daily_puzzle"; readonly kind: "finish" };
+  | { readonly game: "daily_puzzle"; readonly kind: "finish" }
+  | { readonly game: "roots"; readonly kind: "any_solve" };
 
 /**
  * Daily-challenge rotation indexed by Riyadh weekday (0 = Sunday … 6 = Saturday):
@@ -68,7 +71,7 @@ const CHALLENGE_CHOICES_BY_WEEKDAY: readonly (readonly [
   ],
   [
     { game: "n_back", kind: "session_accuracy", minAccuracy: 80 },
-    { game: "matrix", kind: "best_level", minLevel: 3 },
+    { game: "roots", kind: "any_solve" },
   ],
   [
     { game: "matrix", kind: "best_level", minLevel: 3 },
@@ -156,7 +159,7 @@ export function challengeQualifiesResult(
 
   switch (target.kind) {
     case "any_solve":
-      if (target.game === "word_connections") {
+      if (target.game === "word_connections" || target.game === "roots") {
         return facts.solved === true;
       }
       return facts.solved !== false;

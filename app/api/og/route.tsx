@@ -324,6 +324,31 @@ function GameVisualBadge({ kind }: { readonly kind: Exclude<OgCardKind, "brand" 
     );
   }
 
+  if (kind === "roots") {
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 64,
+          height: 64,
+          borderRadius: 16,
+          background: COLORS.primarySoft,
+          border: `2px solid ${COLORS.primaryBorder}`,
+        }}
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="5" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
+          <circle cx="6" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
+          <circle cx="12" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
+          <circle cx="18" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
+          <path d="M12 7.5V15.5M12 11H6V15.5M12 11H18V15.5" stroke={COLORS.primary} strokeWidth="2" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div
       style={{

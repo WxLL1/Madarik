@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { GuestSavePrompt } from "@/components/guest-save-prompt";
+import { StreakPushPrompt } from "@/components/push/streak-push-prompt";
 import { StreakSummary } from "@/components/streak-summary";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -317,6 +318,10 @@ export function ProfileStreakStrip() {
           </div>
         </div>
       </div>
+
+      {state.streak.current >= 3 ? (
+        <StreakPushPrompt currentStreak={state.streak.current} />
+      ) : null}
     </section>
   );
 }

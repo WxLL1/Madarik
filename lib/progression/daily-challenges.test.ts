@@ -9,7 +9,7 @@ import {
 } from "./daily-challenges";
 
 describe("GAME_KEYS", () => {
-  it("covers all eight games, separating daily_puzzle and word_connections", () => {
+  it("covers all nine games, separating daily_puzzle and word_connections", () => {
     expect(GAME_KEYS).toEqual([
       "daily_puzzle",
       "word_connections",
@@ -19,6 +19,7 @@ describe("GAME_KEYS", () => {
       "n_back",
       "reverse_recall",
       "speed_blitz",
+      "roots",
     ]);
   });
 });

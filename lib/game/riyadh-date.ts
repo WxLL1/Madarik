@@ -64,6 +64,15 @@ export function getRiyadhToday(now: Date): CivilDate {
   return formatUtcCivilDate(new Date(now.getTime() + RIYADH_OFFSET_MS));
 }
 
+/** Returns the current Asia/Riyadh (UTC+3) hour of day (0–23) for an injected instant. */
+export function getRiyadhHour(now: Date): number {
+  if (!Number.isFinite(now.getTime())) {
+    throw new RangeError("Current instant must be a valid Date.");
+  }
+
+  return new Date(now.getTime() + RIYADH_OFFSET_MS).getUTCHours();
+}
+
 /**
  * Returns the day of week of a civil date: 0 = Sunday … 6 = Saturday. A
  * calendar date's weekday is absolute, so this never depends on the visitor's

@@ -49,7 +49,7 @@ export function MatrixStartState({
             </p>
           </div>
 
-          {statsPending && signedIn ? (
+          {statsPending ? (
             <Skeleton className="h-6 w-64" aria-hidden="true" />
           ) : signedIn ? (
             plays > 0 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDownIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "cn";
 
@@ -24,6 +24,7 @@ export function LogicCluesList({
   collapsibleOnMobile = false,
 }: LogicCluesListProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const cluesListId = useId();
   const violatedSet = new Set(violatedIndices);
 
   const countBadge =
@@ -43,56 +44,45 @@ export function LogicCluesList({
       aria-label="معطيات اللغز"
       className="flex flex-col gap-3 rounded-xl border bg-card p-3.5 sm:p-4"
     >
-      {collapsibleOnMobile ? (
-        <>
-          <button
-            type="button"
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((open) => !open)}
-            className="-m-1 flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-lg p-1 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
-          >
-            <span className="flex items-center gap-2">
-              <h2 className="text-base font-semibold leading-snug">المعطيات</h2>
-              {countBadge}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-              {mobileOpen ? "إخفاء" : "عرض"}
-              <ChevronDownIcon
-                className={cn(
-                  "size-4 transition-transform duration-150",
-                  mobileOpen && "rotate-180",
-                )}
-                aria-hidden="true"
-              />
-            </span>
-          </button>
-
-          <div className="hidden items-center justify-between gap-2 lg:flex">
-            <h2 className="text-base font-semibold leading-snug">المعطيات</h2>
-            {countBadge}
-          </div>
-        </>
-      ) : (
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold leading-snug">المعطيات</h2>
           {countBadge}
         </div>
-      )}
-
-      <ol
-        className={cn(
-          "flex-col gap-2",
-          collapsibleOnMobile && !mobileOpen ? "hidden lg:flex" : "flex",
+        {collapsibleOnMobile && (
+          <button
+            type="button"
+            aria-expanded={mobileOpen}
+            aria-controls={cluesListId}
+            aria-label={mobileOpen ? "إخفاء المعطيات" : "عرض كل المعطيات"}
+            onClick={() => setMobileOpen((open) => !open)}
+            className="-m-1 inline-flex min-h-11 touch-manipulation items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+          >
+            {mobileOpen ? "إخفاء" : "عرض الكل"}
+            <ChevronDownIcon
+              className={cn(
+                "size-4 motion-safe:transition-transform motion-safe:duration-150",
+                mobileOpen && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
+          </button>
         )}
-      >
+      </div>
+
+      <ol id={cluesListId} className="flex flex-col gap-2">
         {clues.map((clue, index) => {
           const isViolated = violatedSet.has(index);
+          const alwaysVisibleOnMobile = index === 0 || isViolated;
           return (
             <li
               key={index}
               data-violated={isViolated || undefined}
               className={cn(
-                "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm leading-relaxed",
+                "items-start gap-2 rounded-lg border px-3 py-2 text-sm leading-relaxed",
+                collapsibleOnMobile && !mobileOpen && !alwaysVisibleOnMobile
+                  ? "hidden lg:flex"
+                  : "flex",
                 isViolated
                   ? "border-destructive/50 bg-destructive/10 text-foreground"
                   : "border-border/70 bg-background/60 text-foreground",

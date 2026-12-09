@@ -10,6 +10,7 @@ import {
   buildNBackShareText,
   buildRankMilestoneShareText,
   buildReverseRecallShareText,
+  buildRootsShareText,
   buildSpeedBlitzShareText,
   buildSudokuShareText,
   buildWordConnectionsShareText,
@@ -282,5 +283,18 @@ describe("Phase 2 standalone and rank share builders", () => {
         siteUrl: SITE_URL,
       }),
     ).toThrow(RangeError);
+  });
+
+  it("builds a spoiler-free share summary for Roots & Derivation", () => {
+    const share = buildRootsShareText({
+      stagesPassed: 2,
+      correctDerivations: 12,
+      mistakes: 3,
+      siteUrl: SITE_URL,
+    });
+    expect(share).toContain("شبكة الجذور 2/3");
+    expect(share).toContain("🟩🟩🟥");
+    expect(share).toContain("12/15");
+    expect(share).toContain("https://madarik.app/roots?utm_source=share");
   });
 });

@@ -3,6 +3,7 @@
 import { CheckCircle2Icon, RotateCcwIcon, UnlockIcon } from "lucide-react";
 import Link from "next/link";
 
+import { CreateDuelPanel } from "@/components/challenges/create-duel-panel";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { ShareResultButton } from "@/components/share-result-button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -14,6 +15,8 @@ import { useRiyadhToday } from "@/lib/daily/use-riyadh-today";
 import { publicEnv } from "@/lib/env";
 import { buildSudokuShareText, formatElapsedTime } from "@/lib/game/share";
 import type { SudokuSize } from "@/lib/game/sudoku-core";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { computeGuestPotentialReward } from "@/lib/progression/guest-potential";
 import { SudokuSurface } from "./sudoku-surface";
@@ -47,6 +50,8 @@ export function SudokuResultState({
   onPlayNext,
 }: SudokuResultStateProps) {
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, `${size}:${elapsedMs}`);
+  useCelebrationConfetti(true);
   const hasProof = challengeToken !== null && solution !== null;
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
     enabled: !signedIn && hasProof,
@@ -76,8 +81,14 @@ export function SudokuResultState({
 
   return (
     <SudokuSurface aria-label="نتيجة سودوكو">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">سودوكو</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
+          سودوكو
+        </h1>
         <Badge variant="secondary" className="tabular-nums">
           <bdi>
             {size}×{size}
@@ -174,6 +185,18 @@ export function SudokuResultState({
           <Link href="/">الصفحة الرئيسية</Link>
         </Button>
       </div>
+
+      {challengeToken !== null && solution !== null && (
+        <CreateDuelPanel
+          signedIn={signedIn}
+          payload={{
+            game: "sudoku",
+            challenge_token: challengeToken,
+            solution: [...solution],
+            time_ms: elapsedMs,
+          }}
+        />
+      )}
     </SudokuSurface>
   );
 }

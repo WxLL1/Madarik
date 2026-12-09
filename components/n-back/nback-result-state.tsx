@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2Icon, RotateCcwIcon, UnlockIcon } from "lucide-react";
+import { RotateCcwIcon, TriangleAlertIcon, UnlockIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ArabicCount } from "@/components/arabic-count";
@@ -20,6 +20,8 @@ import type {
   NBackSessionSummary,
 } from "@/lib/game/n-back";
 import { buildNBackShareText } from "@/lib/game/share";
+import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useGuestPreparedClaim } from "@/lib/hooks/use-guest-claim-flow";
 import { formatRemainingNBackSessionsPhrase } from "@/lib/n-back/fetch-nback-state";
 import { NBACK_PROMOTION_ACCURACY } from "@/lib/progression/adaptive";
@@ -47,6 +49,7 @@ interface NBackResultStateProps {
   readonly finishFailure?: { readonly code: GamePostErrorCode };
   readonly resultSummary: GameResultSummary | null;
   readonly promotion: NBackPromotionEvaluation | null;
+  readonly isNewBest?: boolean;
   readonly achievementCatalog?: MeResponse["achievements"];
   readonly onRetryFinish?: () => void;
   readonly onReplay: (level: NBackLevel) => void;
@@ -69,12 +72,15 @@ export function NBackResultState({
   finishFailure,
   resultSummary,
   promotion,
+  isNewBest = false,
   achievementCatalog,
   onRetryFinish,
   onReplay,
   onBackToStart,
 }: NBackResultStateProps) {
   const riyadhToday = useRiyadhToday();
+  const headingRef = useFocusOnTransition(true, runKey);
+  useCelebrationConfetti(signedIn && (isNewBest || promotion?.promoted === true));
   const hasProof =
     summary.canRecordResult && guestStartToken !== null && finishPayload !== null;
   const { canClaim, handleSignInClick } = useGuestPreparedClaim({
@@ -108,8 +114,12 @@ export function NBackResultState({
       : null;
   return (
     <NBackSurface aria-label="نتيجة جلسة N-Back">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold leading-snug">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold leading-snug outline-none"
+        >
           نتيجة <bdi>N-Back</bdi>
         </h1>
         <Badge variant="secondary" className="tabular-nums">
@@ -172,7 +182,7 @@ export function NBackResultState({
 
       {!summary.canRecordResult ? (
         <Alert>
-          <CheckCircle2Icon aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>
             لم تُسجَّل أي إجابة في هذه الجلسة، لذا لم يُحفظ أي تقدّم أو نقاط خبرة.
           </AlertTitle>

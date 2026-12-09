@@ -11,6 +11,7 @@ import {
   matrixRunXp,
   nBackSessionXp,
   reverseRecallSessionXp,
+  rootsSessionXp,
   SUDOKU_SOLVE_XP,
   wordConnectionsWinXp,
   WORD_CONNECTIONS_LOSS_XP,
@@ -206,5 +207,16 @@ describe("applyDailyXpCap", () => {
     [Number.NaN, 0],
   ])("rejects invalid requested/today XP pairs (%s, %s)", (requested, awarded) => {
     expect(() => applyDailyXpCap(requested, awarded)).toThrow(RangeError);
+  });
+});
+
+describe("rootsSessionXp", () => {
+  it("awards 100 - 10 * mistakes (min 70) on win and 20 + 15 * stagesPassed on loss", () => {
+    expect(rootsSessionXp("win", 3, 0)).toBe(100);
+    expect(rootsSessionXp("win", 3, 2)).toBe(80);
+    expect(rootsSessionXp("win", 3, 3)).toBe(70);
+    expect(rootsSessionXp("loss", 0, 3)).toBe(20);
+    expect(rootsSessionXp("loss", 1, 3)).toBe(35);
+    expect(rootsSessionXp("loss", 2, 3)).toBe(50);
   });
 });

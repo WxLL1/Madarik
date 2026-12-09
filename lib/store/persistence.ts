@@ -150,7 +150,7 @@ export function createMadarikStorage(
 
 export type MadarikStorageSnapshot =
   | { readonly status: "restored"; readonly state: MadarikPersistedState }
-  | { readonly status: "empty" }
+  | { readonly status: "empty"; readonly recoveredAnonId?: string }
   | { readonly status: "unavailable" };
 
 export interface MadarikPersistence {
@@ -185,10 +185,22 @@ export function createMadarikPersistence(storage: Storage): MadarikPersistence {
       }
 
       const parsedState = madarikStateSchema.safeParse(read.value.state);
+      if (parsedState.success) {
+        return { status: "restored", state: parsedState.data };
+      }
 
-      return parsedState.success
-        ? { status: "restored", state: parsedState.data }
-        : { status: "empty" };
+      // Discard corrupt v2 payloads (for instance malformed prefs) so storage
+      // recovers cleanly without crashing, preserving a valid anonId if present.
+      const maybeObject = read.value.state as { anonId?: unknown } | null;
+      const validAnon = anonIdSchema.safeParse(maybeObject?.anonId);
+      discardMadarikStorageValue(storage, MADARIK_STORAGE_KEY);
+      if (validAnon.success) {
+        return {
+          status: "empty",
+          recoveredAnonId: validAnon.data,
+        };
+      }
+      return { status: "empty" };
     },
     save: (state) => {
       persistStorage.setItem(MADARIK_STORAGE_KEY, {

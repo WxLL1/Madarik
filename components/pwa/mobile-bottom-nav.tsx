@@ -8,7 +8,11 @@ import { cn } from "cn";
 
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 
-function MobileBottomNavContent({ activePathname }: { readonly activePathname: string | null }) {
+function MobileBottomNavContent({
+  activePathname,
+}: {
+  readonly activePathname: string | null;
+}) {
   const { user } = useMadarikSession();
 
   const accountHref = user !== null ? "/profile" : "/signin?next=/profile";
@@ -37,14 +41,14 @@ function MobileBottomNavContent({ activePathname }: { readonly activePathname: s
     {
       href: "/speed-blitz",
       label: "السريع",
-      ariaLabel: "التحدّي السريع",
+      ariaLabel: "السريع — التحدّي السريع",
       active: activePathname !== null && activePathname.startsWith("/speed-blitz"),
       icon: ZapIcon,
     },
     {
       href: accountHref,
       label: "حسابي",
-      ariaLabel: "الملف الشخصي",
+      ariaLabel: "حسابي — الملف الشخصي",
       active: accountActive,
       icon: UserRoundIcon,
     },
@@ -59,14 +63,14 @@ function MobileBottomNavContent({ activePathname }: { readonly activePathname: s
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <li key={item.ariaLabel} className="flex">
+            <li key={item.label} className="flex">
               <Link
                 href={item.href}
                 prefetch={item.href === "/" ? undefined : false}
                 aria-label={item.ariaLabel}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 w-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-xs leading-normal outline-offset-2 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  "flex min-h-12 w-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-xs leading-relaxed outline-offset-2 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                   item.active
                     ? "bg-primary/10 font-semibold text-primary"
                     : "font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground",

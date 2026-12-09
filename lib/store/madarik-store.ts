@@ -1,6 +1,6 @@
 "use client";
 
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { getRiyadhToday } from "@/lib/game/riyadh-date";
@@ -14,10 +14,14 @@ import {
   recoverAnonId,
 } from "./persistence";
 import {
+  DEFAULT_MADARIK_PREFS,
   MADARIK_STATE_VERSION,
   createInitialMadarikState,
+  madarikPrefsSchema,
   madarikStateSchema,
+  resolveMadarikPrefs,
   type MadarikPersistedState,
+  type MadarikPrefs,
 } from "./schema";
 
 export interface CreateMadarikStoreOptions {
@@ -41,6 +45,7 @@ function selectPersistedState(state: MadarikPersistedState): MadarikPersistedSta
   return {
     v: state.v,
     anonId: state.anonId,
+    ...(state.prefs !== undefined ? { prefs: state.prefs } : {}),
   };
 }
 
@@ -61,10 +66,15 @@ export function createMadarikStore({
   const persistence = storage ? createMadarikPersistence(storage) : undefined;
   const snapshot = persistence?.read();
 
-  // Reuse the persisted identifier so a new anonymous ID is generated only when
-  // no valid one exists. The migration has already validated it in that case.
+  // Reuse the persisted identifier and UI preferences so valid settings
+  // survive reloads without unnecessary writes.
   const initialState = createInitialMadarikState(
-    snapshot?.status === "restored" ? snapshot.state.anonId : createAnonId(),
+    snapshot?.status === "restored"
+      ? snapshot.state.anonId
+      : snapshot?.status === "empty" && snapshot.recoveredAnonId !== undefined
+        ? snapshot.recoveredAnonId
+        : createAnonId(),
+    snapshot?.status === "restored" ? snapshot.state.prefs : undefined,
   );
 
   const store = create<MadarikPersistedState>()(
@@ -124,3 +134,86 @@ export function createMadarikStore({
 }
 
 export const useMadarikStore = createMadarikStore();
+
+export function readMadarikPrefs(
+  store: Pick<StoreApi<MadarikPersistedState>, "getState"> = useMadarikStore,
+): MadarikPrefs {
+  return resolveMadarikPrefs(store.getState().prefs);
+}
+
+export function updateMadarikPrefs(
+  patch: Partial<MadarikPrefs>,
+  store: Pick<
+    StoreApi<MadarikPersistedState>,
+    "getState" | "setState"
+  > = useMadarikStore,
+): MadarikPrefs {
+  const current = resolveMadarikPrefs(store.getState().prefs);
+  const parsed = madarikPrefsSchema.safeParse({
+    soundEnabled: patch.soundEnabled ?? current.soundEnabled,
+    hapticsEnabled: patch.hapticsEnabled ?? current.hapticsEnabled,
+  });
+  if (!parsed.success) {
+    return current;
+  }
+  store.setState({ prefs: parsed.data });
+  return parsed.data;
+}
+
+export function setMadarikSoundEnabled(
+  enabled: boolean,
+  store: Pick<
+    StoreApi<MadarikPersistedState>,
+    "getState" | "setState"
+  > = useMadarikStore,
+): MadarikPrefs {
+  return updateMadarikPrefs({ soundEnabled: enabled }, store);
+}
+
+export function setMadarikHapticsEnabled(
+  enabled: boolean,
+  store: Pick<
+    StoreApi<MadarikPersistedState>,
+    "getState" | "setState"
+  > = useMadarikStore,
+): MadarikPrefs {
+  return updateMadarikPrefs({ hapticsEnabled: enabled }, store);
+}
+
+export function toggleMadarikSound(
+  store: Pick<
+    StoreApi<MadarikPersistedState>,
+    "getState" | "setState"
+  > = useMadarikStore,
+): boolean {
+  const current = readMadarikPrefs(store);
+  return updateMadarikPrefs({ soundEnabled: !current.soundEnabled }, store)
+    .soundEnabled;
+}
+
+export function toggleMadarikHaptics(
+  store: Pick<
+    StoreApi<MadarikPersistedState>,
+    "getState" | "setState"
+  > = useMadarikStore,
+): boolean {
+  const current = readMadarikPrefs(store);
+  return updateMadarikPrefs({ hapticsEnabled: !current.hapticsEnabled }, store)
+    .hapticsEnabled;
+}
+
+export function useMadarikSoundEnabled(
+  store: UseBoundStore<StoreApi<MadarikPersistedState>> = useMadarikStore,
+): boolean {
+  return store(
+    (state) => state.prefs?.soundEnabled ?? DEFAULT_MADARIK_PREFS.soundEnabled,
+  );
+}
+
+export function useMadarikHapticsEnabled(
+  store: UseBoundStore<StoreApi<MadarikPersistedState>> = useMadarikStore,
+): boolean {
+  return store(
+    (state) => state.prefs?.hapticsEnabled ?? DEFAULT_MADARIK_PREFS.hapticsEnabled,
+  );
+}

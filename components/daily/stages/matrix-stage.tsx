@@ -7,12 +7,15 @@ import { ArabicCount } from "@/components/arabic-count";
 import { MatrixGrid } from "@/components/matrix/matrix-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import type {
   DailyMatrixStage as DailyMatrixStageData,
   DailyStageOutcome,
 } from "@/lib/game/daily-bundle";
 import { isMatrixPatternMatch, MATRIX_REVEAL_DURATION_MS } from "@/lib/game/matrix";
 import { measureElapsedMs, noteInteraction } from "./stage-timing";
+
+const MATRIX_STAGE_BREATH_MS = 700;
 
 export function DailyMatrixStage({
   stage,
@@ -29,9 +32,9 @@ export function DailyMatrixStage({
   }) => void;
 }) {
   const [attemptIndex, setAttemptIndex] = useState(0);
-  const [phase, setPhase] = useState<"ready" | "reveal" | "input" | "resolved">(
-    "ready",
-  );
+  const [phase, setPhase] = useState<
+    "ready" | "breath" | "reveal" | "input" | "resolved"
+  >("ready");
   const [selection, setSelection] = useState<readonly number[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [passed, setPassed] = useState(false);
@@ -47,6 +50,14 @@ export function DailyMatrixStage({
   const [finishedMs, setFinishedMs] = useState(0);
 
   const activePattern = stage.patterns[attemptIndex] ?? stage.patterns[0]!;
+
+  useEffect(() => {
+    if (phase !== "breath") {
+      return;
+    }
+    const timer = window.setTimeout(() => setPhase("reveal"), MATRIX_STAGE_BREATH_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "reveal") {
@@ -66,12 +77,14 @@ export function DailyMatrixStage({
       : [...selection, index];
 
     if (nextSelection.length < activePattern.length) {
+      playPuzzleCue(nextSelection.length > selection.length ? "tap" : "deselect");
       setSelection(nextSelection);
       return;
     }
 
     const matched = isMatrixPatternMatch(activePattern, nextSelection);
     if (matched) {
+      playPuzzleCue("solve");
       setFinishedMs(measureElapsedMs(startedAtRef));
       setPassed(true);
       setPhase("resolved");
@@ -81,11 +94,13 @@ export function DailyMatrixStage({
     const nextMistakes = mistakes + 1;
     setMistakes(nextMistakes);
     if (attemptIndex + 1 < stage.maxAttempts) {
+      playPuzzleCue("lifeLoss");
       setAttemptIndex(attemptIndex + 1);
       setSelection([]);
       setRetryNotice(true);
-      setPhase("reveal");
+      setPhase("breath");
     } else {
+      playPuzzleCue("mistake");
       setFinishedMs(measureElapsedMs(startedAtRef));
       setPassed(false);
       setPhase("resolved");
@@ -110,6 +125,7 @@ export function DailyMatrixStage({
           className="h-11 self-start"
           onClick={() => {
             noteInteraction(startedAtRef);
+            playPuzzleCue("step");
             setPhase("reveal");
           }}
         >
@@ -175,7 +191,9 @@ export function DailyMatrixStage({
           <bdi className="tabular-nums">{stage.maxAttempts}</bdi>
         </span>
         <span aria-live="polite">
-          {phase === "reveal" ? (
+          {phase === "breath" ? (
+            "استعدّ لمشاهدة النمط الجديد…"
+          ) : phase === "reveal" ? (
             "احفظ مواضع البلاطات المضيئة…"
           ) : (
             <>
@@ -189,13 +207,23 @@ export function DailyMatrixStage({
         </span>
       </div>
 
-      {retryNotice && phase === "reveal" && (
+      {retryNotice && (phase === "breath" || phase === "reveal") && (
         <p role="status" className="text-center text-xs text-destructive">
-          اختيار غير مطابق — راقب النمط الجديد.
+          {phase === "breath"
+            ? "اختيار غير مطابق — يستعد النمط الجديد للعرض…"
+            : "اختيار غير مطابق — راقب النمط الجديد."}
         </p>
       )}
 
-      {phase === "reveal" ? (
+      {phase === "breath" ? (
+        <MatrixGrid
+          mode="reveal"
+          gridSize={stage.gridSize}
+          litIndices={[]}
+          className="mx-auto w-full max-w-80 opacity-60"
+          aria-label="تهيئة النمط التالي"
+        />
+      ) : phase === "reveal" ? (
         <MatrixGrid
           mode="reveal"
           gridSize={stage.gridSize}

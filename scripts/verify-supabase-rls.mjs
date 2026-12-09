@@ -36,6 +36,10 @@ const tables = [
   "daily_bundles",
   "api_rate_limits",
   "consumed_session_nonces",
+  "friend_challenges",
+  "leagues",
+  "league_members",
+  "push_subscriptions",
 ];
 
 for (const table of tables) {
@@ -75,6 +79,22 @@ const progressionFunctions = [
   "upsert_daily_draft",
   "get_user_solved_puzzle_ids",
   "cleanup_expired_retention_rows",
+  "create_friend_challenge",
+  "get_friend_challenge",
+  "get_blitz_questions_by_ids",
+  "start_blitz_duel_run",
+  "cleanup_expired_friend_challenges",
+  "create_private_league",
+  "join_private_league",
+  "leave_private_league",
+  "get_user_leagues",
+  "get_league_leaderboards",
+  "get_push_preferences",
+  "upsert_push_subscription",
+  "update_push_preferences",
+  "delete_push_subscription",
+  "get_due_push_reminders",
+  "record_push_delivery_outcomes",
 ];
 
 for (const fn of progressionFunctions) {

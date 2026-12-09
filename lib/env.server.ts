@@ -32,6 +32,23 @@ const serverSchema = z
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    // Optional Web Push (E9.3) + hourly reminder Vercel Cron secret.
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().min(40).optional(),
+    ),
+    VAPID_PRIVATE_KEY: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().min(30).optional(),
+    ),
+    VAPID_SUBJECT: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().min(6).optional(),
+    ),
+    CRON_SECRET: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().min(16).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     // A provider is enabled only when both of its credentials exist, so a

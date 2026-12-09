@@ -261,5 +261,92 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(staleWhileRevalidateAsset(event, request));
   }
 });
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json() || {};
+    } catch {
+      try {
+        const text = event.data.text();
+        if (text) {
+          payload = { body: text };
+        }
+      } catch {
+        payload = {};
+      }
+    }
+  }
+
+  const title =
+    typeof payload.title === "string" && payload.title.trim().length > 0
+      ? payload.title.trim()
+      : "مدارك";
+  const body =
+    typeof payload.body === "string" && payload.body.trim().length > 0
+      ? payload.body.trim()
+      : "لغز اليوم جاهز في مدارك.";
+  const targetPath =
+    typeof payload.url === "string" && payload.url.trim().length > 0
+      ? payload.url.trim()
+      : "/daily";
+  const tag =
+    typeof payload.tag === "string" && payload.tag.trim().length > 0
+      ? payload.tag.trim()
+      : "madarik-reminder";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icons/icon-192x192.png",
+      badge: "/icons/icon-192x192.png",
+      dir: "rtl",
+      lang: "ar",
+      tag,
+      renotify: false,
+      data: { url: targetPath },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const rawPath =
+    event.notification.data && typeof event.notification.data.url === "string"
+      ? event.notification.data.url
+      : "/daily";
+  let targetUrl = new URL("/daily", self.location.origin).href;
+  try {
+    const candidate = new URL(rawPath, self.location.origin);
+    if (candidate.origin === self.location.origin) {
+      targetUrl = candidate.href;
+    }
+  } catch {
+    targetUrl = new URL("/daily", self.location.origin).href;
+  }
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin) && "focus" in client) {
+            return client.navigate(targetUrl).then((navigated) => {
+              if (navigated && "focus" in navigated) {
+                return navigated.focus();
+              }
+              return client.focus();
+            });
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      }),
+  );
+});
 `;
 }

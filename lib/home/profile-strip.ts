@@ -206,6 +206,8 @@ function buildChallengeParts(
       return [{ text: "أنهِ لغز اليوم (فوزًا أو خسارة)" }];
     case "word_connections":
       return [{ text: "حلّ لغزًا في الربط اللغوي" }];
+    case "roots":
+      return [{ text: "أتمّ جولةً في شبكة الجذور" }];
   }
 }
 

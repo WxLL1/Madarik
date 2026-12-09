@@ -9,6 +9,7 @@ import { LogicPairTable } from "@/components/logic-grid/logic-pair-table";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import { verifyDailyStage } from "@/lib/daily/verify-daily-stage";
 import type { DailyLogicStage, DailyStageOutcome } from "@/lib/game/daily-bundle";
 import {
@@ -60,19 +61,29 @@ export function DailyLogicStageView({
     });
   }, [mistakes, onProgressChange, verifying]);
 
-  const { hints, mapping, remainingMatches, conflictingCellSet, solvedPairSet } =
-    useMemo(() => {
-      const computedHints = evaluateLogicBoardHints(board);
-      const computedMapping = extractLogicPrimaryMapping(board);
-      const progress = countLogicPrimaryProgress(board);
-      return {
-        hints: computedHints,
-        mapping: computedMapping,
-        remainingMatches: progress.total - progress.completed,
-        conflictingCellSet: new Set(computedHints.allConflictingCells),
-        solvedPairSet: new Set(computedHints.solvedPairKeys),
-      };
-    }, [board]);
+  const {
+    hints,
+    mapping,
+    remainingMatches,
+    hasAnyConflict,
+    conflictingCellSet,
+    solvedPairSet,
+  } = useMemo(() => {
+    const computedHints = evaluateLogicBoardHints(board);
+    const computedMapping = extractLogicPrimaryMapping(board);
+    const progress = countLogicPrimaryProgress(board);
+    return {
+      hints: computedHints,
+      mapping: computedMapping,
+      remainingMatches: progress.total - progress.completed,
+      hasAnyConflict:
+        computedHints.violatedClueIndices.length > 0 ||
+        computedHints.structuralConflictingCells.length > 0 ||
+        computedHints.crossInconsistentCells.length > 0,
+      conflictingCellSet: new Set(computedHints.allConflictingCells),
+      solvedPairSet: new Set(computedHints.solvedPairKeys),
+    };
+  }, [board]);
   const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
   const handleSubmit = async () => {
@@ -83,6 +94,7 @@ export function DailyLogicStageView({
     if (!isLogicBoardValidComplete(board)) {
       setMistakes((count) => count + 1);
       setErrorMessage("الربط الحالي يخالف أحد المعطيات أو يحتوي تعارضًا بين الجداول.");
+      playPuzzleCue("mistake");
       return;
     }
 
@@ -99,9 +111,11 @@ export function DailyLogicStageView({
       if (!valid) {
         setMistakes((count) => count + 1);
         setErrorMessage("الربط غير مطابق للحل الصحيح. راجع الجداول وحاول مجددًا.");
+        playPuzzleCue("mistake");
         return;
       }
 
+      playPuzzleCue("solve");
       onStageComplete({
         stageIndex: stage.stageIndex,
         game: "logic_grid",
@@ -159,23 +173,45 @@ export function DailyLogicStageView({
                 onToggleCell={(itemA, itemB) => {
                   noteInteraction(startedAtRef);
                   setErrorMessage(null);
-                  setBoard((current) =>
-                    toggleLogicBoardCell(current, catA, itemA, catB, itemB),
+                  const next = toggleLogicBoardCell(board, catA, itemA, catB, itemB);
+                  const nextHints = evaluateLogicBoardHints(next);
+                  const nextConflicts = nextHints.allConflictingCells.length;
+                  playPuzzleCue(
+                    nextConflicts > conflictingCellSet.size ? "conflict" : "tap",
                   );
+                  setBoard(next);
                 }}
               />
             );
           })}
 
-          <p className="text-center text-sm text-muted-foreground" aria-live="polite">
-            {mapping !== null ? (
-              "الجداول الأساسية مكتملة — جاهز للتحقّق."
-            ) : (
-              <>
-                متبقّى <ArabicCount count={remainingMatches} unit="match" /> لإكمال الحل.
-              </>
-            )}
-          </p>
+          {hasAnyConflict ? (
+            <p
+              role="status"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive"
+            >
+              {hints.violatedClueIndices.length > 0 ? (
+                <>
+                  تعارض مع{" "}
+                  <bdi className="tabular-nums">{hints.violatedClueIndices.length}</bdi>{" "}
+                  من المعطيات أو في اختيارات الجداول — راجع الخانات المُعلّمة.
+                </>
+              ) : (
+                "يوجد تعارض في اختيارات الجداول — راجع الخانات المُعلّمة."
+              )}
+            </p>
+          ) : (
+            <p className="text-center text-sm text-muted-foreground" aria-live="polite">
+              {mapping !== null ? (
+                "الجداول الأساسية مكتملة — جاهز للتحقّق."
+              ) : (
+                <>
+                  متبقّى <ArabicCount count={remainingMatches} unit="match" /> لإكمال
+                  الحل.
+                </>
+              )}
+            </p>
+          )}
 
           {errorMessage !== null && (
             <Alert variant="destructive">

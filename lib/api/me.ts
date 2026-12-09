@@ -14,6 +14,22 @@ import { getGameProgress } from "@/lib/api/me-progress";
  * database rows through the tested pure progression modules.
  */
 
+export const meRecentDaySchema = z.strictObject({
+  day: z.string(),
+  plays: z.number().int().min(0),
+  xp: z.number().int().min(0),
+});
+export type MeRecentDay = z.infer<typeof meRecentDaySchema>;
+
+export const meGameAverageSchema = z.strictObject({
+  game: z.string(),
+  plays: z.number().int().min(0),
+  avgTimeMs: z.number().int().min(0).nullable(),
+  avgScore: z.number().min(0).nullable(),
+  avgAccuracy: z.number().min(0).max(100).nullable(),
+});
+export type MeGameAverage = z.infer<typeof meGameAverageSchema>;
+
 export const meResponseSchema = z.strictObject({
   profile: z.strictObject({
     displayName: z.string().nullable(),
@@ -80,6 +96,8 @@ export const meResponseSchema = z.strictObject({
       .optional(),
     status: z.enum(["pending", "done"]),
   }),
+  recentDays: z.array(meRecentDaySchema).optional().default([]),
+  gameAverages: z.array(meGameAverageSchema).optional().default([]),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;
@@ -125,6 +143,22 @@ export const meUnlockedAchievementRowSchema = z.strictObject({
 });
 export type MeUnlockedAchievementRow = z.infer<typeof meUnlockedAchievementRowSchema>;
 
+export const meRecentDayRowSchema = z.strictObject({
+  day: z.string(),
+  plays: z.number().int().min(0),
+  xp: z.number().int().min(0),
+});
+export type MeRecentDayRow = z.infer<typeof meRecentDayRowSchema>;
+
+export const meGameAverageRowSchema = z.strictObject({
+  game: z.string(),
+  plays: z.number().int().min(0),
+  avg_time_ms: z.number().int().min(0).nullable(),
+  avg_score: z.number().min(0).nullable(),
+  avg_accuracy: z.number().min(0).max(100).nullable(),
+});
+export type MeGameAverageRow = z.infer<typeof meGameAverageRowSchema>;
+
 function serializeChallengeThreshold(target: DailyChallengeTarget): number | null {
   switch (target.kind) {
     case "session_accuracy":
@@ -152,6 +186,8 @@ export function buildMeResponse(input: {
   achievementCatalog: MeAchievementCatalogRow[];
   unlockedAchievements: MeUnlockedAchievementRow[];
   challengeCompleted: boolean;
+  recentDays?: readonly MeRecentDayRow[];
+  gameAverages?: readonly MeGameAverageRow[];
 }): MeResponse {
   const rank = getRankProgress(input.stats?.total_xp ?? 0);
   const choices = getDailyChallengesForDate(input.today);
@@ -182,6 +218,28 @@ export function buildMeResponse(input: {
     ...input.achievementCatalog.map((row) => row.key),
     ...extraKeys.sort(),
   ];
+
+  const recentByDay = new Map(
+    (input.recentDays ?? []).map((row) => [row.day, row]),
+  );
+  const recentDays: MeRecentDay[] = [];
+  for (let offset = -89; offset <= 0; offset += 1) {
+    const day = addCivilDays(input.today, offset);
+    const match = recentByDay.get(day);
+    recentDays.push({
+      day,
+      plays: match?.plays ?? 0,
+      xp: match?.xp ?? 0,
+    });
+  }
+
+  const gameAverages: MeGameAverage[] = (input.gameAverages ?? []).map((row) => ({
+    game: row.game,
+    plays: row.plays,
+    avgTimeMs: row.avg_time_ms,
+    avgScore: row.avg_score,
+    avgAccuracy: row.avg_accuracy,
+  }));
 
   return meResponseSchema.parse({
     profile: {
@@ -238,6 +296,8 @@ export function buildMeResponse(input: {
       })),
       status: input.challengeCompleted ? "done" : "pending",
     },
+    recentDays,
+    gameAverages,
   });
 }
 

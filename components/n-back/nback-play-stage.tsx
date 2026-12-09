@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { CheckCircle2Icon, CheckIcon, XCircleIcon, XIcon } from "lucide-react";
 import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   canRespondToCurrentNBackStep,
   getCurrentNBackSymbol,
@@ -16,6 +17,7 @@ import {
   type NBackChoice,
   type NBackSessionState,
 } from "@/lib/game/n-back";
+import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { NBackSurface } from "./nback-surface";
 
 interface NBackPlayStageProps {
@@ -52,6 +54,23 @@ export function NBackPlayStage({
   );
   const canRespond = canRespondToCurrentNBackStep(session);
   const currentResponse = session.responses[session.currentStep] ?? null;
+  const headingRef = useFocusOnTransition(true, sessionId);
+
+  const handleDecisionChoice = useCallback(
+    (choice: NBackChoice) => {
+      if (!canRespond) {
+        return;
+      }
+      const expected: NBackChoice =
+        session.sequence[session.currentStep] ===
+        session.sequence[session.currentStep - session.level]
+          ? "match"
+          : "no_match";
+      playPuzzleCue(choice === expected ? "nbackCorrect" : "nbackWrong");
+      onDecision(choice);
+    },
+    [canRespond, onDecision, session.currentStep, session.level, session.sequence],
+  );
 
   useEffect(() => {
     if (session.status !== "playing") {
@@ -84,24 +103,31 @@ export function NBackPlayStage({
 
       if (event.key === "1") {
         event.preventDefault();
-        onDecision("match");
+        handleDecisionChoice("match");
       } else if (event.key === "2") {
         event.preventDefault();
-        onDecision("no_match");
+        handleDecisionChoice("no_match");
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canRespond, onDecision]);
+  }, [canRespond, handleDecisionChoice]);
 
   const answeredCount = session.responses.filter((item) => item !== null).length;
   const stepRatio = Math.min(1, (session.currentStep + 1) / totalSteps);
 
   return (
     <NBackSurface aria-label="جلسة N-Back">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-lg font-bold leading-snug outline-none"
+          >
+            <bdi>N-Back</bdi>
+          </h1>
           <Badge variant="secondary" className="tabular-nums">
             <bdi>{session.level}-Back</bdi>
           </Badge>
@@ -148,13 +174,17 @@ export function NBackPlayStage({
           <m.div
             key={`${sessionId}-${session.currentStep}`}
             initial={
-              reducedMotion ? { opacity: 0.6 } : { opacity: 0, transform: "scale(0.96)" }
+              reducedMotion
+                ? { opacity: 0.6 }
+                : { opacity: 0, transform: "scale(0.96)" }
             }
             animate={
               reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
             }
             transition={
-              reducedMotion ? { duration: 0.1 } : { duration: 0.15, ease: STIMULUS_EASE }
+              reducedMotion
+                ? { duration: 0.1 }
+                : { duration: 0.15, ease: STIMULUS_EASE }
             }
             className="flex flex-col items-center justify-center"
           >
@@ -247,7 +277,7 @@ export function NBackPlayStage({
           size="lg"
           disabled={!canRespond}
           aria-pressed={currentResponse?.choice === "match"}
-          onClick={() => onDecision("match")}
+          onClick={() => handleDecisionChoice("match")}
           className="h-12 justify-center px-4 text-base font-semibold sm:justify-between"
         >
           <span className="inline-flex items-center gap-2">
@@ -265,7 +295,7 @@ export function NBackPlayStage({
           size="lg"
           disabled={!canRespond}
           aria-pressed={currentResponse?.choice === "no_match"}
-          onClick={() => onDecision("no_match")}
+          onClick={() => handleDecisionChoice("no_match")}
           className="h-12 justify-center px-4 text-base font-semibold sm:justify-between"
         >
           <span className="inline-flex items-center gap-2">

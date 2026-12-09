@@ -10,6 +10,7 @@ import {
 import { GamePostError, getGamePostMessage } from "@/lib/api/game-post";
 import { getReverseRecallProgress } from "@/lib/api/me";
 import { startClientGameSession } from "@/lib/api/start-game-session";
+import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
 import {
   appendReverseRecallDigit,
   backspaceReverseRecallDigit,
@@ -112,6 +113,7 @@ export function ReverseRecallScreen() {
 
       finishReset();
       finishedTrackedRunIdRef.current = null;
+      playPuzzleCue("step");
       setActiveRun({
         id: runId,
         state: createReverseRecallSession(),
@@ -174,12 +176,23 @@ export function ReverseRecallScreen() {
   }, []);
 
   const handleSubmit = useCallback(() => {
+    if (activeRun === null || activeRun.state.status !== "playing") {
+      return;
+    }
+    const next = submitReverseRecallInput(activeRun.state);
+    if (next.status === "game_over") {
+      playPuzzleCue("mistake");
+    } else if (next.lastRound?.correct) {
+      playPuzzleCue("solve");
+    } else if (next.lives < activeRun.state.lives) {
+      playPuzzleCue("lifeLoss");
+    }
     setActiveRun((current) =>
-      current === null
-        ? null
-        : { ...current, state: submitReverseRecallInput(current.state) },
+      current === null || current.id !== activeRun.id
+        ? current
+        : { ...current, state: next },
     );
-  }, []);
+  }, [activeRun]);
 
   const handleExitToStart = useCallback(() => {
     finishReset();

@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/logic-grid"), changeFrequency: "weekly", priority: 0.7 },
     { url: url("/n-back"), changeFrequency: "weekly", priority: 0.7 },
     { url: url("/reverse-recall"), changeFrequency: "weekly", priority: 0.7 },
+    { url: url("/roots"), changeFrequency: "weekly", priority: 0.8 },
     { url: url("/about"), changeFrequency: "monthly", priority: 0.5 },
   ];
 

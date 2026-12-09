@@ -23,6 +23,7 @@ export const GAME_SHARE_PATHS = {
   n_back: "/n-back",
   reverse_recall: "/reverse-recall",
   speed_blitz: "/speed-blitz",
+  roots: "/roots",
 } as const satisfies Record<GameKey, string>;
 
 export type ShareDifficulty = Difficulty;
@@ -76,6 +77,13 @@ export interface NBackShareInput {
 
 export interface ReverseRecallShareInput {
   bestLength: number;
+  siteUrl: string;
+}
+
+export interface RootsShareInput {
+  stagesPassed: number;
+  correctDerivations: number;
+  mistakes: number;
   siteUrl: string;
 }
 
@@ -313,6 +321,28 @@ export function buildReverseRecallShareText({
     "مدارك — الاستدعاء العكسي",
     `أطول تسلسل: ${formatArabicCount(safeBestLength, "digit")}`,
     buildGameShareUrl(siteUrl, GAME_SHARE_PATHS.reverse_recall),
+  ]);
+}
+
+/** Builds a spoiler-free share summary for Roots & Derivation (شبكة الجذور). */
+export function buildRootsShareText({
+  stagesPassed,
+  correctDerivations,
+  mistakes,
+  siteUrl,
+}: RootsShareInput): string {
+  const safeStages = assertNonNegativeInteger(stagesPassed, "stagesPassed");
+  if (safeStages > 3) {
+    throw new RangeError("stagesPassed must be between 0 and 3.");
+  }
+  const safeCorrect = assertNonNegativeInteger(correctDerivations, "correctDerivations");
+  const safeMistakes = assertNonNegativeInteger(mistakes, "mistakes");
+  const bars = [0, 1, 2].map((index) => (index < safeStages ? "🟩" : "🟥")).join("");
+
+  return joinRlmLines([
+    `مدارك — شبكة الجذور ${safeStages}/3`,
+    `${bars} | ${safeCorrect}/15 مشتقًا · أخطاء: ${safeMistakes}`,
+    buildGameShareUrl(siteUrl, GAME_SHARE_PATHS.roots),
   ]);
 }
 

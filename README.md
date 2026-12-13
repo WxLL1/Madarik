@@ -1,16 +1,19 @@
 # Madarik — مدارك
 
-A free, Arabic-only platform for short daily mental challenges: a shared daily
-word-connections puzzle, a visual matrix memory game, mini sudoku, logic grid
-puzzles, N-Back, reverse sequence recall, and a 90-second weekend speed blitz.
-Entertainment, not therapy. Guests can play every game instantly; free
-accounts (Better Auth) save progress, XP, ranks, streaks, achievements, and
-leaderboard entries in the database — localStorage never holds progress data.
+A free, Arabic-only platform for short daily mental challenges: a 6-stage daily
+gauntlet (`/daily`), seven standalone games (Word Connections, Visual Matrix
+Memory, Mini Sudoku, Logic Grid Puzzles, N-Back, Reverse Sequence Recall, and
+Roots & Derivation `/roots`), plus a 90-second Weekend Speed Blitz
+(`/speed-blitz`), Friend Challenges (`/c/[code]`), Private Leagues (`/leagues`),
+a personal performance dashboard (`/profile`), and an offline-capable mobile PWA
+shell (`/offline` + `/sw.js`). Entertainment, not therapy. Guests can play every
+game instantly; free accounts (Better Auth) save progress, XP, ranks, streaks,
+achievements, and leaderboard entries in the database — localStorage never holds
+progress data.
 
-Phase 2 (accounts, progression systems, and the five new games from
-[`tasks.md`](tasks.md)) and the content-bank & scalability expansion
-(`C0`–`C5` in [`tasks2.md`](tasks2.md)) are implemented. Phase 3 hardening,
-growth, and launch-gate closure live in [`tasks3.md`](tasks3.md).
+Phase 2 ([`tasks.md`](tasks.md)), the content-bank & scalability expansion
+(`C0`–`C5` in [`tasks2.md`](tasks2.md)), and Phase 3 hardening, growth, and E10
+QA/launch-gate closure ([`tasks3.md`](tasks3.md)) are implemented.
 
 The full product requirements live in [`docs/PRD.md`](docs/PRD.md). The
 aesthetic direction and token conventions live in
@@ -50,6 +53,7 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run puzzles:import` | Validate and upsert drafts to Supabase (`--usage bank` default, or `--usage daily`) without approving or publishing |
 | `npm run puzzles:review` | Review and approve `word_connections` drafts with the 5-point checklist |
 | `npm run puzzles:publish` | Assign `publish_date` values to approved unscheduled `daily` puzzles |
+| `npm run puzzles:check-buffer` | Verify at least a 14-day runway of approved scheduled daily puzzles |
 | `npm run sudoku:generate` | Generate offline unique-solution Sudoku drafts (`scripts/sudoku/README.md`) |
 | `npm run sudoku:validate` | Validate Sudoku drafts (`countSolutions = 1`, clue-count windows) |
 | `npm run sudoku:import` | Validate and import Sudoku drafts to `sudoku_puzzles` as `draft` |
@@ -63,9 +67,13 @@ Open http://localhost:3000. The entire UI is Arabic and RTL
 | `npm run speed-blitz:validate` | Validate Speed Blitz drafts (`recomputeAnswer`, tier checks, uniqueness) |
 | `npm run speed-blitz:import` | Validate and import Speed Blitz drafts to `blitz_questions` as `draft` |
 | `npm run speed-blitz:review` | Review and approve `blitz_questions` drafts |
-| `npm run verify:rls` | Verify that the Supabase anon key cannot read/write any table or run server-only RPCs |
+| `npm run verify:rls` | Verify that `anon` and `authenticated` roles cannot read/write any table or run server-only RPCs |
 | `npm run format` | Prettier, write |
 | `npm run format:check` | Prettier, check only |
+
+Additional headless Chromium QA harnesses live under `scripts/qa/`
+(`failure-states.mjs`, `matrix-timer.mjs`, `mobile-rtl-sweep.mjs`, and
+`perf-lab.mjs`).
 
 ## Environment
 
@@ -76,15 +84,29 @@ See [`.env.example`](.env.example):
   server-only Supabase credentials (required from milestone M4).
 - `AUTH_DATABASE_URL` — Better Auth's direct Postgres connection
   (the Supabase connection pooler URI), required from milestone P1.
-- `BETTER_AUTH_SECRET` — Better Auth signing secret, also used for HMAC-signed
-  stateless game tokens (Speed Blitz guest run tokens, Sudoku
-  `challenge_token`s, and deterministic daily bundle seeds).
+- `BETTER_AUTH_SECRET` — Better Auth session signing secret (also used as
+  fallback when `MADARIK_GAME_SIGNING_SECRET` is unset).
+- `MADARIK_GAME_SIGNING_SECRET` — dedicated HMAC secret for stateless game
+  challenge/session tokens (Speed Blitz guest run tokens, Sudoku
+  `challenge_token`s, and deterministic daily bundle seeds). Falls back to
+  `BETTER_AUTH_SECRET` when unset so rotating auth secrets does not alter
+  daily puzzles.
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`,
   `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — optional OAuth social providers
   (authentication is OAuth-only with `emailAndPassword` disabled); each is
   enabled only when both of its values exist.
 - `MADARIK_LAUNCH_DATE` — the date of puzzle #1, `YYYY-MM-DD` in
   Asia/Riyadh.
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — optional distributed
+  rate limiting via Upstash Redis; when absent, `DistributedRateLimiter` falls
+  back to Postgres (`public.api_rate_limits`) via `check_rate_limit` and a
+  bounded in-process map.
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
+  `CRON_SECRET` — optional Web Push (VAPID) notifications and hourly reminder
+  cron (`GET /api/cron/push-reminders`).
+- `SUPABASE_AUTHENTICATED_JWT` — optional `authenticated`-role Supabase JWT used
+  by `verify:rls` / `.github/workflows/supabase-rls-verify.yml` for HTTP RLS probes
+  alongside direct PostgreSQL role verification.
 
 Server secrets are validated lazily by `lib/env.server.ts` and never reach the
 client bundle (`server-only` guard). The example launch date is a placeholder,
@@ -120,6 +142,10 @@ Each game follows the content rules locked in [`docs/PRD.md`](docs/PRD.md) §5�
   unique skeletons + human-reviewed MSA clues) and served via the lightweight
   `get_logic_catalog` RPC (`7.225 ms`) plus single-puzzle payload fetch
   ([`scripts/logic-grid/README.md`](scripts/logic-grid/README.md)).
+- **Roots & Derivation (`roots`):** [`/roots`](app/roots/page.tsx) draws from a
+  curated offline MSA trilateral root-and-derivation bank validated with
+  `normalizeArabic` (`lib/game/roots.ts`, no runtime AI), verified server-side
+  and integrated into XP, streaks, daily challenges, and share cards.
 
 ### Live bank & database snapshot
 
@@ -127,13 +153,13 @@ Measured against the live Supabase Postgres project (`madarik`):
 
 | Surface / Table | Approved count | Storage (`pg_total_relation_size`) |
 | --- | --- | --- |
-| `puzzles` (`word_connections`: `daily` + `bank`) | `60` | `176 kB` |
+| `puzzles` (`word_connections`: `daily` + `bank`) | `150` | `304 kB` |
 | `sudoku_puzzles` (legacy only; active play generates on demand) | `63` (`21` per size) | `176 kB` |
-| `blitz_questions` | `3,180` (`1,060` per tier) | `3,488 kB` |
+| `blitz_questions` | `3,180` (`1,060` per tier) | `2,376 kB` |
 | `logic_puzzles` | `60` (`30` × 3×3, `30` × 4×4) | `240 kB` |
 
-Total database size (`pg_database_size`): **`17 MB`** (`17,430,195` bytes of the
-`500 MB` free-tier ceiling).
+Total database size (`pg_database_size`): **`18 MB`** of the `500 MB` free-tier
+ceiling.
 
 ## Daily puzzle API
 
@@ -169,15 +195,17 @@ and no Supabase key uses the `NEXT_PUBLIC_` prefix.
 ## Anonymous events API
 
 `POST /api/events` accepts a strict JSON body containing `anonId`, `event`, and
-`props`. Supported variants are:
+`props` (plus `puzzleDate` where required or permitted). Supported event variants
+defined in `lib/api/event-schemas.ts` (zero-PII `strictObject` contracts):
 
-| Event | `props` | `puzzleDate` |
-| --- | --- | --- |
-| `first_visit` | `{}` | Not allowed |
-| `daily_started` | `{}` | Required |
-| `daily_finished` | `{ "result": "won" \| "lost", "mistakes": 0–4, "timeMs": number }` | Required |
-| `share_clicked` | `{}` | Required |
-| `matrix_played` | `{ "level": positive integer }` | Not allowed |
+- Session & Phase 1 compatibility: `first_visit`, `daily_started`,
+  `daily_finished`, `share_clicked`, `matrix_played`
+- Unified gameplay & daily challenge funnel: `game_started`, `game_finished`,
+  `daily_stage_completed`, `daily_stage_skipped`, `daily_challenge_viewed`,
+  `auth_cta_clicked`
+- PWA, duels, private clubs, and Web Push: `pwa_install_action`,
+  `duel_created`, `duel_opened`, `duel_completed`, `league_created`,
+  `league_joined`, `league_invite_shared`, `push_opt_in`
 
 Unknown fields, malformed JSON, invalid dates, and invalid properties are
 rejected before Supabase is called. Successful inserts return an empty `204`
@@ -191,28 +219,47 @@ response. Errors use the same stable error envelope as the daily route:
 | `INTERNAL_ERROR` | 500 | Server configuration or unexpected failure |
 
 All event responses use `Cache-Control: no-store`; `429` responses also include
-`Retry-After`. The route counts 30 requests per IP per 60-second fixed window,
-including malformed requests. It reads Vercel's forwarding headers and uses a
-shared limited `unknown` bucket when no valid proxy address is available.
-
-The limiter is intentionally process-local. Serverless instances and regions do
-not share counters, and cold starts reset them, so this is best-effort protection
-rather than a globally enforced limit. A deployment requiring that guarantee
-needs Vercel Firewall or an external shared counter; neither is configured here.
+`Retry-After`. The route allows 30 requests per IP per 60-second window via
+`DistributedRateLimiter` (Upstash Redis when configured, falling back to the
+Postgres `check_rate_limit` RPC over `public.api_rate_limits` and a bounded
+in-process map).
 
 ## Supabase RLS verification
 
 Apply the migrations in `supabase/migrations/` to the Madarik project, set
-`SUPABASE_URL` and `SUPABASE_ANON_KEY` in the shell environment, then run:
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `AUTH_DATABASE_URL` (plus optional
+`SUPABASE_AUTHENTICATED_JWT`) in `.env.local` or the shell environment, then run:
 
 ```bash
 npm run verify:rls
 ```
 
-The check passes only when anonymous reads and inserts on all 20 tables are
-rejected with PostgreSQL permission error `42501` (HTTP 401 or 403), and
-all 15 server-only RPCs (including `draw_blitz_questions`, `get_logic_catalog`,
-`get_me_summary`, `get_daily_state`, `get_blitz_state`, and `start_blitz_run`)
-are hidden (`PGRST202`) or denied (`42501`). Invalid keys and service-role keys are
-rejected before or during the check; the script never intentionally uses the
-service-role key.
+The check passes only when:
+
+- Anonymous REST reads/inserts/updates/deletes (and authenticated REST probes
+  when `SUPABASE_AUTHENTICATED_JWT` is set) across all **27** tables are denied
+  with PostgreSQL permission error `42501` (HTTP `401` or `403`).
+- All **39** server-only RPCs (`record_game_result`, `draw_blitz_questions`,
+  `get_logic_catalog`, `get_me_summary`, `get_daily_state`, `get_blitz_state`,
+  `start_blitz_run`, league/duel/push RPCs, etc.) are hidden (`PGRST202`) or
+  denied (`42501`).
+- Direct PostgreSQL catalog inspection confirms RLS is enabled on all **27**
+  public tables, zero `public`/`anon`/`authenticated` policies or table
+  privileges exist, all **39** RPCs use `SECURITY DEFINER` with pinned
+  `search_path = ''` and `service_role`-only `EXECUTE`, and rolled-back
+  `SET LOCAL ROLE anon` / `SET LOCAL ROLE authenticated` queries fail with
+  `42501`.
+
+Invalid keys and service-role keys are rejected before or during the check; the
+script never sends the service-role key to PostgREST.
+
+## CI & QA verification workflows
+
+- `.github/workflows/ci.yml` — runs `npm run lint`, `npm run typecheck`,
+  `npm run format:check`, `npm test`, and `npm run build` on `push` to `main`
+  and pull requests.
+- `.github/workflows/supabase-rls-verify.yml` — scheduled daily `npm run verify:rls`
+  check against Supabase + PostgreSQL.
+- `.github/workflows/daily-puzzle-buffer.yml` — scheduled daily
+  `npm run puzzles:check-buffer` check verifying a `>= 14`-day approved daily
+  puzzle runway.

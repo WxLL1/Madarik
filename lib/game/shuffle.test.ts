@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { shuffle } from "./shuffle";
+import { createSeededRandom as createStringSeededRandom, shuffle } from "./shuffle";
 import type { RandomSource } from "./shuffle";
 
 function createSeededRandom(seed: number): RandomSource {
@@ -133,5 +133,24 @@ describe("shuffle", () => {
 
     expect(() => shuffle(input, random)).toThrow(RangeError);
     expect(input).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("createSeededRandom", () => {
+  it("produces deterministic [0, 1) numbers per string seed", () => {
+    const first = createStringSeededRandom("2026-12-09:word-a|word-b");
+    const second = createStringSeededRandom("2026-12-09:word-a|word-b");
+    const different = createStringSeededRandom("2026-12-09:word-b|word-a");
+
+    const seqA = Array.from({ length: 8 }, () => first());
+    const seqB = Array.from({ length: 8 }, () => second());
+    const seqC = Array.from({ length: 8 }, () => different());
+
+    expect(seqA).toEqual(seqB);
+    expect(seqA).not.toEqual(seqC);
+    for (const value of seqA) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThan(1);
+    }
   });
 });

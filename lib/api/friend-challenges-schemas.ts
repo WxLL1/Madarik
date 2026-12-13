@@ -35,7 +35,10 @@ const sudokuCreateChallengeSchema = z.strictObject({
 const logicGridCreateChallengeSchema = z.strictObject({
   game: z.literal("logic_grid"),
   puzzle_id: z.number().int().positive(),
-  mapping: z.array(z.array(z.number().int().min(0).max(3))).min(3).max(4),
+  mapping: z
+    .array(z.array(z.number().int().min(0).max(3)))
+    .min(3)
+    .max(4),
   time_ms: z.number().int().min(0).max(7_200_000),
 });
 
@@ -116,7 +119,10 @@ export const verifyFriendChallengeRequestSchema = z.discriminatedUnion("game", [
   z.strictObject({
     game: z.literal("logic_grid"),
     puzzle_id: z.number().int().positive(),
-    mapping: z.array(z.array(z.number().int().min(0).max(3))).min(3).max(4),
+    mapping: z
+      .array(z.array(z.number().int().min(0).max(3)))
+      .min(3)
+      .max(4),
   }),
 ]);
 export type VerifyFriendChallengeRequest = z.infer<

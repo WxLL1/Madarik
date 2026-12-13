@@ -17,7 +17,10 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
 const PUSH_SEND_BATCH_SIZE = 10;
 
-function isAuthorizedCronRequest(authHeader: string | null, expectedSecret: string): boolean {
+function isAuthorizedCronRequest(
+  authHeader: string | null,
+  expectedSecret: string,
+): boolean {
   if (authHeader === null || !authHeader.startsWith("Bearer ")) {
     return false;
   }
@@ -72,15 +75,12 @@ async function handleGET(request: Request): Promise<Response> {
   const isFriday = getWeekday(platformDay) === 5;
 
   const client = createSupabaseServiceRoleClient();
-  const { data: dueRaw, error: dueError } = await client.rpc(
-    "get_due_push_reminders",
-    {
-      p_riyadh_date: platformDay,
-      p_riyadh_hour: riyadhHour,
-      p_is_friday: isFriday,
-      p_limit: 200,
-    },
-  );
+  const { data: dueRaw, error: dueError } = await client.rpc("get_due_push_reminders", {
+    p_riyadh_date: platformDay,
+    p_riyadh_hour: riyadhHour,
+    p_is_friday: isFriday,
+    p_limit: 200,
+  });
 
   if (dueError) {
     return createGameErrorResponse("INTERNAL_ERROR");

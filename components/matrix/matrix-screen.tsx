@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { HeartIcon } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
-import { cn } from "cn";
 import {
   createMatrixGame,
   MATRIX_GRID_THRESHOLDS,
-  MATRIX_REVEAL_DURATION_MS,
   MATRIX_STARTING_LIVES,
   submitCappedMatrixSelection,
   type MatrixGameState,
@@ -26,15 +23,17 @@ import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
 import { useMatrixFinish } from "@/lib/hooks/use-matrix-finish";
 import { markPwaGameCompleted } from "@/lib/pwa/install-state";
+import { LivesHearts } from "@/components/lives-hearts";
 import { MatrixGameOverState } from "./matrix-game-over-state";
-import { MatrixGrid } from "./matrix-grid";
+import {
+  MatrixPhaseGrid,
+  useMatrixPhaseTimers,
+  type MatrixPlayPhase,
+} from "./matrix-play-primitives";
 import { MatrixStartState } from "./matrix-start-state";
 import { MatrixSurface } from "./matrix-surface";
 
-type MatrixPhase = "breath" | "reveal" | "input";
 type MatrixOutcome = "correct" | "wrong";
-
-const MATRIX_WRONG_BREATH_MS = 700;
 
 /** 3–10 take the plural in Arabic; 11+ take the singular. */
 function tileNoun(count: number): string {
@@ -60,7 +59,7 @@ export function MatrixScreen() {
   const plays = matrixProgress?.plays ?? 0;
 
   const [game, setGame] = useState<MatrixGameState | null>(null);
-  const [phase, setPhase] = useState<MatrixPhase>("reveal");
+  const [phase, setPhase] = useState<MatrixPlayPhase>("reveal");
   const [selection, setSelection] = useState<readonly number[]>([]);
   const [outcome, setOutcome] = useState<MatrixOutcome>("correct");
   const [newBest, setNewBest] = useState(false);
@@ -127,25 +126,19 @@ export function MatrixScreen() {
     setNewBest(false);
   };
 
-  useEffect(() => {
-    if (game === null || game.status !== "playing" || phase !== "breath") {
-      return;
-    }
-    const timer = window.setTimeout(() => setPhase("reveal"), MATRIX_WRONG_BREATH_MS);
-    return () => window.clearTimeout(timer);
-  }, [game, phase]);
+  const handleBreathComplete = useCallback(() => setPhase("reveal"), []);
+  const handleRevealComplete = useCallback(() => setPhase("input"), []);
 
   /* 7.3 — the reveal window: the lit pattern shows for exactly the engine's
    * duration, then input begins. The timeout is cancelled when the pattern
-   * changes (next reveal) and on unmount. A background tab may fire it late;
-   * the reveal never ends early. */
-  useEffect(() => {
-    if (game === null || game.status !== "playing" || phase !== "reveal") {
-      return;
-    }
-    const timer = window.setTimeout(() => setPhase("input"), MATRIX_REVEAL_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [game, phase]);
+   * changes (next reveal) and on unmount. */
+  useMatrixPhaseTimers({
+    active: game !== null && game.status === "playing",
+    phase,
+    attemptKey: `${runCounter}:${game?.pattern.join(",") ?? "idle"}`,
+    onBreathComplete: handleBreathComplete,
+    onRevealComplete: handleRevealComplete,
+  });
 
   /* 7.4 — tap toggles the selection; the moment it reaches the lit count, the
    * engine resolves it (founder decision: auto-submit at count). A correct
@@ -278,24 +271,7 @@ export function MatrixScreen() {
               </p>
             )}
           </div>
-          <div>
-            <span className="sr-only">
-              الأرواح: <bdi>{game.lives}</bdi> من <bdi>{MATRIX_STARTING_LIVES}</bdi>
-            </span>
-            <span className="flex items-center gap-1" aria-hidden="true">
-              {Array.from({ length: MATRIX_STARTING_LIVES }, (_, life) => (
-                <HeartIcon
-                  key={life}
-                  className={cn(
-                    "size-4",
-                    life < game.lives
-                      ? "fill-primary text-primary"
-                      : "fill-muted text-border",
-                  )}
-                />
-              ))}
-            </span>
-          </div>
+          <LivesHearts lives={game.lives} maxLives={MATRIX_STARTING_LIVES} />
         </div>
       </div>
 
@@ -318,35 +294,19 @@ export function MatrixScreen() {
         </p>
       )}
 
-      {phase === "breath" ? (
-        <MatrixGrid
-          mode="reveal"
-          gridSize={game.gridSize}
-          litIndices={[]}
-          className="mx-0 opacity-60"
-          role="img"
-          aria-label="تهيئة نمط جديد للمستوى"
-        />
-      ) : phase === "reveal" ? (
-        <MatrixGrid
-          mode="reveal"
-          gridSize={game.gridSize}
-          litIndices={game.pattern}
-          className="mx-0"
-          role="img"
-          aria-label={`لوحة المستوى ${game.level}: ${game.pattern.length} ${tileNoun(game.pattern.length)} مضيئة من ${game.gridSize * game.gridSize}`}
-        />
-      ) : (
-        <MatrixGrid
-          mode="input"
-          gridSize={game.gridSize}
-          selection={selection}
-          onTileToggle={handleTileToggle}
-          className="mx-0"
-          role="group"
-          aria-label="اختر البلاطات التي تتذكرها"
-        />
-      )}
+      <MatrixPhaseGrid
+        phase={phase}
+        gridSize={game.gridSize}
+        pattern={game.pattern}
+        selection={selection}
+        onTileToggle={handleTileToggle}
+        className="mx-0"
+        breathAriaLabel="تهيئة نمط جديد للمستوى"
+        revealRole="img"
+        revealAriaLabel={`لوحة المستوى ${game.level}: ${game.pattern.length} ${tileNoun(game.pattern.length)} مضيئة من ${game.gridSize * game.gridSize}`}
+        inputRole="group"
+        inputAriaLabel="اختر البلاطات التي تتذكرها"
+      />
 
       {phase === "input" && (
         <p

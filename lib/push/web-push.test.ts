@@ -87,10 +87,22 @@ describe("Web Push RFC 8291 encryption, VAPID signing, and SSRF guards", () => {
       ),
     );
     const cek = Buffer.from(
-      hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0", "utf8"), 16),
+      hkdfSync(
+        "sha256",
+        ikm,
+        salt,
+        Buffer.from("Content-Encoding: aes128gcm\0", "utf8"),
+        16,
+      ),
     );
     const nonce = Buffer.from(
-      hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0", "utf8"), 12),
+      hkdfSync(
+        "sha256",
+        ikm,
+        salt,
+        Buffer.from("Content-Encoding: nonce\0", "utf8"),
+        12,
+      ),
     );
 
     const decipher = createDecipheriv("aes-128-gcm", cek, nonce);
@@ -98,7 +110,9 @@ describe("Web Push RFC 8291 encryption, VAPID signing, and SSRF guards", () => {
     const plainPadded = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
     expect(plainPadded[plainPadded.length - 1]).toBe(0x02);
 
-    const decoded = JSON.parse(plainPadded.subarray(0, plainPadded.length - 1).toString("utf8"));
+    const decoded = JSON.parse(
+      plainPadded.subarray(0, plainPadded.length - 1).toString("utf8"),
+    );
     expect(decoded.url).toBe("/daily");
     expect(decoded.body).toContain("4 أيام");
   });
@@ -134,14 +148,16 @@ describe("Web Push RFC 8291 encryption, VAPID signing, and SSRF guards", () => {
 
   it("rejects non-HTTPS, localhost, and private-network endpoints (SSRF guard)", () => {
     expect(isSafePushEndpointUrl("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
-    expect(isSafePushEndpointUrl("https://updates.push.services.mozilla.com/wpush/v2/x")).toBe(
-      true,
-    );
+    expect(
+      isSafePushEndpointUrl("https://updates.push.services.mozilla.com/wpush/v2/x"),
+    ).toBe(true);
     expect(isSafePushEndpointUrl("http://fcm.googleapis.com/send/123")).toBe(false);
     expect(isSafePushEndpointUrl("https://127.0.0.1/push")).toBe(false);
     expect(isSafePushEndpointUrl("https://[::1]/push")).toBe(false);
     expect(isSafePushEndpointUrl("https://[fd00::1]/push")).toBe(false);
-    expect(isSafePushEndpointUrl("https://169.254.169.254/latest/meta-data")).toBe(false);
+    expect(isSafePushEndpointUrl("https://169.254.169.254/latest/meta-data")).toBe(
+      false,
+    );
     expect(isSafePushEndpointUrl("https://localhost:3000/push")).toBe(false);
 
     const bad = subscribePushRequestSchema.safeParse({
@@ -165,16 +181,30 @@ describe("Web Push RFC 8291 encryption, VAPID signing, and SSRF guards", () => {
       auth: encodeBase64Url(randomBytes(16)),
     };
 
-    const sentFetch = vi.fn<typeof fetch>(async () => new Response(null, { status: 201 }));
-    const sent = await sendWebPushNotification(target, { title: "مدارك" }, credentials, {
-      fetchImplementation: sentFetch,
-    });
+    const sentFetch = vi.fn<typeof fetch>(
+      async () => new Response(null, { status: 201 }),
+    );
+    const sent = await sendWebPushNotification(
+      target,
+      { title: "مدارك" },
+      credentials,
+      {
+        fetchImplementation: sentFetch,
+      },
+    );
     expect(sent).toEqual({ status: "sent", httpStatus: 201 });
 
-    const goneFetch = vi.fn<typeof fetch>(async () => new Response(null, { status: 410 }));
-    const gone = await sendWebPushNotification(target, { title: "مدارك" }, credentials, {
-      fetchImplementation: goneFetch,
-    });
+    const goneFetch = vi.fn<typeof fetch>(
+      async () => new Response(null, { status: 410 }),
+    );
+    const gone = await sendWebPushNotification(
+      target,
+      { title: "مدارك" },
+      credentials,
+      {
+        fetchImplementation: goneFetch,
+      },
+    );
     expect(gone).toEqual({ status: "gone", httpStatus: 410 });
   });
 });

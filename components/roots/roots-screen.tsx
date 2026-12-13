@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2Icon,
-  HeartIcon,
   RefreshCwIcon,
   SparklesIcon,
   TriangleAlertIcon,
@@ -15,12 +14,16 @@ import { cn } from "cn";
 import { ArabicCount } from "@/components/arabic-count";
 import { GameProgressionSummary } from "@/components/game-progression-summary";
 import { HowToPlayDialog } from "@/components/how-to-play-dialog";
+import { LivesHearts } from "@/components/lives-hearts";
 import { ShareResultButton } from "@/components/share-result-button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { trackGameFinished, trackGameStarted } from "@/lib/analytics/track-analytics-event";
+import {
+  trackGameFinished,
+  trackGameStarted,
+} from "@/lib/analytics/track-analytics-event";
 import { gameErrorResponseSchema } from "@/lib/api/game-errors";
 import {
   GamePostError,
@@ -56,7 +59,9 @@ import {
   ROOTS_NEXT_QUERY_KEY,
 } from "@/lib/query-keys";
 
-async function fetchRootsBundle(excludeIds: readonly number[]): Promise<RootsNextResponse> {
+async function fetchRootsBundle(
+  excludeIds: readonly number[],
+): Promise<RootsNextResponse> {
   const query =
     excludeIds.length > 0 ? `?exclude=${encodeURIComponent(excludeIds.join(","))}` : "";
   let response: Response;
@@ -353,7 +358,9 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
 
   const activeStage = sessionState.stages[sessionState.stageIndex]!;
   const activeWords = sessionState.shuffledWordsByStage[sessionState.stageIndex] ?? [];
-  const stagesPassed = sessionState.completedStages.filter((stage) => stage.passed).length;
+  const stagesPassed = sessionState.completedStages.filter(
+    (stage) => stage.passed,
+  ).length;
 
   const guestReward = useMemo(() => {
     if (signedIn || !finished) {
@@ -368,7 +375,14 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
       },
       riyadhToday,
     );
-  }, [finished, riyadhToday, sessionState.mistakes, sessionState.status, signedIn, stagesPassed]);
+  }, [
+    finished,
+    riyadhToday,
+    sessionState.mistakes,
+    sessionState.status,
+    signedIn,
+    stagesPassed,
+  ]);
 
   if (finished) {
     const won = sessionState.status === "won";
@@ -378,9 +392,7 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
         <div
           className={cn(
             "flex flex-col gap-3 rounded-xl border p-5 sm:p-6",
-            won
-              ? "border-primary/35 bg-primary/8"
-              : "border-border bg-card",
+            won ? "border-primary/35 bg-primary/8" : "border-border bg-card",
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -519,30 +531,12 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
           <span className="text-xs font-medium text-muted-foreground">
             المشتقّات:{" "}
             <bdi dir="ltr" className="font-semibold text-foreground tabular-nums">
-              {sessionState.foundWordsInCurrentStage.length} / {ROOTS_DERIVATIONS_PER_STAGE}
+              {sessionState.foundWordsInCurrentStage.length} /{" "}
+              {ROOTS_DERIVATIONS_PER_STAGE}
             </bdi>
           </span>
 
-          <div
-            aria-label={`الأرواح المتبقية: ${sessionState.livesRemaining} من ${ROOTS_MAX_LIVES}`}
-            className="flex items-center gap-1"
-          >
-            {Array.from({ length: ROOTS_MAX_LIVES }, (_, index) => {
-              const alive = index < sessionState.livesRemaining;
-              return (
-                <HeartIcon
-                  key={index}
-                  className={cn(
-                    "size-4",
-                    alive
-                      ? "fill-primary text-primary"
-                      : "text-muted-foreground/35",
-                  )}
-                  aria-hidden="true"
-                />
-              );
-            })}
-          </div>
+          <LivesHearts lives={sessionState.livesRemaining} maxLives={ROOTS_MAX_LIVES} />
         </div>
       </div>
 
@@ -550,7 +544,9 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
         aria-label="الجذر المستهدف"
         className="flex flex-col items-center gap-2.5 rounded-xl border border-primary/25 bg-primary/5 px-4 py-5 text-center"
       >
-        <span className="text-xs font-semibold text-primary">الجذر الثلاثي المستهدف</span>
+        <span className="text-xs font-semibold text-primary">
+          الجذر الثلاثي المستهدف
+        </span>
         <div className="flex items-center gap-2" dir="rtl">
           {activeStage.root.map((letter, idx) => (
             <span
@@ -594,9 +590,15 @@ function RootsGameInstance({ bundle, signedIn, onNewGame }: RootsGameInstancePro
             >
               <div className="flex items-center gap-1.5">
                 {isCorrect ? (
-                  <CheckCircle2Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <CheckCircle2Icon
+                    className="size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                 ) : isWrong ? (
-                  <XCircleIcon className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+                  <XCircleIcon
+                    className="size-4 shrink-0 text-destructive"
+                    aria-hidden="true"
+                  />
                 ) : null}
                 <span className="text-base font-bold leading-snug sm:text-lg">
                   {word}

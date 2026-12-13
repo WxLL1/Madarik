@@ -33,9 +33,7 @@ export function isBrowserWebPushSupported(): boolean {
     return false;
   }
   return (
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window
+    "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
   );
 }
 
@@ -197,7 +195,11 @@ export async function subscribeBrowserPush(input: {
   readonly fridayBlitzEnabled: boolean;
 }): Promise<
   | { readonly ok: true; readonly preferences: PushPreferencesResponse }
-  | { readonly ok: false; readonly reason: "unsupported" | "denied" | "error"; readonly message: string }
+  | {
+      readonly ok: false;
+      readonly reason: "unsupported" | "denied" | "error";
+      readonly message: string;
+    }
 > {
   if (!isBrowserWebPushSupported()) {
     return {

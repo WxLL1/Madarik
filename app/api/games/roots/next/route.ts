@@ -24,11 +24,7 @@ const rootsNextGuestLimiter = new DistributedRateLimiter(
   30,
   60_000,
 );
-const rootsNextUserLimiter = new DistributedRateLimiter(
-  "roots_next_user",
-  60,
-  60_000,
-);
+const rootsNextUserLimiter = new DistributedRateLimiter("roots_next_user", 60, 60_000);
 
 /**
  * GET /api/games/roots/next — returns a 3-stage Arabic Roots & Derivation

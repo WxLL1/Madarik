@@ -67,10 +67,7 @@ import {
   type LeagueLeaderboardsResponse,
   type LeagueSummary,
 } from "@/lib/leagues/leagues";
-import {
-  LEAGUE_LEADERBOARD_QUERY_KEY,
-  LEAGUES_QUERY_KEY,
-} from "@/lib/query-keys";
+import { LEAGUE_LEADERBOARD_QUERY_KEY, LEAGUES_QUERY_KEY } from "@/lib/query-keys";
 
 interface LeaguesScreenProps {
   readonly signedIn: boolean;
@@ -198,8 +195,8 @@ export function LeaguesScreen({
             تنافس مع أصدقائك وعائلتك في دائرة خاصة
           </h1>
           <p className="max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            أنشئ ناديًا يضمّ حتى <bdi className="tabular-nums">30</bdi> عضوًا وشاركه برمز دعوة
-            قصير، لمتابعة نتائج التحدّي السريع الأسبوعي ولغز اليوم داخل ناديكم فقط.
+            أنشئ ناديًا يضمّ حتى <bdi className="tabular-nums">30</bdi> عضوًا وشاركه برمز
+            دعوة قصير، لمتابعة نتائج التحدّي السريع الأسبوعي ولغز اليوم داخل ناديكم فقط.
           </p>
         </header>
 
@@ -224,12 +221,16 @@ export function LeaguesScreen({
               يتطلّب الانضمام أو إنشاء نادي تسجيل الدخول
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              يحفظ الحساب عضويتك في الأندية ويربط نتائجك في التحدّي السريع ولغز اليوم تلقائيًا.
+              يحفظ الحساب عضويتك في الأندية ويربط نتائجك في التحدّي السريع ولغز اليوم
+              تلقائيًا.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Button asChild size="lg" className="h-11 min-w-40">
-              <Link href={`/signin?next=${encodeURIComponent(nextPath)}`} prefetch={false}>
+              <Link
+                href={`/signin?next=${encodeURIComponent(nextPath)}`}
+                prefetch={false}
+              >
                 تسجيل الدخول للمتابعة
               </Link>
             </Button>
@@ -286,12 +287,14 @@ function SignedInLeaguesWorkspace({
   const matchingInitialLeague = useMemo(
     () =>
       initialJoinCode !== null
-        ? initialLeagues.find((league) => league.inviteCode === initialJoinCode) ?? null
+        ? (initialLeagues.find((league) => league.inviteCode === initialJoinCode) ??
+          null)
         : null,
     [initialJoinCode, initialLeagues],
   );
   const hasValidInitialJoinCode =
-    initialJoinCode !== null && leagueInviteCodeSchema.safeParse(initialJoinCode).success;
+    initialJoinCode !== null &&
+    leagueInviteCodeSchema.safeParse(initialJoinCode).success;
 
   const [selectedLeagueId, setSelectedLeagueId] = useState<string | null>(
     matchingInitialLeague?.id ?? initialLeagues[0]?.id ?? null,
@@ -311,7 +314,9 @@ function SignedInLeaguesWorkspace({
     matchingInitialLeague !== null ? "" : (initialJoinCode ?? ""),
   );
   const [joinError, setJoinError] = useState<string | null>(() =>
-    initialJoinCode !== null && matchingInitialLeague === null && !hasValidInitialJoinCode
+    initialJoinCode !== null &&
+    matchingInitialLeague === null &&
+    !hasValidInitialJoinCode
       ? "رمز الدعوة في الرابط غير صالح."
       : null,
   );
@@ -494,9 +499,8 @@ function SignedInLeaguesWorkspace({
         leaveLeagueResponseSchema,
       );
 
-      queryClient.setQueryData<readonly LeagueSummary[]>(
-        [LEAGUES_QUERY_KEY],
-        (prev) => (prev ?? []).filter((item) => item.id !== targetId),
+      queryClient.setQueryData<readonly LeagueSummary[]>([LEAGUES_QUERY_KEY], (prev) =>
+        (prev ?? []).filter((item) => item.id !== targetId),
       );
       queryClient.removeQueries({
         queryKey: [LEAGUE_LEADERBOARD_QUERY_KEY, targetId],
@@ -618,7 +622,10 @@ function SignedInLeaguesWorkspace({
           </p>
         </div>
 
-        <Badge variant="secondary" className="self-start px-3 py-1.5 text-xs sm:self-auto">
+        <Badge
+          variant="secondary"
+          className="self-start px-3 py-1.5 text-xs sm:self-auto"
+        >
           <bdi className="tabular-nums">
             {leagues.length} / {LEAGUE_USER_MAX_COUNT}
           </bdi>{" "}
@@ -903,7 +910,12 @@ function SignedInLeaguesWorkspace({
                     </a>
                   </Button>
 
-                  <Button asChild variant="outline" size="lg" className="h-11 min-w-28 bg-background">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="h-11 min-w-28 bg-background"
+                  >
                     <a
                       href={inviteMeta.xUrl}
                       target="_blank"
@@ -982,9 +994,15 @@ function SignedInLeaguesWorkspace({
                         )}
                       >
                         {tab.id === "speed_blitz" ? (
-                          <ZapIcon className="size-3.5 text-primary" aria-hidden="true" />
+                          <ZapIcon
+                            className="size-3.5 text-primary"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <CalendarIcon className="size-3.5 text-primary" aria-hidden="true" />
+                          <CalendarIcon
+                            className="size-3.5 text-primary"
+                            aria-hidden="true"
+                          />
                         )}
                         {tab.label}
                       </button>
@@ -1030,7 +1048,9 @@ function SignedInLeaguesWorkspace({
                             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold tabular-nums text-foreground">
                               {index + 1}
                             </span>
-                            <span className="truncate text-foreground">{row.displayName}</span>
+                            <span className="truncate text-foreground">
+                              {row.displayName}
+                            </span>
                             {row.isSelf ? (
                               <Badge variant="outline" className="shrink-0 text-[11px]">
                                 أنت
@@ -1082,7 +1102,9 @@ function SignedInLeaguesWorkspace({
                             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold tabular-nums text-foreground">
                               {index + 1}
                             </span>
-                            <span className="truncate text-foreground">{row.displayName}</span>
+                            <span className="truncate text-foreground">
+                              {row.displayName}
+                            </span>
                             {row.isSelf ? (
                               <Badge variant="outline" className="shrink-0 text-[11px]">
                                 أنت
@@ -1100,7 +1122,9 @@ function SignedInLeaguesWorkspace({
                             {row.played && row.stagesPassed !== null ? (
                               <div className="flex flex-col items-end">
                                 <span className="font-semibold text-foreground">
-                                  <bdi className="tabular-nums">{row.stagesPassed} / 6</bdi>{" "}
+                                  <bdi className="tabular-nums">
+                                    {row.stagesPassed} / 6
+                                  </bdi>{" "}
                                   مراحل
                                 </span>
                                 <span className="text-[11px] text-muted-foreground">

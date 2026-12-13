@@ -26,10 +26,7 @@ export async function GET(
   _request: Request,
   context: { readonly params: Promise<{ readonly id: string }> },
 ): Promise<Response> {
-  return withGameRoute(
-    () => handleGET(context),
-    "/api/leagues/[id]/leaderboard",
-  );
+  return withGameRoute(() => handleGET(context), "/api/leagues/[id]/leaderboard");
 }
 
 async function handleGET(context: {

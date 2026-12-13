@@ -39,7 +39,9 @@ export const wordConnectionsDuelMetricsSchema = z.strictObject({
   mistakes: z.number().int().min(0).max(4),
   timeMs: z.number().int().min(0).max(3_600_000),
 });
-export type WordConnectionsDuelMetrics = z.infer<typeof wordConnectionsDuelMetricsSchema>;
+export type WordConnectionsDuelMetrics = z.infer<
+  typeof wordConnectionsDuelMetricsSchema
+>;
 
 export const sudokuDuelMetricsSchema = z.strictObject({
   size: z.union([z.literal(4), z.literal(6), z.literal(9)]),
@@ -60,13 +62,14 @@ export type FriendChallengeMetrics =
   | SudokuDuelMetrics
   | LogicGridDuelMetrics;
 
-export const FRIEND_CHALLENGE_GAME_LABELS: Readonly<Record<FriendChallengeGame, string>> =
-  {
-    speed_blitz: "التحدّي السريع",
-    word_connections: "الربط اللغوي",
-    sudoku: "سودوكو",
-    logic_grid: "الألغاز المنطقية",
-  };
+export const FRIEND_CHALLENGE_GAME_LABELS: Readonly<
+  Record<FriendChallengeGame, string>
+> = {
+  speed_blitz: "التحدّي السريع",
+  word_connections: "الربط اللغوي",
+  sudoku: "سودوكو",
+  logic_grid: "الألغاز المنطقية",
+};
 
 export interface DuelComparisonRow {
   readonly label: string;
@@ -162,7 +165,8 @@ export function compareDuelResults(input: {
   readonly challengerMetrics: FriendChallengeMetrics;
 }): DuelComparisonResult {
   const { game, creatorDisplayName, creatorMetrics, challengerMetrics } = input;
-  const creatorName = creatorDisplayName.trim() || FRIEND_CHALLENGE_DEFAULT_CREATOR_NAME;
+  const creatorName =
+    creatorDisplayName.trim() || FRIEND_CHALLENGE_DEFAULT_CREATOR_NAME;
 
   if (game === "speed_blitz") {
     const c = creatorMetrics as SpeedBlitzDuelMetrics;
@@ -278,7 +282,9 @@ export function compareDuelResults(input: {
 }
 
 function joinRlmLines(lines: readonly string[]): string {
-  return lines.map((line) => (line.startsWith(RLM) ? line : `${RLM}${line}`)).join("\n");
+  return lines
+    .map((line) => (line.startsWith(RLM) ? line : `${RLM}${line}`))
+    .join("\n");
 }
 
 export function buildFriendDuelUrl(

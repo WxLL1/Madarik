@@ -5,7 +5,10 @@ import { createHmac } from "node:crypto";
 import { getGameSigningSecret } from "@/lib/api/game-signing-secret";
 import { createSeededRandom } from "@/lib/game/daily-bundle";
 import type { SudokuSize } from "@/lib/game/sudoku";
-import { generateUniqueSudoku, type GeneratedSudoku } from "@/lib/game/sudoku-generator";
+import {
+  generateUniqueSudoku,
+  type GeneratedSudoku,
+} from "@/lib/game/sudoku-generator";
 
 const SUDOKU_SEED_DOMAIN = "madarik-sudoku-seed-v1";
 const SUDOKU_SEED_HEX_PATTERN = /^[0-9a-f]{32}$/;
@@ -24,7 +27,9 @@ export function deriveSudokuSeedFromNonce(nonce: string, size: SudokuSize): stri
 
 export function formatSudokuDuelRef(size: SudokuSize, seed: string): string {
   if (!SUDOKU_SEED_HEX_PATTERN.test(seed)) {
-    throw new RangeError("Sudoku duel seed must be a 32-character lowercase hex string.");
+    throw new RangeError(
+      "Sudoku duel seed must be a 32-character lowercase hex string.",
+    );
   }
   return `${size}:${seed}`;
 }
@@ -51,5 +56,9 @@ export function parseSudokuDuelRef(
 }
 
 export function generateSeededSudoku(size: SudokuSize, seed: string): GeneratedSudoku {
-  return generateUniqueSudoku(size, undefined, createSeededRandom(`sudoku:${size}:${seed}`));
+  return generateUniqueSudoku(
+    size,
+    undefined,
+    createSeededRandom(`sudoku:${size}:${seed}`),
+  );
 }

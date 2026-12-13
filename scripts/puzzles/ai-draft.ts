@@ -8,10 +8,7 @@ import { z } from "zod";
 import type { Puzzle } from "../../lib/game/schemas";
 import { collectArabicTextIssues } from "../logic-grid/validation";
 import { DEFAULT_DRAFT_DIRECTORY } from "./generation";
-import {
-  createPuzzleValidationReport,
-  type PuzzleFileInput,
-} from "./validation";
+import { createPuzzleValidationReport, type PuzzleFileInput } from "./validation";
 
 export type OfflineAiProvider = "openai" | "anthropic" | "gemini";
 
@@ -58,7 +55,7 @@ export function buildPuzzleAiPrompt(input: {
 
   return [
     "أنشئ لغزًا واحدًا للعبة «الربط اللغوي» بالعربية الفصحى فقط بصيغة JSON صافية دون أي نص إضافي.",
-    "الهيكل المطلوب: {\"groups\": [{\"difficulty\": 1..4, \"label\": \"...\", \"words\": [4 كلمات فريدة], \"note\": \"ملاحظة لغوية أو ثقافية من سطر واحد للمستويين 3 و4 (اختيارية)\"}]}.",
+    'الهيكل المطلوب: {"groups": [{"difficulty": 1..4, "label": "...", "words": [4 كلمات فريدة], "note": "ملاحظة لغوية أو ثقافية من سطر واحد للمستويين 3 و4 (اختيارية)"}]}.',
     "شروط صارمة: 16 كلمة مختلفة تمامًا، أرقام غربية (0-9) عند الحاجة، دون أحرف إنجليزية، وفواصل عربية (،).",
     topicInstruction,
     avoidSample,
@@ -296,7 +293,9 @@ export async function generateAiPuzzleDrafts(
 
     const arabicIssues = collectPuzzleArabicIssues(puzzle);
     if (arabicIssues.length > 0) {
-      throw new Error(`AI draft failed Arabic text validation:\n${arabicIssues.join("\n")}`);
+      throw new Error(
+        `AI draft failed Arabic text validation:\n${arabicIssues.join("\n")}`,
+      );
     }
 
     const filePath = path.join(outputDirectory, `${id}.json`);

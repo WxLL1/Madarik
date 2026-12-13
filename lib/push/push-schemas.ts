@@ -102,9 +102,7 @@ export const pushPreferencesResponseSchema = z.strictObject({
   fridayBlitzEnabled: z.boolean(),
   currentStreak: z.number().int().min(0),
 });
-export type PushPreferencesResponse = z.infer<
-  typeof pushPreferencesResponseSchema
->;
+export type PushPreferencesResponse = z.infer<typeof pushPreferencesResponseSchema>;
 
 export const duePushReminderRowSchema = z.strictObject({
   id: z.uuid(),

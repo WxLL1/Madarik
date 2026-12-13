@@ -17,6 +17,7 @@ import { createGameSessionToken } from "@/lib/api/game-session-token";
 import {
   logicCatalogItemSchema,
   logicNextPuzzleSchema,
+  sortLogicCatalogItems,
   type LogicCatalogItem,
   type LogicNextPuzzle,
   type LogicNextResponse,
@@ -268,12 +269,12 @@ async function fetchLogicCatalog(
     return null;
   }
 
-  return data
-    .flatMap((row) => {
+  return sortLogicCatalogItems(
+    data.flatMap((row) => {
       const parsed = logicCatalogItemSchema.safeParse(row);
       return parsed.success ? [parsed.data] : [];
-    })
-    .sort((left, right) => left.size - right.size || left.id - right.id);
+    }),
+  );
 }
 
 async function fetchApprovedLogicPuzzleById(

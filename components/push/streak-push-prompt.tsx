@@ -109,8 +109,8 @@ export function StreakPushPrompt({ currentStreak }: StreakPushPromptProps) {
         <BellIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         <p className="text-xs leading-relaxed text-foreground sm:text-sm">
           وصلت سلسلتك إلى <ArabicCount count={currentStreak} unit="day" oblique />! فعّل
-          تنبيهًا لطيفًا الساعة <bdi className="tabular-nums">8:00</bdi> مساءً فقط عند
-          عدم اللعب، وتذكيرًا بتحدّي الجمعة السريع.
+          تنبيهًا لطيفًا الساعة <bdi className="tabular-nums">8:00</bdi> مساءً فقط عند عدم
+          اللعب، وتذكيرًا بتحدّي الجمعة السريع.
         </p>
       </div>
 

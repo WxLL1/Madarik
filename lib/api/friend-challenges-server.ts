@@ -615,7 +615,12 @@ export async function loadFriendChallengeForPlayer(options: {
 
       const parsedSize = logicSizeSchema.safeParse(logicRow?.size);
       const parsedPayload = logicPayloadSchema.safeParse(logicRow?.payload);
-      if (logicError || logicRow === null || !parsedSize.success || !parsedPayload.success) {
+      if (
+        logicError ||
+        logicRow === null ||
+        !parsedSize.success ||
+        !parsedPayload.success
+      ) {
         return { ok: false, code: "PUZZLE_UNAVAILABLE" };
       }
 

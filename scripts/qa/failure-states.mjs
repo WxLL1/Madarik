@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// M10.4 failure-state QA against a production server (next start):
-// corrupt storage, storage unavailable, offline, API error, missing puzzle,
-// future-puzzle leakage, and double submit.
+// E10.3 failure-state QA against a production server (next start):
+// corrupt storage, storage unavailable, offline + SW /offline fallback &
+// NetworkOnly /api/*, API error + recovery (SSR HydrationBoundary aware),
+// missing puzzle 404 no-spam, future-puzzle isolation, and double submit.
 //
 //   node scripts/qa/failure-states.mjs [baseUrl]
 import { existsSync, mkdirSync } from "node:fs";
@@ -77,6 +78,59 @@ const settle = (page, ms = 400) =>
 
 const bodyHas = (page, text) =>
   page.evaluate((t) => document.body.innerText.includes(t), text);
+
+const allowedRootStateKeys = (obj) => {
+  const keys = obj ? Object.keys(obj).sort() : [];
+  return (
+    keys.length >= 2 &&
+    keys.includes("anonId") &&
+    keys.includes("v") &&
+    keys.every((k) => k === "anonId" || k === "v" || k === "prefs")
+  );
+};
+
+/**
+ * Opens /word-connections (SSR HydrationBoundary renders round 0 immediately),
+ * then triggers one fresh client fetch via "لغز جديد" so Playwright/Puppeteer
+ * observes the exact JSON groups of the active board.
+ */
+async function loadWordConnectionsWithPayload(page) {
+  let wcPayload = null;
+  const onResponse = async (res) => {
+    if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
+      try {
+        wcPayload = await res.json();
+      } catch {}
+    }
+  };
+  page.on("response", onResponse);
+  await page.goto(BASE + "/word-connections", {
+    waitUntil: "networkidle2",
+    timeout: 90000,
+  });
+  await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll("button")].find((b) =>
+      (b.textContent ?? "").trim().includes("لغز جديد"),
+    );
+    if (!btn) throw new Error('button "لغز جديد" not found');
+    btn.click();
+  });
+  await page.waitForFunction(
+    () => Boolean(document.querySelector('ul[aria-label="كلمات اللغز"]')),
+    { timeout: 30000 },
+  );
+  const deadline = Date.now() + 15000;
+  while (!wcPayload?.puzzle?.payload?.groups && Date.now() < deadline) {
+    await settle(page, 150);
+  }
+  page.off("response", onResponse);
+  await settle(page, 300);
+  if (!wcPayload?.puzzle?.payload?.groups) {
+    throw new Error("missing /api/games/word-connections/next payload");
+  }
+  return wcPayload.puzzle.payload;
+}
 
 /** Seeds a corrupt madarik:v1 value before any app code runs. */
 const seedRaw = (page, raw) =>
@@ -166,30 +220,14 @@ async function main() {
       });
     });
     try {
-      let wcPayload = null;
-      page.on("response", async (res) => {
-        if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
-          try {
-            wcPayload = await res.json();
-          } catch {}
-        }
-      });
       await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
         () => document.body.innerText.includes("المرحلة 1 من 6"),
         { timeout: 30000 },
       );
-      await page.goto(BASE + "/word-connections", {
-        waitUntil: "networkidle2",
-        timeout: 90000,
-      });
-      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
-      if (!wcPayload?.puzzle?.payload?.groups) {
-        throw new Error("missing /api/games/word-connections/next payload");
-      }
-      const g1 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 1).words;
-      const g2 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 2)
-        .words[0];
+      const wcPayload = await loadWordConnectionsWithPayload(page);
+      const g1 = wcPayload.groups.find((g) => g.difficulty === 1).words;
+      const g2 = wcPayload.groups.find((g) => g.difficulty === 2).words[0];
       const click = async (word) => {
         await page.evaluate((w) => {
           const btn = [
@@ -231,8 +269,10 @@ async function main() {
     await close();
   }
 
-  // ---------- C. offline: /daily error state + recovery ----------
-  console.log("\n== Offline: /daily error state and recovery ==");
+  // ---------- C. offline: SW /offline fallback + NetworkOnly /api/* ----------
+  console.log(
+    "\n== Offline: in-app tolerance, SW /offline fallback, and NetworkOnly API ==",
+  );
   {
     const { page, errors, close } = await newPage(browser);
     const cdp = await page.createCDPSession();
@@ -272,8 +312,6 @@ async function main() {
       } else {
         note("FAIL", "offline interaction", fatalOffline.join(" | "));
       }
-      // hard offline load of /daily: browser-level failure is expected, so
-      // instead verify the SPA retry path: back online the retry recovers.
       await goOffline(false);
       await page.reload({ waitUntil: "networkidle2", timeout: 90000 });
       await page.waitForFunction(
@@ -290,80 +328,124 @@ async function main() {
     await close();
   }
   {
-    // offline at first paint: the static shell cannot be fetched without a
-    // service worker, so the navigation fails at the browser level — expected
-    // for the MVP (PWA is explicitly out of scope; PRD §Phase 2). The in-app
-    // offline behaviour is covered above: loaded shell, failing API, exact
-    // error copy, retry, recovery.
     const { page, close } = await newPage(browser);
     const cdp = await page.createCDPSession();
     await cdp.send("Network.enable");
-    await page.goto(BASE + "/about", { waitUntil: "networkidle2", timeout: 90000 });
-    await cdp.send("Network.emulateNetworkConditions", {
-      offline: true,
-      latency: 0,
-      downloadThroughput: 0,
-      uploadThroughput: 0,
-    });
     try {
-      await page.goto(BASE + "/daily", {
-        waitUntil: "domcontentloaded",
-        timeout: 90000,
+      await page.goto(BASE + "/about", { waitUntil: "networkidle2", timeout: 90000 });
+      const swActive = await page.evaluate(async () => {
+        if (!("serviceWorker" in navigator)) return false;
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((r) => setTimeout(() => r(null), 10000)),
+        ]);
+        return Boolean(reg && reg.active);
       });
-      note(
-        "FAIL",
-        "offline first load",
-        "navigation unexpectedly succeeded while offline",
-      );
-    } catch {
-      pass(
-        "offline first load",
-        "browser-level navigation failure as expected (no service worker in MVP scope)",
-      );
+      if (!swActive) {
+        note(
+          "FAIL",
+          "sw offline precache",
+          "service worker did not activate on /about",
+        );
+      } else {
+        // Reload once so the activated SW takes controller ownership of navigations.
+        await page.reload({ waitUntil: "networkidle2", timeout: 90000 });
+        await settle(page, 600);
+        await cdp.send("Network.emulateNetworkConditions", {
+          offline: true,
+          latency: 0,
+          downloadThroughput: 0,
+          uploadThroughput: 0,
+        });
+        const apiOutcome = await page.evaluate(async () => {
+          try {
+            const res = await fetch("/api/daily");
+            return res.ok ? "unexpected_ok" : `http_${res.status}`;
+          } catch {
+            return "network_rejected";
+          }
+        });
+        if (apiOutcome === "network_rejected") {
+          pass("sw /api/* NetworkOnly", "/api/daily rejected cleanly while offline");
+        } else {
+          note(
+            "FAIL",
+            "sw /api/* NetworkOnly",
+            `expected rejection, got ${apiOutcome}`,
+          );
+        }
+        await page.goto(BASE + "/daily", {
+          waitUntil: "domcontentloaded",
+          timeout: 30000,
+        });
+        await page.waitForFunction(
+          () => document.body.innerText.includes("لا يوجد اتصال بالإنترنت"),
+          { timeout: 15000 },
+        );
+        const hasRetry = await bodyHas(page, "إعادة المحاولة");
+        if (hasRetry) {
+          pass(
+            "sw offline fallback",
+            "offline navigation served Madarik /offline shell with retry CTA",
+          );
+        } else {
+          note("FAIL", "sw offline fallback", "offline shell missing retry button");
+        }
+      }
+    } catch (e) {
+      note("FAIL", "sw offline fallback", e.message);
     }
     await close();
   }
 
   // ---------- D. API error (500) with recovery ----------
-  console.log("\n== API 500: error state and recovery ==");
+  console.log(
+    "\n== API 500: error state and recovery (HydrationBoundary + client fetch) ==",
+  );
   {
     const { page, errors, close } = await newPage(browser);
-    await page.setRequestInterception(true);
-    let block = true;
-    page.on("request", (req) => {
-      if (block && req.url().includes("/api/daily")) {
-        req.respond({
-          status: 500,
-          contentType: "application/json",
-          body: JSON.stringify({
-            error: {
-              code: "INTERNAL_ERROR",
-              message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
-            },
-          }),
-        });
-      } else {
-        req.continue();
-      }
-    });
     try {
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.goto(BASE + "/word-connections", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
+      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+      await page.setRequestInterception(true);
+      let block = true;
+      page.on("request", (req) => {
+        if (block && req.url().includes("/api/games/word-connections/next")) {
+          req.respond({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                code: "INTERNAL_ERROR",
+                message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
+              },
+            }),
+          });
+        } else {
+          req.continue();
+        }
+      });
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").trim().includes("لغز جديد"))
+          .click();
+      });
       await page.waitForFunction(
         () => document.body.innerText.includes("حدث خطأ غير متوقع"),
         { timeout: 30000 },
       );
-      pass("api 500", "exact INTERNAL_ERROR copy rendered");
+      pass("api 500", "exact INTERNAL_ERROR copy rendered on client fetch");
       block = false;
       await page.evaluate(() => {
         [...document.querySelectorAll("button")]
           .find((b) => b.textContent.includes("أعد المحاولة"))
           .click();
       });
-      await page.waitForFunction(
-        () => document.body.innerText.includes("المرحلة 1 من 6"),
-        { timeout: 30000 },
-      );
-      pass("api 500 recovery", "retry after unblocking loads the board");
+      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+      pass("api 500 recovery", "retry after unblocking loads the next board");
       const fatal = errors.filter((e) => !e.includes("Failed to load resource"));
       if (fatal.length) note("FAIL", "api 500", fatal.join(" | "));
     } catch (e) {
@@ -372,40 +454,125 @@ async function main() {
     }
     await close();
   }
-
-  // ---------- E. missing puzzle (404 NOT_FOUND): no auto-refetch spam ----------
-  console.log("\n== Missing puzzle (DAILY_PUZZLE_NOT_FOUND) ==");
   {
     const { page, errors, close } = await newPage(browser);
-    await page.setRequestInterception(true);
-    let apiRequests = 0;
-    page.on("request", (req) => {
-      if (req.url().includes("/api/daily")) {
-        apiRequests++;
-        req.respond({
-          status: 404,
-          contentType: "application/json",
-          body: JSON.stringify({
-            error: { code: "DAILY_PUZZLE_NOT_FOUND", message: "لغز اليوم غير متاح." },
-          }),
-        });
-      } else {
-        req.continue();
-      }
-    });
     try {
-      await page.goto(BASE + "/daily", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.goto(BASE + "/speed-blitz", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
       await page.waitForFunction(
-        () => document.body.innerText.includes("لا يوجد لغز لهذا اليوم بعد"),
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            (b.textContent ?? "").includes("ابدأ التحدّي"),
+          ),
+        { timeout: 30000 },
+      );
+      await page.setRequestInterception(true);
+      page.on("request", (req) => {
+        if (req.url().includes("/api/games/speed-blitz/")) {
+          req.respond({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                code: "INTERNAL_ERROR",
+                message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
+              },
+            }),
+          });
+        } else {
+          req.continue();
+        }
+      });
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").includes("ابدأ التحدّي"))
+          .click();
+      });
+      await page.waitForFunction(
+        () => document.body.innerText.includes("حدث خطأ غير متوقع"),
+        { timeout: 15000 },
+      );
+      pass(
+        "speed-blitz start 500",
+        "Arabic alert surfaced without crashing start view",
+      );
+      const fatal = errors.filter((e) => !e.includes("Failed to load resource"));
+      if (fatal.length) note("FAIL", "speed-blitz 500", fatal.join(" | "));
+    } catch (e) {
+      note("FAIL", "speed-blitz 500", e.message);
+    }
+    await close();
+  }
+
+  // ---------- E. missing puzzle (404 PUZZLE_UNAVAILABLE): no auto-refetch spam ----------
+  console.log("\n== Missing puzzle (404 PUZZLE_UNAVAILABLE) + /api/daily boundary ==");
+  {
+    const { page, errors, close } = await newPage(browser);
+    try {
+      await page.goto(BASE + "/word-connections", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
+      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+      await page.setRequestInterception(true);
+      let apiRequests = 0;
+      page.on("request", (req) => {
+        if (req.url().includes("/api/games/word-connections/next")) {
+          apiRequests++;
+          req.respond({
+            status: 404,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                code: "PUZZLE_UNAVAILABLE",
+                message: "لا توجد ألغاز متاحة حاليًا.",
+              },
+            }),
+          });
+        } else {
+          req.continue();
+        }
+      });
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").trim().includes("لغز جديد"))
+          .click();
+      });
+      await page.waitForFunction(
+        () => document.body.innerText.includes("لا توجد ألغاز متاحة حاليًا"),
         { timeout: 30000 },
       );
       await settle(page, 2500);
       pass("missing puzzle", "empty-state copy rendered");
       console.log(
-        `      /api/daily requests over the window: ${apiRequests} (query retry=false for NOT_FOUND)`,
+        `      /api/games/word-connections/next requests over the window: ${apiRequests}`,
       );
       if (apiRequests > 2) {
         note("FAIL", "missing puzzle", `auto-refetch spam: ${apiRequests} requests`);
+      }
+      const dailyBoundaryOk = await page.evaluate(async () => {
+        const res = await fetch("/api/daily");
+        if (res.status === 404) return true;
+        if (!res.ok) return false;
+        const json = await res.json();
+        const today = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Riyadh",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date());
+        return typeof json?.date === "string" && json.date <= today;
+      });
+      if (dailyBoundaryOk) {
+        pass("api/daily boundary", "GET /api/daily respects Asia/Riyadh date boundary");
+      } else {
+        note(
+          "FAIL",
+          "api/daily boundary",
+          "GET /api/daily returned future or invalid date",
+        );
       }
       const fatal = errors.filter((e) => !e.includes("Failed to load resource"));
       if (fatal.length) note("FAIL", "missing puzzle", fatal.join(" | "));
@@ -489,26 +656,9 @@ async function main() {
   {
     const { page, errors, close } = await newPage(browser);
     try {
-      let wcPayload = null;
-      page.on("response", async (res) => {
-        if (res.url().includes("/api/games/word-connections/next") && res.ok()) {
-          try {
-            wcPayload = await res.json();
-          } catch {}
-        }
-      });
-      await page.goto(BASE + "/word-connections", {
-        waitUntil: "networkidle2",
-        timeout: 90000,
-      });
-      await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
-      await settle(page);
-      if (!wcPayload?.puzzle?.payload?.groups) {
-        throw new Error("missing /api/games/word-connections/next payload");
-      }
-      const g1 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 1).words;
-      const g2 = wcPayload.puzzle.payload.groups.find((g) => g.difficulty === 2)
-        .words[0];
+      const wcPayload = await loadWordConnectionsWithPayload(page);
+      const g1 = wcPayload.groups.find((g) => g.difficulty === 1).words;
+      const g2 = wcPayload.groups.find((g) => g.difficulty === 2).words[0];
       const clickTile = (word) =>
         page.evaluate((w) => {
           const btn = [
@@ -567,7 +717,7 @@ async function main() {
         audit.envelope.state?.v === 2 &&
         typeof audit.envelope.state?.anonId === "string" &&
         /^[0-9a-f-]{36}$/.test(audit.envelope.state.anonId) &&
-        stateKeys.join(",") === "anonId,v" &&
+        allowedRootStateKeys(audit.envelope.state) &&
         extraKeys.length === 0
       ) {
         pass(

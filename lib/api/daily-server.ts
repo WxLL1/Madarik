@@ -23,7 +23,12 @@ import {
   type DailyStageDifficulty,
   type DailySudokuStage,
 } from "@/lib/game/daily-bundle";
-import { logicPayloadSchema, logicSizeSchema } from "@/lib/game/logic-grid";
+import {
+  countDirectLogicClues,
+  logicPayloadSchema,
+  logicSizeSchema,
+  selectDailyLogicPoolByDirectness,
+} from "@/lib/game/logic-grid";
 import { generateMatrixPattern } from "@/lib/game/matrix";
 import { generateNBackSequence, NBACK_SYMBOLS } from "@/lib/game/n-back";
 import { generateReverseRecallSequence } from "@/lib/game/reverse-recall";
@@ -201,9 +206,7 @@ async function selectDailyLogicStage(
     if (!payload.success) {
       return [];
     }
-    const directClues = payload.data.clues.filter(
-      (clue) => clue.relation.kind === "is",
-    ).length;
+    const directClues = countDirectLogicClues(payload.data.clues);
     return [
       {
         id: outer.data.id,
@@ -218,18 +221,7 @@ async function selectDailyLogicStage(
     return { ok: false, code: "DAILY_PUZZLE_NOT_FOUND" };
   }
 
-  let pool = parsedRows;
-  if (config.size === 3 && parsedRows.length >= 2) {
-    const byDirectness = [...parsedRows].sort(
-      (left, right) => right.directClues - left.directClues || left.id - right.id,
-    );
-    const midpoint = Math.ceil(byDirectness.length / 2);
-    pool =
-      difficulty === "easy"
-        ? byDirectness.slice(0, midpoint)
-        : byDirectness.slice(Math.floor(byDirectness.length / 2));
-  }
-
+  const pool = selectDailyLogicPoolByDirectness(parsedRows, config.size, difficulty);
   const chosen = pool[Math.floor(random() * pool.length)]!;
 
   return {

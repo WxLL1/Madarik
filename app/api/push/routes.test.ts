@@ -68,7 +68,10 @@ function createVapidEnvKeys() {
   };
   const decodePad = (s: string) => {
     const n = s.replace(/-/g, "+").replace(/_/g, "/");
-    return Buffer.from(n + (n.length % 4 === 0 ? "" : "=".repeat(4 - (n.length % 4))), "base64");
+    return Buffer.from(
+      n + (n.length % 4 === 0 ? "" : "=".repeat(4 - (n.length % 4))),
+      "base64",
+    );
   };
   const pub = Buffer.concat([Buffer.from([0x04]), decodePad(jwk.x), decodePad(jwk.y)]);
   return {

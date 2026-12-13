@@ -1,20 +1,31 @@
 #!/usr/bin/env node
-// M10.3 perf lab: production-server measurements, not dev-server guesses.
+// E10.3 perf lab: production-server measurements, not dev-server guesses.
 //
-//   node scripts/qa/perf-lab.mjs [baseUrl]
+//   node scripts/qa/perf-lab.mjs [baseUrl] [--cookie "name=val; ..."]
 //
 // Pass 1 (unthrottled, fresh context): compressed first-load JS per route
 // (Resource Timing encodedBodySize of every .js the initial load fetches) and
 // the font audit (preload links, same-origin font files, font-display: swap).
 // Pass 2 (Slow 4G + 4x CPU per Lighthouse's definition): TTFB, LCP with its
-// element, and CLS per route. Budget: LCP < 2500ms; home JS < 150 KB gz.
+// element, CLS, and INP (real pointer interaction) per route.
+// Budgets: LCP < 2500ms, CLS <= 0.1, INP <= 200ms, home JS < 150 KB gz.
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const argv = process.argv.slice(2);
-const BASE = argv.find((a) => !a.startsWith("--")) ?? "http://localhost:3100";
+const flag = (key, fallback = null) => {
+  const idx = argv.indexOf(`--${key}`);
+  return idx >= 0 && argv[idx + 1] && !argv[idx + 1].startsWith("--")
+    ? argv[idx + 1]
+    : fallback;
+};
+const BASE =
+  argv.find(
+    (a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--")),
+  ) ?? "http://localhost:3100";
+const SESSION_COOKIE_HEADER = flag("cookie", process.env.QA_SESSION_COOKIE ?? null);
 const ROUTES = [
   "/",
   "/daily",
@@ -25,7 +36,12 @@ const ROUTES = [
   "/n-back",
   "/reverse-recall",
   "/speed-blitz",
+  "/roots",
+  "/leagues",
   "/about",
+  "/signin",
+  "/offline",
+  "/profile",
 ];
 
 let puppeteer = null;
@@ -58,6 +74,7 @@ if (!chrome) {
 const OBSERVERS = () => {
   window.__lcpEntries = [];
   window.__cls = 0;
+  window.__inpEntries = [];
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) window.__lcpEntries.push(entry);
@@ -67,6 +84,17 @@ const OBSERVERS = () => {
         if (!entry.hadRecentInput) window.__cls += entry.value;
       }
     }).observe({ type: "layout-shift", buffered: true });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (entry.interactionId > 0) {
+          window.__inpEntries.push({
+            name: entry.name,
+            duration: Math.round(entry.duration),
+            interactionId: entry.interactionId,
+          });
+        }
+      }
+    }).observe({ type: "event", buffered: true, durationThreshold: 16 });
   } catch {}
 };
 
@@ -128,6 +156,12 @@ const COLLECT = () => {
         }
       : null,
     cls: Math.round((window.__cls ?? 0) * 1000) / 1000,
+    inpMs:
+      window.__inpEntries.length > 0
+        ? Math.max(...window.__inpEntries.map((entry) => entry.duration))
+        : null,
+    inpCount: window.__inpEntries.length,
+    finalPath: location.pathname,
   };
 };
 
@@ -135,18 +169,91 @@ const PAGE_METRICS = (r) => {
   const lcp = r.lcp
     ? `${r.lcp.ms}ms <${r.lcp.tag}> "${r.lcp.text}"${r.lcp.url ? ` [${r.lcp.url}]` : ""}`
     : "none recorded";
-  return [`  TTFB ${r.ttfb}ms`, `  LCP  ${lcp}`, `  CLS  ${r.cls}`];
+  const inp = r.inpMs !== null ? `${r.inpMs}ms (${r.inpCount} events)` : "not measured";
+  return [`  TTFB ${r.ttfb}ms`, `  LCP  ${lcp}`, `  CLS  ${r.cls}`, `  INP  ${inp}`];
 };
 
-async function freshPage(browser) {
+function parseCookieHeader(header, originUrl) {
+  if (!header) return [];
+  const url = new URL(originUrl);
+  return header
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((pair) => {
+      const eqIdx = pair.indexOf("=");
+      if (eqIdx <= 0) return null;
+      return {
+        name: pair.slice(0, eqIdx).trim(),
+        value: pair.slice(eqIdx + 1).trim(),
+        domain: url.hostname,
+        path: "/",
+        httpOnly: true,
+        secure: url.protocol === "https:",
+      };
+    })
+    .filter(Boolean);
+}
+
+async function freshPage(browser, route) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
+  const cookies = parseCookieHeader(SESSION_COOKIE_HEADER, BASE);
+  // Only attach session cookies to signed-in routes so guest routes like
+  // /signin do not redirect into /profile during performance auditing.
+  if (cookies.length > 0 && (route === "/profile" || route === "/leagues")) {
+    await page.setCookie(...cookies);
+  }
   return {
     page,
     close: async () => {
       await context.close();
     },
   };
+}
+
+/**
+ * Triggers one genuine user pointer click against a safe non-navigating
+ * control so Chromium records an `interactionId > 0` Event Timing INP sample.
+ */
+async function triggerSafeInpInteraction(page) {
+  const targetPoint = await page.evaluate(() => {
+    const candidates = [...document.querySelectorAll("button")]
+      .filter((btn) => {
+        if (btn.disabled || btn.closest("a") || btn.type === "submit") return false;
+        const rect = btn.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) return false;
+        const style = getComputedStyle(btn);
+        if (style.visibility === "hidden" || style.display === "none") return false;
+        const label = `${btn.getAttribute("aria-label") ?? ""} ${btn.textContent ?? ""}`;
+        return !/(حذف|خروج|إعادة المحاولة)/.test(label);
+      })
+      .sort((a, b) => {
+        const aPref = /(الصوت|المظهر|السمة|كيف تلعب|خلط)/.test(
+          `${a.getAttribute("aria-label") ?? ""} ${a.textContent ?? ""}`,
+        )
+          ? 0
+          : 1;
+        const bPref = /(الصوت|المظهر|السمة|كيف تلعب|خلط)/.test(
+          `${b.getAttribute("aria-label") ?? ""} ${b.textContent ?? ""}`,
+        )
+          ? 0
+          : 1;
+        return aPref - bPref;
+      });
+    const chosen = candidates[0];
+    if (!chosen) return null;
+    chosen.scrollIntoView({ block: "center" });
+    const r = chosen.getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  });
+
+  if (targetPoint) {
+    await page.mouse.click(targetPoint.x, targetPoint.y);
+  } else {
+    await page.mouse.click(20, 20);
+  }
+  await new Promise((r) => setTimeout(r, 350));
 }
 
 async function main() {
@@ -156,7 +263,7 @@ async function main() {
   // ---------- Pass 1: first-load JS + font audit (unthrottled) ----------
   console.log("== First-load JS (compressed) + font audit ==");
   for (const route of ROUTES) {
-    const { page, close } = await freshPage(browser);
+    const { page, close } = await freshPage(browser, route);
     await page.evaluateOnNewDocument(OBSERVERS);
     await page.goto(BASE + route, { waitUntil: "networkidle2", timeout: 90000 });
     await new Promise((r) => setTimeout(r, 800));
@@ -192,15 +299,20 @@ async function main() {
     if (route === "/" && r.jsCompressed > 150 * 1024) {
       failures.push(`home JS ${r.jsCompressed} bytes exceeds 150 KB gz budget`);
     }
+    if (route === "/profile" && r.finalPath !== "/profile") {
+      console.log(
+        `  NOTE: /profile redirected to ${r.finalPath} (pass --cookie or QA_SESSION_COOKIE to measure signed-in dashboard)`,
+      );
+    }
     await close();
   }
 
-  // ---------- Pass 2: LCP/CLS under Slow 4G + 4x CPU ----------
+  // ---------- Pass 2: LCP/CLS/INP under Slow 4G + 4x CPU ----------
   console.log(
-    "\n== LCP / CLS under Slow 4G (150ms RTT, 1.6Mbps down / 750Kbps up) + 4x CPU ==",
+    "\n== LCP / CLS / INP under Slow 4G (150ms RTT, 1.6Mbps down / 750Kbps up) + 4x CPU ==",
   );
   for (const route of ROUTES) {
-    const { page, close } = await freshPage(browser);
+    const { page, close } = await freshPage(browser, route);
     // throttling keys to the page's own CDP session; apply before navigating
     const cdp = await page.createCDPSession();
     await cdp.send("Network.enable");
@@ -213,13 +325,16 @@ async function main() {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.evaluateOnNewDocument(OBSERVERS);
     await page.goto(BASE + route, { waitUntil: "networkidle2", timeout: 180000 });
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 1200));
+    await triggerSafeInpInteraction(page);
     const r = await page.evaluate(COLLECT);
     console.log(`\n${route}`);
     console.log(...PAGE_METRICS(r));
     if (r.lcp && r.lcp.ms > 2500)
       failures.push(`${route}: LCP ${r.lcp.ms}ms > 2500ms under Slow 4G + 4x CPU`);
     if (r.cls > 0.1) failures.push(`${route}: CLS ${r.cls} > 0.1`);
+    if (r.inpMs !== null && r.inpMs > 200)
+      failures.push(`${route}: INP ${r.inpMs}ms > 200ms under Slow 4G + 4x CPU`);
     await close();
   }
 

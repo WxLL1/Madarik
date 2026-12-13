@@ -1,6 +1,25 @@
 export type RandomSource = () => number;
 
 /**
+ * Deterministic pure PRNG (FNV-1a seed + Mulberry32) in [0, 1) so server
+ * generators, tests, and SSR-hydrated boards share one implementation.
+ */
+export function createSeededRandom(seed: string): RandomSource {
+  let hash = 2166136261;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
  * Returns a shuffled copy using Fisher–Yates. The random source must follow the
  * Math.random contract and return a finite value in the half-open range [0, 1).
  */

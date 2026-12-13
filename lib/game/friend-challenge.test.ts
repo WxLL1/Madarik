@@ -24,7 +24,13 @@ describe("friend-challenge pure duel rules", () => {
       game: "speed_blitz",
       creatorDisplayName: "سارة",
       creatorMetrics: { score: 34, maxCombo: 5, accuracy: 82, correct: 9, wrong: 2 },
-      challengerMetrics: { score: 42, maxCombo: 7, accuracy: 90, correct: 11, wrong: 1 },
+      challengerMetrics: {
+        score: 42,
+        maxCombo: 7,
+        accuracy: 90,
+        correct: 11,
+        wrong: 1,
+      },
     });
     expect(win.winner).toBe("challenger");
     expect(win.headline).toBe("تفوّقت في التحدّي!");

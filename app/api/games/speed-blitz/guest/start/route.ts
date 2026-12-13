@@ -28,7 +28,10 @@ const guestStartBodySchema = z.strictObject({
 
 async function parseOptionalChallengeCode(
   request: Request,
-): Promise<{ readonly ok: true; readonly challengeCode?: string } | { readonly ok: false; readonly response: Response }> {
+): Promise<
+  | { readonly ok: true; readonly challengeCode?: string }
+  | { readonly ok: false; readonly response: Response }
+> {
   let rawText = "";
   try {
     rawText = await request.text();

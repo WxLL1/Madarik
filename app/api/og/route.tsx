@@ -4,7 +4,10 @@ import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 
 import { getDailyCacheHeaders } from "@/lib/api/daily";
-import { createGameErrorResponse, createRateLimitErrorResponse } from "@/lib/api/game-errors";
+import {
+  createGameErrorResponse,
+  createRateLimitErrorResponse,
+} from "@/lib/api/game-errors";
 import { DistributedRateLimiter, getRateLimitKey } from "@/lib/api/ip-rate-limit";
 import { getCachedLogicBaseCatalog } from "@/lib/api/public-cache";
 import { logServerError } from "@/lib/api/server-log";
@@ -48,7 +51,10 @@ const COLORS = {
 } as const;
 
 const DIFFICULTY_STYLES: Readonly<
-  Record<DailyStageDifficulty, { readonly bg: string; readonly ink: string; readonly dot: string }>
+  Record<
+    DailyStageDifficulty,
+    { readonly bg: string; readonly ink: string; readonly dot: string }
+  >
 > = {
   easy: { bg: COLORS.d1Soft, ink: COLORS.d1Ink, dot: COLORS.d1 },
   medium: { bg: COLORS.d2Soft, ink: COLORS.d2Ink, dot: COLORS.d2 },
@@ -65,7 +71,9 @@ let cachedFontsPromise: Promise<LoadedOgFonts> | null = null;
 function loadOgFonts(): Promise<LoadedOgFonts> {
   if (cachedFontsPromise === null) {
     cachedFontsPromise = Promise.all([
-      readFile(join(process.cwd(), "lib", "og", "fonts", "IBMPlexSansArabic-Regular.ttf")),
+      readFile(
+        join(process.cwd(), "lib", "og", "fonts", "IBMPlexSansArabic-Regular.ttf"),
+      ),
       readFile(join(process.cwd(), "lib", "og", "fonts", "IBMPlexSansArabic-Bold.ttf")),
     ]).then(([regular, bold]) => ({ regular, bold }));
   }
@@ -139,21 +147,13 @@ function RtlText({
             }}
           >
             {word.leading.map((ch, i) => (
-              <span
-                key={`l-${i}`}
-                style={{ fontSize, fontWeight, color, lineHeight }}
-              >
+              <span key={`l-${i}`} style={{ fontSize, fontWeight, color, lineHeight }}>
                 {ch}
               </span>
             ))}
-            <span style={{ fontSize, fontWeight, color, lineHeight }}>
-              {word.core}
-            </span>
+            <span style={{ fontSize, fontWeight, color, lineHeight }}>{word.core}</span>
             {word.trailing.map((ch, i) => (
-              <span
-                key={`t-${i}`}
-                style={{ fontSize, fontWeight, color, lineHeight }}
-              >
+              <span key={`t-${i}`} style={{ fontSize, fontWeight, color, lineHeight }}>
                 {ch}
               </span>
             ))}
@@ -209,37 +209,133 @@ function StageGameGlyph({
     case "word_connections":
       return (
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="8" height="8" rx="2" stroke={stroke} strokeWidth="2" />
-          <rect x="13" y="3" width="8" height="8" rx="2" stroke={stroke} strokeWidth="2" />
-          <rect x="3" y="13" width="8" height="8" rx="2" stroke={stroke} strokeWidth="2" />
-          <rect x="13" y="13" width="8" height="8" rx="2" stroke={stroke} strokeWidth="2" />
+          <rect
+            x="3"
+            y="3"
+            width="8"
+            height="8"
+            rx="2"
+            stroke={stroke}
+            strokeWidth="2"
+          />
+          <rect
+            x="13"
+            y="3"
+            width="8"
+            height="8"
+            rx="2"
+            stroke={stroke}
+            strokeWidth="2"
+          />
+          <rect
+            x="3"
+            y="13"
+            width="8"
+            height="8"
+            rx="2"
+            stroke={stroke}
+            strokeWidth="2"
+          />
+          <rect
+            x="13"
+            y="13"
+            width="8"
+            height="8"
+            rx="2"
+            stroke={stroke}
+            strokeWidth="2"
+          />
         </svg>
       );
     case "matrix":
       return (
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
           <rect x="3" y="3" width="5" height="5" rx="1" fill={stroke} />
-          <rect x="9.5" y="3" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
-          <rect x="16" y="3" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
-          <rect x="3" y="9.5" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
+          <rect
+            x="9.5"
+            y="3"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="16"
+            y="3"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="3"
+            y="9.5"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
           <rect x="9.5" y="9.5" width="5" height="5" rx="1" fill={stroke} />
-          <rect x="16" y="9.5" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
-          <rect x="3" y="16" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
-          <rect x="9.5" y="16" width="5" height="5" rx="1" stroke={stroke} strokeWidth="1.8" />
+          <rect
+            x="16"
+            y="9.5"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="3"
+            y="16"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="9.5"
+            y="16"
+            width="5"
+            height="5"
+            rx="1"
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
           <rect x="16" y="16" width="5" height="5" rx="1" fill={stroke} />
         </svg>
       );
     case "sudoku":
       return (
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="18" height="18" rx="3" stroke={stroke} strokeWidth="2" />
+          <rect
+            x="3"
+            y="3"
+            width="18"
+            height="18"
+            rx="3"
+            stroke={stroke}
+            strokeWidth="2"
+          />
           <path d="M9 3V21M15 3V21M3 9H21M3 15H21" stroke={stroke} strokeWidth="1.8" />
         </svg>
       );
     case "logic_grid":
       return (
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="18" height="18" rx="3" stroke={stroke} strokeWidth="2" />
+          <rect
+            x="3"
+            y="3"
+            width="18"
+            height="18"
+            rx="3"
+            stroke={stroke}
+            strokeWidth="2"
+          />
           <path
             d="M7.5 12.5L10.5 15.5L16.5 9.5"
             stroke={stroke}
@@ -289,7 +385,11 @@ function StageGameGlyph({
   }
 }
 
-function GameVisualBadge({ kind }: { readonly kind: Exclude<OgCardKind, "brand" | "daily"> }) {
+function GameVisualBadge({
+  kind,
+}: {
+  readonly kind: Exclude<OgCardKind, "brand" | "daily">;
+}) {
   if (kind === "word_connections") {
     const colors = [COLORS.d1, COLORS.d2, COLORS.d3, COLORS.d4];
     return (
@@ -319,7 +419,13 @@ function GameVisualBadge({ kind }: { readonly kind: Exclude<OgCardKind, "brand" 
           background: COLORS.primary,
         }}
       >
-        <RtlText text="90 ثانية" fontSize={24} fontWeight={700} color="#ffffff" lineHeight={1.4} />
+        <RtlText
+          text="90 ثانية"
+          fontSize={24}
+          fontWeight={700}
+          color="#ffffff"
+          lineHeight={1.4}
+        />
       </div>
     );
   }
@@ -343,7 +449,11 @@ function GameVisualBadge({ kind }: { readonly kind: Exclude<OgCardKind, "brand" 
           <circle cx="6" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
           <circle cx="12" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
           <circle cx="18" cy="18" r="2.5" stroke={COLORS.primary} strokeWidth="2" />
-          <path d="M12 7.5V15.5M12 11H6V15.5M12 11H18V15.5" stroke={COLORS.primary} strokeWidth="2" />
+          <path
+            d="M12 7.5V15.5M12 11H6V15.5M12 11H18V15.5"
+            stroke={COLORS.primary}
+            strokeWidth="2"
+          />
         </svg>
       </div>
     );

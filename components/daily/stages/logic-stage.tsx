@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RotateCcwIcon, TriangleAlertIcon, Undo2Icon } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
@@ -26,7 +26,7 @@ import {
   undoLogicBoardMove,
   type LogicGridBoardState,
 } from "@/lib/game/logic-grid-board";
-import { measureElapsedMs, noteInteraction } from "./stage-timing";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 
 export function DailyLogicStageView({
   stage,
@@ -52,7 +52,7 @@ export function DailyLogicStageView({
   const [mistakes, setMistakes] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
 
   useEffect(() => {
     onProgressChange?.({
@@ -122,7 +122,7 @@ export function DailyLogicStageView({
         difficulty: stage.difficulty,
         passed: true,
         mistakes,
-        timeMs: measureElapsedMs(startedAtRef),
+        timeMs: measureElapsedMs(),
         logicSolution: mapping,
       });
     } catch {
@@ -171,7 +171,7 @@ export function DailyLogicStageView({
                 isPairSolved={solvedPairSet.has(key)}
                 disabled={verifying || finishPending}
                 onToggleCell={(itemA, itemB) => {
-                  noteInteraction(startedAtRef);
+                  noteInteraction();
                   setErrorMessage(null);
                   const next = toggleLogicBoardCell(board, catA, itemA, catB, itemB);
                   const nextHints = evaluateLogicBoardHints(next);

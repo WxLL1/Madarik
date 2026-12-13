@@ -97,6 +97,7 @@ import {
 } from "@/lib/game/sudoku-board";
 import { isCellEditable } from "@/lib/game/sudoku-core";
 import { useCelebrationConfetti } from "@/lib/hooks/use-celebration-confetti";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 import { useFocusOnTransition } from "@/lib/hooks/use-focus-on-transition";
 import { useMadarikSession } from "@/lib/hooks/use-madarik-session";
 import { useMe } from "@/lib/hooks/use-me";
@@ -117,11 +118,7 @@ interface CompletedDuelState {
   readonly xpLockedNote?: string;
 }
 
-function DuelTopBanner({
-  challenge,
-}: {
-  readonly challenge: LoadedFriendChallenge;
-}) {
+function DuelTopBanner({ challenge }: { readonly challenge: LoadedFriendChallenge }) {
   const gameLabel = FRIEND_CHALLENGE_GAME_LABELS[challenge.game];
   const benchmark = formatDuelBenchmarkSummary(
     challenge.game,
@@ -178,7 +175,10 @@ function DuelComparisonCard({
     challengerMetrics: completed.challengerMetrics,
   });
 
-  const headingRef = useFocusOnTransition(true, `duel-result:${challenge.code}:${round}`);
+  const headingRef = useFocusOnTransition(
+    true,
+    `duel-result:${challenge.code}:${round}`,
+  );
   useCelebrationConfetti(comparison.winner === "challenger");
 
   const trackedKeyRef = useRef<string | null>(null);
@@ -409,14 +409,8 @@ function SudokuDuelRunner({
   );
   const [validationError, setValidationError] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction: noteStart, measureElapsedMs } = useElapsedTimer();
   const submit = useSudokuSubmit();
-
-  const noteStart = useCallback(() => {
-    if (startedAtRef.current === null) {
-      startedAtRef.current = Date.now();
-    }
-  }, []);
 
   const handleSubmit = async () => {
     if (!isSudokuBoardFilled(board)) {
@@ -431,10 +425,7 @@ function SudokuDuelRunner({
       return;
     }
 
-    const elapsedMs =
-      startedAtRef.current === null
-        ? 0
-        : Math.max(0, Date.now() - startedAtRef.current);
+    const elapsedMs = measureElapsedMs();
     const challengerMetrics = {
       size: board.size,
       timeMs: elapsedMs,
@@ -550,7 +541,10 @@ function SudokuDuelRunner({
             setBoard((curr) => toggleSudokuNotesMode(curr));
           }}
         />
-        <p aria-live="polite" className="text-center text-sm leading-relaxed text-muted-foreground">
+        <p
+          aria-live="polite"
+          className="text-center text-sm leading-relaxed text-muted-foreground"
+        >
           {isSudokuBoardFilled(board) ? (
             "الشبكة مكتملة — جاهزة للإرسال."
           ) : (
@@ -633,33 +627,22 @@ function LogicGridDuelRunner({
   );
   const [validationError, setValidationError] = useState<string | null>(null);
   const [verifyPending, setVerifyPending] = useState(false);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction: noteStart, measureElapsedMs } = useElapsedTimer();
   const submit = useLogicSubmit();
 
-  const noteStart = useCallback(() => {
-    if (startedAtRef.current === null) {
-      startedAtRef.current = Date.now();
-    }
-  }, []);
-
-  const {
-    hints,
-    mapping,
-    remainingMatches,
-    conflictingCellSet,
-    solvedPairSet,
-  } = useMemo(() => {
-    const computedHints = evaluateLogicBoardHints(board);
-    const computedMapping = extractLogicPrimaryMapping(board);
-    const progress = countLogicPrimaryProgress(board);
-    return {
-      hints: computedHints,
-      mapping: computedMapping,
-      remainingMatches: progress.total - progress.completed,
-      conflictingCellSet: new Set(computedHints.allConflictingCells),
-      solvedPairSet: new Set(computedHints.solvedPairKeys),
-    };
-  }, [board]);
+  const { hints, mapping, remainingMatches, conflictingCellSet, solvedPairSet } =
+    useMemo(() => {
+      const computedHints = evaluateLogicBoardHints(board);
+      const computedMapping = extractLogicPrimaryMapping(board);
+      const progress = countLogicPrimaryProgress(board);
+      return {
+        hints: computedHints,
+        mapping: computedMapping,
+        remainingMatches: progress.total - progress.completed,
+        conflictingCellSet: new Set(computedHints.allConflictingCells),
+        solvedPairSet: new Set(computedHints.solvedPairKeys),
+      };
+    }, [board]);
 
   const pairs = useMemo(() => listLogicCategoryPairs(board.size), [board.size]);
 
@@ -675,10 +658,7 @@ function LogicGridDuelRunner({
       return;
     }
 
-    const elapsedMs =
-      startedAtRef.current === null
-        ? 0
-        : Math.max(0, Date.now() - startedAtRef.current);
+    const elapsedMs = measureElapsedMs();
     const challengerMetrics = {
       size: board.size,
       title: challenge.puzzle.payload.title,
@@ -822,7 +802,11 @@ function LogicGridDuelRunner({
                   setBoard((curr) => undoLogicBoardMove(curr));
                 }}
               >
-                <Undo2Icon aria-hidden="true" data-icon="inline-start" className="rtl:-scale-x-100" />
+                <Undo2Icon
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                  className="rtl:-scale-x-100"
+                />
                 تراجع
               </Button>
               <Button

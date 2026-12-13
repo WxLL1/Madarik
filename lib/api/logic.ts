@@ -41,3 +41,10 @@ export const logicNextResponseSchema = z.strictObject({
 });
 
 export type LogicNextResponse = z.infer<typeof logicNextResponseSchema>;
+
+/** Canonical sort order for Logic Grid catalog entries: size asc, then id asc. */
+export function sortLogicCatalogItems(
+  items: readonly LogicCatalogItem[],
+): LogicCatalogItem[] {
+  return [...items].sort((left, right) => left.size - right.size || left.id - right.id);
+}

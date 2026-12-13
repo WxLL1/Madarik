@@ -181,10 +181,7 @@ export const BRAIN_CHALLENGE_CARDS: readonly HomeGameCardDefinition[] = [
     descriptionParts: splitArabicBidiTokens(
       "استخرج المشتقّات الأصيلة للجذر الثلاثي وتجنّب الكلمات الدخيلة.",
     ),
-    formatTag: [
-      { text: "3", bidi: true },
-      { text: "جذور ثلاثية" },
-    ],
+    formatTag: [{ text: "3", bidi: true }, { text: "جذور ثلاثية" }],
     featured: false,
     badgeNumber: null,
     badgeUnit: null,

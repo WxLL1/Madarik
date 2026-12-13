@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useServerSessionContext,
-  useServerSessionHint,
-} from "./server-session-hint";
+import { useServerSessionContext, useServerSessionHint } from "./server-session-hint";
 
 /**
  * One stable session contract for client components. Reads the server-streamed

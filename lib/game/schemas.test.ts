@@ -86,9 +86,7 @@ describe("groupSchema", () => {
       }).note,
     ).toBe("كلها كلمات من الجذر الثلاثي نفسه.");
 
-    expect(groupSchema.safeParse({ ...validGroup, note: "   " }).success).toBe(
-      false,
-    );
+    expect(groupSchema.safeParse({ ...validGroup, note: "   " }).success).toBe(false);
   });
 });
 

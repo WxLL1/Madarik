@@ -81,9 +81,12 @@ const ROUTES = [
   "/n-back",
   "/reverse-recall",
   "/speed-blitz",
+  "/roots",
+  "/leagues",
   "/about",
   "/signin",
   "/signup",
+  "/offline",
 ];
 
 const findings = [];
@@ -247,6 +250,14 @@ async function loadWordConnections(page) {
     waitUntil: "networkidle2",
     timeout: 90000,
   });
+  await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
+  // Round 0 hydrates via SSR HydrationBoundary; request a fresh round so the
+  // active puzzle payload is observed over HTTP without parsing Flight HTML.
+  await clickButtonByText(page, "لغز جديد");
+  const deadline = Date.now() + 15000;
+  while (!wcPayload?.puzzle?.payload?.groups && Date.now() < deadline) {
+    await settle(page, 150);
+  }
   await page.waitForSelector('ul[aria-label="كلمات اللغز"]', { timeout: 30000 });
   page.off("response", onResponse);
   if (!wcPayload?.puzzle?.payload?.groups) {
@@ -471,9 +482,10 @@ async function main() {
       const payload = await loadWordConnections(page);
       for (const group of payload.groups) {
         for (const w of group.words) await clickTileByWord(page, w);
-        await settle(page, 120);
+        await settle(page, 250);
         await clickButtonByText(page, "إرسال");
-        await settle(page, 350);
+        // Respect the server's 3.5s minimum solve duration for /api/games/guest/prepare-claim.
+        await settle(page, 750);
       }
       await page.waitForFunction(
         () => document.body.innerText.includes("أحسنت! حللت اللغز"),
@@ -885,9 +897,9 @@ async function main() {
       await auditOverflow(page, "reduced-motion /word-connections playable @360");
       for (const group of payload.groups) {
         for (const w of group.words) await clickTileByWord(page, w);
-        await settle(page, 100);
+        await settle(page, 250);
         await clickButtonByText(page, "إرسال");
-        await settle(page, 300);
+        await settle(page, 750);
       }
       await page.waitForFunction(
         () => document.body.innerText.includes("أحسنت! حللت اللغز"),

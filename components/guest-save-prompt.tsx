@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
 import { SparklesIcon, TrophyIcon, ZapIcon } from "lucide-react";
 import { cn } from "cn";
@@ -20,7 +20,7 @@ export interface GuestSavePromptProps {
   /** Provisional Top-20 weekly Speed Blitz rank unlocked by this run. */
   readonly potentialBlitzRank?: number | null;
   /** Optional concise note (for instance claim availability duration). */
-  readonly extraNote?: string | null;
+  readonly extraNote?: ReactNode | null;
   /** Set true inside an existing card surface so borders never nest. */
   readonly embedded?: boolean;
   /** Analytics attribution surface for `auth_cta_clicked`. */

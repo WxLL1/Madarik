@@ -24,33 +24,11 @@ import {
   type DailyGameState,
 } from "@/lib/game/daily-connections";
 import type { CivilDate } from "@/lib/game/riyadh-date";
-import { shuffle } from "@/lib/game/shuffle";
+import { createSeededRandom, shuffle } from "@/lib/game/shuffle";
 import type { Puzzle } from "@/lib/game/schemas";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 import { useRovingGridNavigation } from "@/lib/hooks/use-roving-grid-navigation";
 import { cn } from "cn";
-
-function hashSeed(input: string): number {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < input.length; index += 1) {
-    hash ^= input.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
-/**
- * Deterministic Mulberry32 PRNG in [0, 1) so SSR and client hydration produce
- * the exact same initial tile order for a given puzzle without #418 mismatch.
- */
-function createSeededRandom(seedKey: string): () => number {
-  let state = hashSeed(seedKey) || 1;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function withShuffledOrder(state: DailyGameState): DailyGameState {
   const seedKey = `${state.puzzleDate}:${state.remainingWords.join("|")}`;
@@ -58,12 +36,6 @@ function withShuffledOrder(state: DailyGameState): DailyGameState {
     ...state,
     remainingWords: shuffle(state.remainingWords, createSeededRandom(seedKey)),
   };
-}
-
-function noteFirstInteraction(startedAt: { current: number | null }): void {
-  if (startedAt.current === null) {
-    startedAt.current = Date.now();
-  }
 }
 
 function MistakeCounter({
@@ -143,7 +115,7 @@ export function WordConnectionsBoard({
   const [wrongGuessNotice, setWrongGuessNotice] = useState(false);
   const [shakingWrong, setShakingWrong] = useState(false);
   const reducedMotion = useReducedMotion();
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
   const shakeTimerRef = useRef<number | null>(null);
   const { setItemRef, getItemTabIndex, handleItemFocus, handleItemKeyDown } =
     useRovingGridNavigation({
@@ -180,7 +152,7 @@ export function WordConnectionsBoard({
   };
 
   const handleToggle = (word: string) => {
-    noteFirstInteraction(startedAtRef);
+    noteInteraction();
     clearWrongNotice();
     const next = toggleDailySelection(gameState, word);
     if (next.selectedWords.length > gameState.selectedWords.length) {
@@ -209,7 +181,7 @@ export function WordConnectionsBoard({
   };
 
   const handleShuffle = () => {
-    noteFirstInteraction(startedAtRef);
+    noteInteraction();
     clearWrongNotice();
     playPuzzleCue("step");
     setGameState((current) => ({
@@ -253,8 +225,7 @@ export function WordConnectionsBoard({
     });
 
     if (next.status !== "in_progress") {
-      const startedAt = startedAtRef.current;
-      const elapsed = startedAt !== null ? Math.max(0, Date.now() - startedAt) : 0;
+      const elapsed = measureElapsedMs();
       setFinishedTimeMs(elapsed);
       onComplete?.(next, elapsed);
     }

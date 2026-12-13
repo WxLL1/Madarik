@@ -15,7 +15,7 @@ import { NBACK_SYMBOLS } from "./n-back";
 import { civilDateSchema } from "./civil-date-schema";
 import { addCivilDays, type CivilDate } from "./riyadh-date";
 import { puzzleSchema } from "./schemas";
-import type { RandomSource } from "./shuffle";
+import { createSeededRandom } from "./shuffle";
 
 export {
   DAILY_DIFFICULTY_SEQUENCE,
@@ -111,23 +111,10 @@ export interface DailyPlanSlot {
 }
 
 /**
- * Deterministic pure PRNG (FNV-1a seed + Mulberry32) so both client tests and
- * server generators share an identical React/Next/Node-free implementation.
+ * Re-exported from `./shuffle` so server bundle generators and client boards
+ * share one FNV-1a + Mulberry32 PRNG without duplicating seeding code.
  */
-export function createSeededRandom(seed: string): RandomSource {
-  let hash = 2166136261;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  let state = hash >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { createSeededRandom };
 
 /**
  * Produces the deterministic 6-stage daily gauntlet schedule for a Riyadh day:

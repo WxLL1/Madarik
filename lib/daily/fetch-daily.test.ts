@@ -154,7 +154,9 @@ describe("fetchDailyPuzzle", () => {
   it("throws INTERNAL_ERROR when the refreshed payload still fails schema validation", async () => {
     const fetchImplementation = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify({ invalid: true }), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify({ invalid: true }), { status: 200 }),
+      );
 
     const error = await captureDailyFetchError({ fetchImplementation });
     expect(error.code).toBe("INTERNAL_ERROR");

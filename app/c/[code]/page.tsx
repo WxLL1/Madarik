@@ -46,10 +46,7 @@ export async function generateMetadata({
 
     if (loaded.ok) {
       const gameLabel = FRIEND_CHALLENGE_GAME_LABELS[loaded.game];
-      const summary = formatDuelBenchmarkSummary(
-        loaded.game,
-        loaded.creatorMetrics,
-      );
+      const summary = formatDuelBenchmarkSummary(loaded.game, loaded.creatorMetrics);
       const title = `${loaded.creatorDisplayName} يتحداك في ${gameLabel}`;
       const description = `${summary}. العب اللغز نفسه وقارن نتيجتك مباشرة في مدارك.`;
 

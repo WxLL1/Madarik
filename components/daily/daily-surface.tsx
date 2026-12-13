@@ -10,11 +10,7 @@ interface DailySurfaceProps extends React.ComponentProps<"section"> {
  * desktop (`lg:max-w-5xl` when `wide`, `lg:max-w-xl` otherwise) so every stage
  * keeps a consistent desktop footprint without jumping width between stages.
  */
-export function DailySurface({
-  className,
-  wide = false,
-  ...props
-}: DailySurfaceProps) {
+export function DailySurface({ className, wide = false, ...props }: DailySurfaceProps) {
   return (
     <section
       className={cn(

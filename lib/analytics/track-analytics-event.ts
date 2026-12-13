@@ -344,7 +344,8 @@ export function trackPwaInstallAction(
   );
 }
 
-export type DuelAnalyticsGame = "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
+export type DuelAnalyticsGame =
+  "speed_blitz" | "word_connections" | "sudoku" | "logic_grid";
 
 export function trackDuelCreated(
   input: { readonly game: DuelAnalyticsGame; readonly signedIn: boolean },
@@ -379,7 +380,9 @@ export function trackLeagueJoined(options: TrackAnalyticsEventOptions = {}): voi
   dispatch({ event: "league_joined", props: {} }, options);
 }
 
-export function trackLeagueInviteShared(options: TrackAnalyticsEventOptions = {}): void {
+export function trackLeagueInviteShared(
+  options: TrackAnalyticsEventOptions = {},
+): void {
   dispatch({ event: "league_invite_shared", props: {} }, options);
 }
 

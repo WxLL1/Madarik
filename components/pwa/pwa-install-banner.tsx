@@ -173,21 +173,23 @@ export function PwaInstallBanner() {
     getServerBannerState,
   );
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dismissedInMemory, setDismissedInMemory] = useState(false);
   const shownTrackedRef = useRef(false);
 
   useEffect(() => {
-    if (bannerState !== "hidden" && !shownTrackedRef.current) {
+    if (!dismissedInMemory && bannerState !== "hidden" && !shownTrackedRef.current) {
       shownTrackedRef.current = true;
       trackPwaAction("shown", bannerState);
     }
-  }, [bannerState]);
+  }, [bannerState, dismissedInMemory]);
 
-  if (bannerState === "hidden") {
+  if (dismissedInMemory || bannerState === "hidden") {
     return null;
   }
 
   const handleDismiss = () => {
     trackPwaAction("dismissed", bannerState);
+    setDismissedInMemory(true);
     try {
       writeInstallDismissed(safeGetLocalStorage());
     } catch {

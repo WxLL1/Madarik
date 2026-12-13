@@ -67,15 +67,16 @@ describe("/api/leagues routes", () => {
 
     const resList = await listLeagues();
     const resCreate = await createLeague(post("/api/leagues", { name: "نادي القمة" }));
-    const resJoin = await joinLeague(post("/api/leagues/join", { inviteCode: "MDK48P9R" }));
+    const resJoin = await joinLeague(
+      post("/api/leagues/join", { inviteCode: "MDK48P9R" }),
+    );
     const resBoard = await getLeagueLeaderboard(
       new Request(`http://localhost/api/leagues/${LEAGUE_ID}/leaderboard`),
       { params: Promise.resolve({ id: LEAGUE_ID }) },
     );
-    const resLeave = await leaveLeague(
-      post(`/api/leagues/${LEAGUE_ID}/leave`, {}),
-      { params: Promise.resolve({ id: LEAGUE_ID }) },
-    );
+    const resLeave = await leaveLeague(post(`/api/leagues/${LEAGUE_ID}/leave`, {}), {
+      params: Promise.resolve({ id: LEAGUE_ID }),
+    });
 
     for (const response of [resList, resCreate, resJoin, resBoard, resLeave]) {
       expect(response.status).toBe(401);
@@ -188,17 +189,23 @@ describe("/api/leagues routes", () => {
       post("/api/leagues", { name: "نادي الأصدقاء" }),
     );
     expect(createdRes.status).toBe(200);
-    expect(leagueSummarySchema.parse(await createdRes.json()).name).toBe("نادي الأصدقاء");
+    expect(leagueSummarySchema.parse(await createdRes.json()).name).toBe(
+      "نادي الأصدقاء",
+    );
 
     const listRes = await listLeagues();
     expect(listRes.status).toBe(200);
-    expect(listLeaguesResponseSchema.parse(await listRes.json()).leagues).toHaveLength(1);
+    expect(listLeaguesResponseSchema.parse(await listRes.json()).leagues).toHaveLength(
+      1,
+    );
 
     const joinRes = await joinLeague(
       post("/api/leagues/join", { inviteCode: "mdk48p9r" }),
     );
     expect(joinRes.status).toBe(200);
-    expect(joinLeagueResponseSchema.parse(await joinRes.json()).alreadyMember).toBe(false);
+    expect(joinLeagueResponseSchema.parse(await joinRes.json()).alreadyMember).toBe(
+      false,
+    );
 
     const boardRes = await getLeagueLeaderboard(
       new Request(`http://localhost/api/leagues/${LEAGUE_ID}/leaderboard`),
@@ -209,10 +216,9 @@ describe("/api/leagues routes", () => {
     expect(board.speedBlitz[0]?.isSelf).toBe(true);
     expect(board.dailyPuzzle[0]?.stagesPassed).toBe(6);
 
-    const leaveRes = await leaveLeague(
-      post(`/api/leagues/${LEAGUE_ID}/leave`, {}),
-      { params: Promise.resolve({ id: LEAGUE_ID }) },
-    );
+    const leaveRes = await leaveLeague(post(`/api/leagues/${LEAGUE_ID}/leave`, {}), {
+      params: Promise.resolve({ id: LEAGUE_ID }),
+    });
     expect(leaveRes.status).toBe(200);
     expect(await leaveRes.json()).toEqual({ left: true, leagueDeleted: false });
   });

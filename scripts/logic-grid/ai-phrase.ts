@@ -13,10 +13,7 @@ import {
 } from "../../lib/game/logic-grid";
 import { DEFAULT_LOGIC_DRAFT_DIRECTORY } from "./scaffold";
 import { createSeededRandom, generateLogicSkeletons } from "./skeleton-generator";
-import {
-  createLogicValidationReport,
-  type LogicFileInput,
-} from "./validation";
+import { createLogicValidationReport, type LogicFileInput } from "./validation";
 
 export type OfflineAiProvider = "openai" | "anthropic" | "gemini";
 

@@ -222,18 +222,17 @@ const GAME_OG_PILLS: Readonly<
   roots: ["3 جذور ثلاثية", "شبكة 3×3", "اشتقاق وموازين صرفية"],
 };
 
-const GAME_OG_BADGE: Readonly<
-  Record<Exclude<OgCardKind, "brand" | "daily">, string>
-> = {
-  speed_blitz: "90 ثانية",
-  word_connections: "الربط اللغوي",
-  matrix: "تحدّي بصري",
-  sudoku: "ألغاز الأرقام",
-  logic_grid: "الألغاز المنطقية",
-  n_back: "تتبّع التسلسل",
-  reverse_recall: "الأرقام المعكوسة",
-  roots: "الجذور والمشتقّات",
-};
+const GAME_OG_BADGE: Readonly<Record<Exclude<OgCardKind, "brand" | "daily">, string>> =
+  {
+    speed_blitz: "90 ثانية",
+    word_connections: "الربط اللغوي",
+    matrix: "تحدّي بصري",
+    sudoku: "ألغاز الأرقام",
+    logic_grid: "الألغاز المنطقية",
+    n_back: "تتبّع التسلسل",
+    reverse_recall: "الأرقام المعكوسة",
+    roots: "الجذور والمشتقّات",
+  };
 
 /**
  * Pure view-model builder for `/api/og` cards across brand, `/daily`, all

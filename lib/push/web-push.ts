@@ -39,7 +39,8 @@ export function encodeBase64Url(data: Uint8Array | Buffer): string {
 
 export function decodeBase64Url(value: string): Buffer {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
+  const padding =
+    normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
   return Buffer.from(normalized + padding, "base64");
 }
 
@@ -136,7 +137,13 @@ export function encryptWebPushPayload(
   const ikm = Buffer.from(hkdfSync("sha256", sharedSecret, authSecret, keyInfo, 32));
 
   const cek = Buffer.from(
-    hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0", "utf8"), 16),
+    hkdfSync(
+      "sha256",
+      ikm,
+      salt,
+      Buffer.from("Content-Encoding: aes128gcm\0", "utf8"),
+      16,
+    ),
   );
   const nonce = Buffer.from(
     hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0", "utf8"), 12),

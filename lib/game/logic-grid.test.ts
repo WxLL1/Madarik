@@ -7,11 +7,13 @@ import {
   allCluesHold,
   checkSolution,
   clueHolds,
+  countDirectLogicClues,
   countSolutions,
   hasUniqueSolution,
   isPermutation,
   logicBankItemSchema,
   logicPuzzleContentSchema,
+  selectDailyLogicPoolByDirectness,
   type LogicBankItem,
   type LogicContent,
   type LogicRelation,
@@ -483,5 +485,30 @@ describe("pinned constants", () => {
       expect(range.max).toBe(size * size);
       expect(range.min).toBeLessThanOrEqual(range.max);
     }
+  });
+});
+
+describe("daily directness candidate selection", () => {
+  it("counts direct 'is' clues accurately", () => {
+    const mixed = createMixedContent();
+    expect(countDirectLogicClues(mixed.payload.clues)).toBe(2);
+  });
+
+  it("partitions 3x3 candidates by directness descending with id tiebreak", () => {
+    const rows = [
+      { id: 10, directClues: 1 },
+      { id: 5, directClues: 3 },
+      { id: 8, directClues: 3 },
+      { id: 12, directClues: 2 },
+    ];
+    expect(selectDailyLogicPoolByDirectness(rows, 3, "easy")).toEqual([
+      { id: 5, directClues: 3 },
+      { id: 8, directClues: 3 },
+    ]);
+    expect(selectDailyLogicPoolByDirectness(rows, 3, "medium")).toEqual([
+      { id: 12, directClues: 2 },
+      { id: 10, directClues: 1 },
+    ]);
+    expect(selectDailyLogicPoolByDirectness(rows, 4, "hard")).toEqual(rows);
   });
 });

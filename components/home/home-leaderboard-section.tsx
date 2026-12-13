@@ -91,12 +91,15 @@ export function HomeLeaderboardSection() {
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h2 id="home-leaderboards-heading" className="text-2xl font-bold leading-snug">
+          <h2
+            id="home-leaderboards-heading"
+            className="text-2xl font-bold leading-snug"
+          >
             لوحة الصدارة
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي لنقاط
-            الخبرة.
+            أفضل النتائج في التحدّي السريع الأسبوعي، ونقاط الأسبوع، والترتيب التراكمي
+            لنقاط الخبرة.
           </p>
         </div>
         <Button

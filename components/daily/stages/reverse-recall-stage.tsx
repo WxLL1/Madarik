@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -10,9 +10,12 @@ import {
   TriangleAlertIcon,
   XCircleIcon,
 } from "lucide-react";
-import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 
+import {
+  ReverseRecallDisplayCard,
+  useReverseRecallKeyboard,
+} from "@/components/reverse-recall/reverse-recall-play-primitives";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +30,7 @@ import {
   REVERSE_RECALL_DIGITS,
   type ReverseRecallDigit,
 } from "@/lib/game/reverse-recall";
-import { measureElapsedMs, noteInteraction } from "./stage-timing";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 
 export function DailyReverseRecallStageView({
   stage,
@@ -43,7 +46,6 @@ export function DailyReverseRecallStageView({
     readonly resolved: boolean;
   }) => void;
 }) {
-  const reducedMotion = useReducedMotion() === true;
   const [attemptIndex, setAttemptIndex] = useState(0);
   const [phase, setPhase] = useState<"ready" | "display" | "input" | "resolved">(
     "ready",
@@ -58,9 +60,10 @@ export function DailyReverseRecallStageView({
       resolved: phase === "resolved",
     });
   }, [mistakes, onProgressChange, phase]);
+
   const [retryNotice, setRetryNotice] = useState(false);
   const [finishedMs, setFinishedMs] = useState(0);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
 
   const sequence = (stage.sequences[attemptIndex] ??
     stage.sequences[0]!) as readonly ReverseRecallDigit[];
@@ -96,7 +99,7 @@ export function DailyReverseRecallStageView({
 
     if (isReverseRecallMatch(sequence, input)) {
       playPuzzleCue("solve");
-      setFinishedMs(measureElapsedMs(startedAtRef));
+      setFinishedMs(measureElapsedMs());
       setPassed(true);
       setPhase("resolved");
       return;
@@ -112,60 +115,43 @@ export function DailyReverseRecallStageView({
       setPhase("ready");
     } else {
       playPuzzleCue("mistake");
-      setFinishedMs(measureElapsedMs(startedAtRef));
+      setFinishedMs(measureElapsedMs());
       setPassed(false);
       setPhase("resolved");
     }
-  }, [attemptIndex, input, mistakes, phase, sequence, stage.length, stage.maxAttempts]);
+  }, [
+    attemptIndex,
+    input,
+    measureElapsedMs,
+    mistakes,
+    phase,
+    sequence,
+    stage.length,
+    stage.maxAttempts,
+  ]);
 
-  useEffect(() => {
-    if (phase !== "input") {
-      return;
+  const handleBackspace = useCallback(() => {
+    if (input.length > 0) {
+      playPuzzleCue("deselect");
     }
+    setInput((current) => current.slice(0, -1));
+  }, [input.length]);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+  const handleClear = useCallback(() => {
+    if (input.length > 0) {
+      playPuzzleCue("deselect");
+    }
+    setInput([]);
+  }, [input.length]);
 
-      if (event.key >= "0" && event.key <= "9") {
-        event.preventDefault();
-        handleDigit(Number(event.key) as ReverseRecallDigit);
-      } else if (event.key === "Backspace") {
-        event.preventDefault();
-        if (input.length > 0) {
-          playPuzzleCue("deselect");
-        }
-        setInput((current) => current.slice(0, -1));
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        if (input.length > 0) {
-          playPuzzleCue("deselect");
-        }
-        setInput([]);
-      } else if (
-        event.key === "Enter" &&
-        input.length === stage.length &&
-        !(target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)
-      ) {
-        event.preventDefault();
-        handleSubmit();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleDigit, handleSubmit, input.length, phase, stage.length]);
+  useReverseRecallKeyboard({
+    active: phase === "input",
+    canSubmit: input.length === stage.length,
+    onDigit: handleDigit,
+    onBackspace: handleBackspace,
+    onClear: handleClear,
+    onSubmit: handleSubmit,
+  });
 
   if (phase === "ready") {
     return (
@@ -187,7 +173,7 @@ export function DailyReverseRecallStageView({
           size="lg"
           className="h-11 self-start"
           onClick={() => {
-            noteInteraction(startedAtRef);
+            noteInteraction();
             playPuzzleCue("step");
             setRetryNotice(false);
             setPhase("display");
@@ -249,68 +235,14 @@ export function DailyReverseRecallStageView({
 
   if (phase === "display") {
     return (
-      <LazyMotion features={domAnimation}>
-        <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-xl border bg-card p-6">
-          <p className="text-xs text-muted-foreground">
-            احفظ التسلسل من اليسار إلى اليمين
-          </p>
-          <m.div
-            key={`daily-rev-display-${attemptIndex}`}
-            dir="ltr"
-            initial={
-              reducedMotion
-                ? { opacity: 0.6 }
-                : { opacity: 0, transform: "scale(0.96)" }
-            }
-            animate={
-              reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
-            }
-            transition={
-              reducedMotion
-                ? { duration: 0.1 }
-                : { duration: 0.15, ease: [0.23, 1, 0.32, 1] }
-            }
-            aria-hidden="true"
-            className="flex flex-wrap items-center justify-center gap-3 text-4xl font-bold tracking-normal tabular-nums"
-          >
-            {sequence.map((digit, index) => (
-              <span
-                key={index}
-                className="flex size-12 items-center justify-center rounded-lg border bg-background"
-              >
-                {digit}
-              </span>
-            ))}
-          </m.div>
-
-          <p className="sr-only" aria-live="polite" aria-atomic="true">
-            تسلسل من {sequence.length} أرقام: {sequence.join("، ")}.
-          </p>
-
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
-          >
-            {reducedMotion ? (
-              <div className="h-full w-full bg-primary/40" />
-            ) : (
-              <>
-                <m.div
-                  key={`daily-rev-timer-${attemptIndex}`}
-                  initial={{ transform: "scaleX(1)" }}
-                  animate={{ transform: "scaleX(0)" }}
-                  transition={{
-                    duration: displayDurationMs / 1000,
-                    ease: "linear",
-                  }}
-                  className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-                />
-                <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-              </>
-            )}
-          </div>
-        </div>
-      </LazyMotion>
+      <ReverseRecallDisplayCard
+        displayKey={`daily-rev-display-${attemptIndex}`}
+        timerKey={`daily-rev-timer-${attemptIndex}`}
+        sequence={sequence}
+        displayDurationMs={displayDurationMs}
+        prompt="احفظ التسلسل من اليسار إلى اليمين"
+        compact
+      />
     );
   }
 

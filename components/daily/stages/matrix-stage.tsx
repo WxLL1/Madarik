@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRightIcon, CheckCircle2Icon, PlayIcon, XCircleIcon } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
 import { MatrixGrid } from "@/components/matrix/matrix-grid";
+import {
+  MatrixPhaseGrid,
+  useMatrixPhaseTimers,
+  type MatrixPlayPhase,
+} from "@/components/matrix/matrix-play-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
@@ -12,10 +17,8 @@ import type {
   DailyMatrixStage as DailyMatrixStageData,
   DailyStageOutcome,
 } from "@/lib/game/daily-bundle";
-import { isMatrixPatternMatch, MATRIX_REVEAL_DURATION_MS } from "@/lib/game/matrix";
-import { measureElapsedMs, noteInteraction } from "./stage-timing";
-
-const MATRIX_STAGE_BREATH_MS = 700;
+import { isMatrixPatternMatch } from "@/lib/game/matrix";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 
 export function DailyMatrixStage({
   stage,
@@ -46,26 +49,22 @@ export function DailyMatrixStage({
     });
   }, [mistakes, onProgressChange, phase]);
   const [retryNotice, setRetryNotice] = useState(false);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
   const [finishedMs, setFinishedMs] = useState(0);
 
   const activePattern = stage.patterns[attemptIndex] ?? stage.patterns[0]!;
+  const timerPhase: MatrixPlayPhase =
+    phase === "breath" || phase === "reveal" || phase === "input" ? phase : "reveal";
+  const handleBreathComplete = useCallback(() => setPhase("reveal"), []);
+  const handleRevealComplete = useCallback(() => setPhase("input"), []);
 
-  useEffect(() => {
-    if (phase !== "breath") {
-      return;
-    }
-    const timer = window.setTimeout(() => setPhase("reveal"), MATRIX_STAGE_BREATH_MS);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "reveal") {
-      return;
-    }
-    const timer = window.setTimeout(() => setPhase("input"), MATRIX_REVEAL_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [phase, attemptIndex]);
+  useMatrixPhaseTimers({
+    active: phase === "breath" || phase === "reveal",
+    phase: timerPhase,
+    attemptKey: attemptIndex,
+    onBreathComplete: handleBreathComplete,
+    onRevealComplete: handleRevealComplete,
+  });
 
   const handleTileToggle = (index: number) => {
     if (phase !== "input") {
@@ -85,7 +84,7 @@ export function DailyMatrixStage({
     const matched = isMatrixPatternMatch(activePattern, nextSelection);
     if (matched) {
       playPuzzleCue("solve");
-      setFinishedMs(measureElapsedMs(startedAtRef));
+      setFinishedMs(measureElapsedMs());
       setPassed(true);
       setPhase("resolved");
       return;
@@ -101,7 +100,7 @@ export function DailyMatrixStage({
       setPhase("breath");
     } else {
       playPuzzleCue("mistake");
-      setFinishedMs(measureElapsedMs(startedAtRef));
+      setFinishedMs(measureElapsedMs());
       setPassed(false);
       setPhase("resolved");
     }
@@ -124,7 +123,7 @@ export function DailyMatrixStage({
           size="lg"
           className="h-11 self-start"
           onClick={() => {
-            noteInteraction(startedAtRef);
+            noteInteraction();
             playPuzzleCue("step");
             setPhase("reveal");
           }}
@@ -215,30 +214,15 @@ export function DailyMatrixStage({
         </p>
       )}
 
-      {phase === "breath" ? (
-        <MatrixGrid
-          mode="reveal"
-          gridSize={stage.gridSize}
-          litIndices={[]}
-          className="mx-auto w-full max-w-80 opacity-60"
-          aria-label="تهيئة النمط التالي"
-        />
-      ) : phase === "reveal" ? (
-        <MatrixGrid
-          mode="reveal"
-          gridSize={stage.gridSize}
-          litIndices={activePattern}
-          className="mx-auto w-full max-w-80"
-        />
-      ) : (
-        <MatrixGrid
-          mode="input"
-          gridSize={stage.gridSize}
-          selection={selection}
-          onTileToggle={handleTileToggle}
-          className="mx-auto w-full max-w-80"
-        />
-      )}
+      <MatrixPhaseGrid
+        phase={timerPhase}
+        gridSize={stage.gridSize}
+        pattern={activePattern}
+        selection={selection}
+        onTileToggle={handleTileToggle}
+        className="mx-auto w-full max-w-80"
+        breathAriaLabel="تهيئة النمط التالي"
+      />
     </div>
   );
 }

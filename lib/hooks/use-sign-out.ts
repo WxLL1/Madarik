@@ -40,9 +40,8 @@ export function useSignOut() {
     }
 
     clearServerSessionHint();
-    const { clearAllAccountSessionCaches } = await import(
-      "@/lib/hooks/clear-account-caches"
-    );
+    const { clearAllAccountSessionCaches } =
+      await import("@/lib/hooks/clear-account-caches");
     clearAllAccountSessionCaches(queryClient);
     router.replace("/");
     router.refresh();

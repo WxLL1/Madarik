@@ -12,6 +12,7 @@ import {
 import {
   logicCatalogItemSchema,
   logicNextPuzzleSchema,
+  sortLogicCatalogItems,
   type LogicCatalogItem,
   type LogicNextPuzzle,
 } from "@/lib/api/logic";
@@ -136,12 +137,12 @@ export async function getCachedLogicBaseCatalog(): Promise<LogicCatalogItem[]> {
     throw new Error("Logic catalog query failed");
   }
 
-  return data
-    .flatMap((row) => {
+  return sortLogicCatalogItems(
+    data.flatMap((row) => {
       const parsed = logicCatalogItemSchema.safeParse(row);
       return parsed.success ? [parsed.data] : [];
-    })
-    .sort((left, right) => left.size - right.size || left.id - right.id);
+    }),
+  );
 }
 
 /**

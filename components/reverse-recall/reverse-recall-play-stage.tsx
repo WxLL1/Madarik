@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckIcon, DeleteIcon, EraserIcon, HeartIcon } from "lucide-react";
-import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
+import { CheckIcon, DeleteIcon, EraserIcon } from "lucide-react";
 import { cn } from "cn";
 
+import { LivesHearts } from "@/components/lives-hearts";
+import {
+  ReverseRecallDisplayCard,
+  useReverseRecallKeyboard,
+} from "@/components/reverse-recall/reverse-recall-play-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
@@ -33,7 +37,6 @@ interface ReverseRecallPlayStageProps {
 }
 
 const KEYPAD_DIGITS: readonly ReverseRecallDigit[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const STIMULUS_EASE = [0.23, 1, 0.32, 1] as const;
 
 /**
  * Active Reverse Sequence Recall loop (PRD §5.15): timed display window
@@ -51,7 +54,6 @@ export function ReverseRecallPlayStage({
   onSubmit,
   onExit,
 }: ReverseRecallPlayStageProps) {
-  const reducedMotion = useReducedMotion() === true;
   const roundKey = `${sessionId}-${game.attempts}`;
   const shouldHoldBreath =
     game.status === "playing" &&
@@ -124,66 +126,14 @@ export function ReverseRecallPlayStage({
     onHideSequence,
   ]);
 
-  useEffect(() => {
-    if (game.status !== "playing" || game.phase !== "input") {
-      return;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (event.key >= "0" && event.key <= "9") {
-        event.preventDefault();
-        handleDigitInput(Number(event.key) as ReverseRecallDigit);
-        return;
-      }
-
-      if (event.key === "Backspace") {
-        event.preventDefault();
-        handleBackspaceInput();
-        return;
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        handleClearInput();
-        return;
-      }
-
-      if (
-        event.key === "Enter" &&
-        canSubmit &&
-        !(target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)
-      ) {
-        event.preventDefault();
-        onSubmit();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    game.status,
-    game.phase,
+  useReverseRecallKeyboard({
+    active: game.status === "playing" && game.phase === "input",
     canSubmit,
-    handleDigitInput,
-    handleBackspaceInput,
-    handleClearInput,
+    onDigit: handleDigitInput,
+    onBackspace: handleBackspaceInput,
+    onClear: handleClearInput,
     onSubmit,
-  ]);
+  });
 
   const previousRoundFeedback =
     isDisplayPhase && game.lastRound !== null
@@ -225,24 +175,7 @@ export function ReverseRecallPlayStage({
         </div>
 
         <div className="flex items-center gap-3">
-          <div>
-            <span className="sr-only">
-              الأرواح: <bdi>{game.lives}</bdi> من <bdi>{REVERSE_RECALL_LIVES}</bdi>
-            </span>
-            <span className="flex items-center gap-1" aria-hidden="true">
-              {Array.from({ length: REVERSE_RECALL_LIVES }, (_, life) => (
-                <HeartIcon
-                  key={life}
-                  className={cn(
-                    "size-4",
-                    life < game.lives
-                      ? "fill-primary text-primary"
-                      : "fill-muted text-border",
-                  )}
-                />
-              ))}
-            </span>
-          </div>
+          <LivesHearts lives={game.lives} maxLives={REVERSE_RECALL_LIVES} />
 
           <Button
             type="button"
@@ -270,15 +203,21 @@ export function ReverseRecallPlayStage({
         </p>
       )}
 
-      {/* Stimulus / input-slots container with display-window countdown bar. */}
-      <LazyMotion features={domAnimation}>
+      {isSequenceVisible ? (
+        <ReverseRecallDisplayCard
+          displayKey={`${sessionId}-${game.attempts}-display`}
+          timerKey={`timer-${sessionId}-${game.attempts}`}
+          sequence={game.sequence}
+          displayDurationMs={game.displayDurationMs}
+          prompt="احفظ الأرقام من اليسار إلى اليمين:"
+          announceSequence={false}
+        />
+      ) : (
         <div className="relative flex min-h-40 flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border bg-card px-4 py-6">
           <p className="text-xs font-medium leading-relaxed text-muted-foreground">
             {inBreathPause
               ? "استعدّ لمشاهدة التسلسل الجديد…"
-              : isSequenceVisible
-                ? "احفظ الأرقام من اليسار إلى اليمين:"
-                : "أدخل الأرقام بالترتيب العكسي:"}
+              : "أدخل الأرقام بالترتيب العكسي:"}
           </p>
 
           {inBreathPause ? (
@@ -301,40 +240,6 @@ export function ReverseRecallPlayStage({
                 </div>
               ))}
             </div>
-          ) : isSequenceVisible ? (
-            <m.div
-              key={`${sessionId}-${game.attempts}-display`}
-              dir="ltr"
-              initial={
-                reducedMotion
-                  ? { opacity: 0.6 }
-                  : { opacity: 0, transform: "scale(0.96)" }
-              }
-              animate={
-                reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
-              }
-              transition={
-                reducedMotion
-                  ? { duration: 0.1 }
-                  : { duration: 0.15, ease: STIMULUS_EASE }
-              }
-              aria-hidden="true"
-              className="flex flex-wrap justify-center gap-2"
-            >
-              {game.sequence.map((digit, index) => (
-                <div
-                  key={`seq-${index}`}
-                  className="flex w-10 flex-col items-center justify-center rounded-lg border border-primary/40 bg-primary/10 py-2 sm:w-12"
-                >
-                  <span className="text-xs leading-relaxed text-muted-foreground">
-                    <bdi className="tabular-nums">{index + 1}</bdi>
-                  </span>
-                  <span className="text-2xl font-bold leading-snug text-foreground select-none">
-                    <bdi className="tabular-nums">{digit}</bdi>
-                  </span>
-                </div>
-              ))}
-            </m.div>
           ) : (
             <div
               role="group"
@@ -377,33 +282,8 @@ export function ReverseRecallPlayStage({
               })}
             </div>
           )}
-
-          {isSequenceVisible && (
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
-            >
-              {reducedMotion ? (
-                <div className="h-full w-full bg-primary/40" />
-              ) : (
-                <>
-                  <m.div
-                    key={`timer-${sessionId}-${game.attempts}`}
-                    initial={{ transform: "scaleX(1)" }}
-                    animate={{ transform: "scaleX(0)" }}
-                    transition={{
-                      duration: game.displayDurationMs / 1000,
-                      ease: "linear",
-                    }}
-                    className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-                  />
-                  <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-                </>
-              )}
-            </div>
-          )}
         </div>
-      </LazyMotion>
+      )}
 
       {/* Screen-reader live region: exposes digits only while visible in display phase. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">

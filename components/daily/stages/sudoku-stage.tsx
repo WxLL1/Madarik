@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { ArabicCount } from "@/components/arabic-count";
@@ -26,7 +26,7 @@ import {
   undoSudokuMove,
   type SudokuBoardState,
 } from "@/lib/game/sudoku-board";
-import { measureElapsedMs, noteInteraction } from "./stage-timing";
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 
 export function DailySudokuStageView({
   stage,
@@ -52,7 +52,7 @@ export function DailySudokuStageView({
   const [mistakes, setMistakes] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
 
   useEffect(() => {
     onProgressChange?.({
@@ -76,7 +76,7 @@ export function DailySudokuStageView({
   const isFilled = isSudokuBoardFilled(board);
 
   const handleDigitInput = (digit: number) => {
-    noteInteraction(startedAtRef);
+    noteInteraction();
     unlockPuzzleAudio();
     setErrorMessage(null);
     setBoard((current) => {
@@ -94,14 +94,14 @@ export function DailySudokuStageView({
     if (!supportsSudokuNotes(board.size)) {
       return;
     }
-    noteInteraction(startedAtRef);
+    noteInteraction();
     unlockPuzzleAudio();
     playPuzzleCue("tap");
     setBoard((current) => toggleSudokuNotesMode(current));
   };
 
   const handleClearInput = () => {
-    noteInteraction(startedAtRef);
+    noteInteraction();
     unlockPuzzleAudio();
     setErrorMessage(null);
     setBoard((current) => {
@@ -152,7 +152,7 @@ export function DailySudokuStageView({
         difficulty: stage.difficulty,
         passed: true,
         mistakes,
-        timeMs: measureElapsedMs(startedAtRef),
+        timeMs: measureElapsedMs(),
         sudokuSolution: [...board.grid],
       });
     } catch {
@@ -177,13 +177,13 @@ export function DailySudokuStageView({
           <SudokuBoard
             board={board}
             onSelectCell={(index) => {
-              noteInteraction(startedAtRef);
+              noteInteraction();
               unlockPuzzleAudio();
               playPuzzleCue("tap");
               setBoard((current) => selectSudokuCell(current, index));
             }}
             onMoveSelection={(next) => {
-              noteInteraction(startedAtRef);
+              noteInteraction();
               setBoard(next);
             }}
             onEnterDigit={handleDigitInput}

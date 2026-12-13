@@ -132,16 +132,18 @@ describe("/api/challenges routes", () => {
     const createMock = createSupabaseClientMock();
     createMock.enqueue("profiles", { data: { display_name: "نورة" }, error: null });
     let capturedSeedRef = "";
-    createMock.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
-      if (fn === "create_friend_challenge") {
-        capturedSeedRef = String(args.p_seed_or_puzzle_id);
-        return {
-          data: { code: args.p_code, expires_at: args.p_expires_at },
-          error: null,
-        };
-      }
-      return { data: null, error: null };
-    });
+    createMock.rpc.mockImplementation(
+      async (fn: string, args: Record<string, unknown>) => {
+        if (fn === "create_friend_challenge") {
+          capturedSeedRef = String(args.p_seed_or_puzzle_id);
+          return {
+            data: { code: args.p_code, expires_at: args.p_expires_at },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      },
+    );
     mocks.createSupabaseServiceRoleClient.mockReturnValue(createMock.client);
 
     const createRes = await createChallenge(
@@ -271,7 +273,13 @@ describe("/api/challenges routes", () => {
             seed_or_puzzle_id: BLITZ_RUN_UUID,
             creator_display_name: "سالم",
             creator_score: 30,
-            creator_metrics: { score: 30, maxCombo: 5, accuracy: 85, correct: 9, wrong: 1 },
+            creator_metrics: {
+              score: 30,
+              maxCombo: 5,
+              accuracy: 85,
+              correct: 9,
+              wrong: 1,
+            },
             payload: { question_ids: [11, 22, 33] },
             created_at: "2026-12-09T10:00:00.000Z",
             expires_at: "2026-12-16T10:00:00.000Z",
@@ -283,9 +291,33 @@ describe("/api/challenges routes", () => {
       if (fn === "get_blitz_questions_by_ids") {
         return {
           data: [
-            { id: 11, tier: 1, payload: { type: "arithmetic", prompt: "2 + 3", options: ["4", "5", "6", "7"] } },
-            { id: 22, tier: 2, payload: { type: "arithmetic", prompt: "7 × 3", options: ["18", "21", "24", "27"] } },
-            { id: 33, tier: 3, payload: { type: "arithmetic", prompt: "12 × 12", options: ["124", "132", "144", "156"] } },
+            {
+              id: 11,
+              tier: 1,
+              payload: {
+                type: "arithmetic",
+                prompt: "2 + 3",
+                options: ["4", "5", "6", "7"],
+              },
+            },
+            {
+              id: 22,
+              tier: 2,
+              payload: {
+                type: "arithmetic",
+                prompt: "7 × 3",
+                options: ["18", "21", "24", "27"],
+              },
+            },
+            {
+              id: 33,
+              tier: 3,
+              payload: {
+                type: "arithmetic",
+                prompt: "12 × 12",
+                options: ["124", "132", "144", "156"],
+              },
+            },
           ],
           error: null,
         };
@@ -307,12 +339,17 @@ describe("/api/challenges routes", () => {
 
     // Verify guest token creator challenge works too
     const guestChallengeMock = createSupabaseClientMock();
-    guestChallengeMock.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
-      if (fn === "create_friend_challenge") {
-        return { data: { code: args.p_code, expires_at: args.p_expires_at }, error: null };
-      }
-      return { data: null, error: null };
-    });
+    guestChallengeMock.rpc.mockImplementation(
+      async (fn: string, args: Record<string, unknown>) => {
+        if (fn === "create_friend_challenge") {
+          return {
+            data: { code: args.p_code, expires_at: args.p_expires_at },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      },
+    );
     mocks.createSupabaseServiceRoleClient.mockReturnValue(guestChallengeMock.client);
     mocks.getSession.mockResolvedValue(null);
 
@@ -329,7 +366,11 @@ describe("/api/challenges routes", () => {
       wrong: 0,
     });
     const guestCreate = await createChallenge(
-      post("/api/challenges", { game: "speed_blitz", guest_token: guestToken }, "198.51.100.99"),
+      post(
+        "/api/challenges",
+        { game: "speed_blitz", guest_token: guestToken },
+        "198.51.100.99",
+      ),
     );
     expect(guestCreate.status).toBe(200);
   });

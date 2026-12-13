@@ -218,8 +218,8 @@ export function PerformanceDashboard({ me }: PerformanceDashboardProps) {
                 </span>{" "}
                 {selectedCell.plays > 0 ? (
                   <>
-                    <ArabicCount count={selectedCell.plays} unit={ROUND_COUNT_FORMS} /> ·{" "}
-                    <ArabicCount count={selectedCell.xp} unit="point" />
+                    <ArabicCount count={selectedCell.plays} unit={ROUND_COUNT_FORMS} />{" "}
+                    · <ArabicCount count={selectedCell.xp} unit="point" />
                   </>
                 ) : (
                   "لم تُسجَّل جولات في هذا اليوم."
@@ -268,7 +268,9 @@ export function PerformanceDashboard({ me }: PerformanceDashboardProps) {
                       <span className="text-muted-foreground">أفضل سجلّ</span>
                       {item.bestSummary !== null ? (
                         <span className="text-sm font-bold text-foreground">
-                          <bdi className="tabular-nums">{item.bestSummary.numberText}</bdi>
+                          <bdi className="tabular-nums">
+                            {item.bestSummary.numberText}
+                          </bdi>
                           {item.bestSummary.suffix !== null
                             ? ` ${item.bestSummary.suffix}`
                             : null}
@@ -283,7 +285,9 @@ export function PerformanceDashboard({ me }: PerformanceDashboardProps) {
                       <div className="flex flex-col gap-0.5">
                         {item.averageMetrics.map((metric) => (
                           <span key={metric.label} className="text-foreground">
-                            <span className="text-muted-foreground">{metric.label}: </span>
+                            <span className="text-muted-foreground">
+                              {metric.label}:{" "}
+                            </span>
                             <bdi
                               dir={metric.bidiDir}
                               className="font-semibold tabular-nums text-primary"

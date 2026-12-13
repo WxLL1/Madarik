@@ -2,10 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRightIcon, CheckCircle2Icon, PlayIcon, XCircleIcon } from "lucide-react";
-import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react";
-import { cn } from "cn";
 
 import { ArabicCount } from "@/components/arabic-count";
+import {
+  NBackAnswerFeedbackBadge,
+  NBackComparisonQuestion,
+  NBackDecisionButtons,
+  NBackStepAriaLive,
+  NBackStepProgressBar,
+  NBackStimulusCard,
+  useNBackDecisionKeyboard,
+} from "@/components/n-back/nback-play-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { playPuzzleCue } from "@/lib/audio/puzzle-sound";
@@ -15,9 +22,7 @@ import {
   NBACK_SYMBOL_NAMES,
   type NBackChoice,
 } from "@/lib/game/n-back";
-import { measureElapsedMs, noteInteraction } from "./stage-timing";
-
-const STIMULUS_EASE = [0.23, 1, 0.32, 1] as const;
+import { useElapsedTimer } from "@/lib/hooks/use-elapsed-timer";
 
 interface NBackRunState {
   readonly phase: "ready" | "playing" | "resolved";
@@ -39,13 +44,12 @@ export function DailyNBackStageView({
     readonly resolved: boolean;
   }) => void;
 }) {
-  const reducedMotion = useReducedMotion() === true;
   const [run, setRun] = useState<NBackRunState>(() => ({
     phase: "ready",
     stepIndex: 0,
     responses: Array.from({ length: stage.stepCount }, () => null),
   }));
-  const startedAtRef = useRef<number | null>(null);
+  const { noteInteraction, measureElapsedMs } = useElapsedTimer();
   const resolvedCuePlayedRef = useRef(false);
 
   useEffect(() => {
@@ -143,37 +147,10 @@ export function DailyNBackStageView({
     [currentChoice, isWarmup, run.stepIndex, stage.level, stage.sequence],
   );
 
-  useEffect(() => {
-    if (run.phase !== "playing" || isWarmup || currentChoice !== null) {
-      return;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
-        return;
-      }
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.key === "1") {
-        event.preventDefault();
-        choose("match");
-      } else if (event.key === "2") {
-        event.preventDefault();
-        choose("no_match");
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [choose, currentChoice, isWarmup, run.phase]);
+  useNBackDecisionKeyboard({
+    active: run.phase === "playing" && !isWarmup && currentChoice === null,
+    onChoose: choose,
+  });
 
   if (run.phase === "ready") {
     return (
@@ -193,7 +170,7 @@ export function DailyNBackStageView({
           size="lg"
           className="h-11 self-start"
           onClick={() => {
-            noteInteraction(startedAtRef);
+            noteInteraction();
             playPuzzleCue("step");
             setRun((current) => ({ ...current, phase: "playing" }));
           }}
@@ -252,7 +229,7 @@ export function DailyNBackStageView({
               difficulty: stage.difficulty,
               passed,
               mistakes,
-              timeMs: measureElapsedMs(startedAtRef),
+              timeMs: measureElapsedMs(),
             })
           }
         >
@@ -269,7 +246,6 @@ export function DailyNBackStageView({
 
   const currentLetter = stage.sequence[run.stepIndex]!;
   const spokenName = NBACK_SYMBOL_NAMES[currentLetter];
-  const stepRatio = Math.min(1, (run.stepIndex + 1) / stage.stepCount);
   const expectedChoice: NBackChoice | null = !isWarmup
     ? stage.sequence[run.stepIndex] === stage.sequence[run.stepIndex - stage.level]
       ? "match"
@@ -290,78 +266,22 @@ export function DailyNBackStageView({
         </span>
       </div>
 
-      {/* Session progress strip: transform-only scaleX from the start edge in RTL. */}
-      <div
-        aria-hidden="true"
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className="h-full w-full origin-left bg-primary/45 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-reduce:transition-none rtl:origin-right"
-          style={{ transform: `scaleX(${stepRatio})` }}
-        />
-      </div>
+      <NBackStepProgressBar stepIndex={run.stepIndex} totalSteps={stage.stepCount} />
 
-      {/* Stimulus card with GPU-only step transition and 2-second countdown bar. */}
-      <LazyMotion features={domAnimation}>
-        <div className="relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-xl border bg-card px-6 py-7">
-          <span className="absolute top-3 start-3 text-xs leading-relaxed text-muted-foreground">
-            <bdi className="tabular-nums">#{run.stepIndex + 1}</bdi>
-          </span>
+      <NBackStimulusCard
+        stepKey={`daily-nback-${run.stepIndex}`}
+        timerKey={`daily-timer-${run.stepIndex}`}
+        stepNumber={run.stepIndex + 1}
+        symbol={currentLetter}
+        compact
+      />
 
-          <m.div
-            key={`daily-nback-${run.stepIndex}`}
-            initial={
-              reducedMotion
-                ? { opacity: 0.6 }
-                : { opacity: 0, transform: "scale(0.96)" }
-            }
-            animate={
-              reducedMotion ? { opacity: 1 } : { opacity: 1, transform: "scale(1)" }
-            }
-            transition={
-              reducedMotion
-                ? { duration: 0.1 }
-                : { duration: 0.15, ease: STIMULUS_EASE }
-            }
-            className="flex flex-col items-center justify-center"
-          >
-            <span
-              aria-hidden="true"
-              className="text-6xl font-bold leading-snug text-foreground select-none sm:text-7xl"
-            >
-              {currentLetter}
-            </span>
-          </m.div>
-
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-1.5 overflow-hidden bg-muted/60"
-          >
-            {reducedMotion ? (
-              <div className="h-full w-full bg-primary/40" />
-            ) : (
-              <>
-                <m.div
-                  key={`daily-timer-${run.stepIndex}`}
-                  initial={{ transform: "scaleX(1)" }}
-                  animate={{ transform: "scaleX(0)" }}
-                  transition={{
-                    duration: NBACK_STEP_DURATION_MS / 1000,
-                    ease: "linear",
-                  }}
-                  className="h-full w-full origin-center bg-primary motion-reduce:hidden"
-                />
-                <div className="hidden h-full w-full bg-primary/40 motion-reduce:block" />
-              </>
-            )}
-          </div>
-        </div>
-      </LazyMotion>
-
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        الخطوة {run.stepIndex + 1} من {stage.stepCount}: حرف {spokenName}
-        {isWarmup ? "، خطوة تهيئة" : ""}
-      </p>
+      <NBackStepAriaLive
+        stepIndex={run.stepIndex}
+        totalSteps={stage.stepCount}
+        spokenName={spokenName}
+        isWarmup={isWarmup}
+      />
 
       <div className="flex min-h-12 flex-col items-center justify-center gap-2 text-center">
         {isWarmup ? (
@@ -370,69 +290,20 @@ export function DailyNBackStageView({
             <ArabicCount count={stage.level - run.stepIndex} unit="step" oblique />.
           </p>
         ) : (
-          <p className="text-sm font-medium leading-relaxed text-foreground">
-            هل يطابق الحرف الحالي الحرف قبل{" "}
-            {stage.level === 2 ? (
-              "خطوتين؟"
-            ) : (
-              <>
-                <bdi className="tabular-nums">3</bdi> خطوات؟
-              </>
-            )}
-          </p>
+          <NBackComparisonQuestion level={stage.level} />
         )}
 
         {choiceWasCorrect !== null && (
-          <p
-            role="status"
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium leading-relaxed",
-              choiceWasCorrect
-                ? "border-primary/30 bg-primary/10 text-foreground"
-                : "border-destructive/30 bg-destructive/10 text-destructive",
-            )}
-          >
-            {choiceWasCorrect ? (
-              <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
-            ) : (
-              <XCircleIcon className="size-3.5" aria-hidden="true" />
-            )}
-            {choiceWasCorrect ? "إجابة صحيحة" : "إجابة غير صحيحة"}
-          </p>
+          <NBackAnswerFeedbackBadge isCorrect={choiceWasCorrect} />
         )}
       </div>
 
       {!isWarmup && (
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            type="button"
-            size="lg"
-            variant={currentChoice === "match" ? "default" : "outline"}
-            disabled={currentChoice !== null}
-            aria-pressed={currentChoice === "match"}
-            className="h-12 justify-center px-4 text-base font-semibold sm:justify-between"
-            onClick={() => choose("match")}
-          >
-            <span>متطابق</span>
-            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 text-xs font-medium sm:inline-flex">
-              <bdi className="tabular-nums">1</bdi>
-            </kbd>
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            variant={currentChoice === "no_match" ? "default" : "outline"}
-            disabled={currentChoice !== null}
-            aria-pressed={currentChoice === "no_match"}
-            className="h-12 justify-center px-4 text-base font-semibold sm:justify-between"
-            onClick={() => choose("no_match")}
-          >
-            <span>غير متطابق</span>
-            <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 text-xs font-medium sm:inline-flex">
-              <bdi className="tabular-nums">2</bdi>
-            </kbd>
-          </Button>
-        </div>
+        <NBackDecisionButtons
+          currentChoice={currentChoice}
+          disabled={currentChoice !== null}
+          onChoose={choose}
+        />
       )}
     </div>
   );

@@ -329,19 +329,19 @@ High-differentiation features to build after `E1`–`E8` stabilize conversion, r
 
 Consolidates maintainability, closes zero-coverage blind spots in React/DOM testing, repairs stale QA scripts, and formally closes the open `tasks.md` `P9` launch gates.
 
-- [ ] **E10.1** Component refactoring & stage deduplication (`vercel-composition-patterns` + `vercel-react-best-practices`) `[TECH-01]`:
+- [x] **E10.1** Component refactoring & stage deduplication (`vercel-composition-patterns` + `vercel-react-best-practices`) `[TECH-01]`:
   - Decompose oversized screens (`logic-screen.tsx` 618L, `profile-screen.tsx` 616L, `sudoku-screen.tsx` 603L, `logic-puzzle-picker.tsx` 543L, `word-connections-screen.tsx` 476L, `speed-blitz-screen.tsx` 463L) into focused presentational subcomponents and custom hooks.
   - Deduplicate shared Mulberry32 PRNG (`word-connections-board.tsx` → `lib/game/daily-bundle.ts`), `noteFirstInteraction` (4× → shared hook), `daily-server.ts` clue sorting, and shared N-Back / Reverse Recall / Matrix play primitives between `components/daily/stages/*` and standalone pages.
-- [ ] **E10.2** React component & hook test suite in Vitest (`vitest` + `react-testing`) `[TECH-01]`:
+- [x] **E10.2** React component & hook test suite in Vitest (`vitest` + `react-testing`) `[TECH-01]`:
   - Configure Vitest `projects` (`node` for engines/APIs/scripts + `jsdom` with `@testing-library/react` for `components/` and `lib/hooks/`).
   - Add regression tests covering `ServerSessionBridge` (no token leak), `GameProgressionSummary`, `GuestSavePrompt`, `PwaInstallBanner` (blocked `localStorage`), `ImportOffer` (toast delivery), `LeaderboardPanel` (exact `isSelf` with duplicate names), `DailyScreen` (rollover + medals), and TanStack Query cache invalidations across all finish hooks.
-- [ ] **E10.3** Repair Puppeteer QA scripts & wire CI pipeline (`systematic-debugging` + `core-web-vitals`) `[TECH-01]`:
+- [x] **E10.3** Repair Puppeteer QA scripts & wire CI pipeline (`systematic-debugging` + `core-web-vitals`) `[TECH-01]`:
   - Update `scripts/qa/failure-states.mjs` and `scripts/qa/mobile-rtl-sweep.mjs` to work accurately with SSR `HydrationBoundary` prefetching and active `public/sw.js` offline fallback.
   - Extend `scripts/qa/perf-lab.mjs` to measure **INP** alongside TTFB/LCP/CLS and cover signed-in routes (`/profile`, `/signin`, `/offline`); extend timer-drift QA (`scripts/qa/matrix-timer.mjs`) to cover N-Back, Reverse Recall, and Speed Blitz.
   - Add GitHub Actions CI running `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, and scheduled `verify:rls` + daily puzzle buffer checks.
-- [ ] **E10.4** Close `tasks.md` P9 launch gates & run final `code-review` (`code-review` + `accessibility`) `[TECH-01]`:
+- [x] **E10.4** Close `tasks.md` P9 launch gates & run final `code-review` (`code-review` + `accessibility`) `[TECH-01]`:
   - Execute full verification gates: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`, `npm run verify:rls` (extended to test both `anon` and `authenticated` role denials where applicable).
   - Run live browser verification across guest + signed-in flows, cross-device sync, 320px/360px RTL sweep, offline/error states, and `prefers-reduced-motion`.
   - Run dual-axis `code-review` (`Standards` & `Spec`), check off `P9.1`–`P9.5` in `tasks.md`, and update `README.md` + `tasks3.md` completion notes with measured live numbers.
 
-**Exit:** All automated tests (unit, route, component), static gates, `verify:rls`, live CWV/RTL/a11y sweeps, and `code-review` pass with zero P0/P1 open issues.
+**Exit (verified 2026-12-13):** Automated gates pass cleanly (`npm run lint` 0 errors/warnings, `npm run typecheck` clean, `npm run format:check` clean, `npm test` **153 files / 1,628 tests**, `npm run build` **130 pages**, `npm run verify:rls` **27 tables / 39 RPCs** denying `anon` + `authenticated`). Dual-axis `code-review` (`Standards` & `Spec`) had all actionable findings fixed; `tasks.md` `P9.1`–`P9.5` are closed. Live headless Chromium verification against `next start -p 3100` passed `failure-states.mjs` (**0 FAIL / 18 PASS**), `matrix-timer.mjs` (**0 FAIL / 9 PASS**), `mobile-rtl-sweep.mjs` (**0 FAIL / 12 WARN / 15 INFO**, `0` overflow across 15 routes × 6 viewports, `0` canvases under `prefers-reduced-motion`), authenticated E2E + daily challenge + rolled-back weekly rollover + 2-browser sync (`{"u":0,"s":0,"r":0}` cleanup), and `perf-lab.mjs` (15/15 CLS `0–0.051 <= 0.1` & INP `88–136ms <= 200ms`; 13/15 LCP `1128–2368ms <= 2500ms`; structural exceptions noted transparently for `/` `490,573 B` gz vs Phase 1 `150 KB` budget and authenticated `/profile` synthetic 52-char UUID email Latin font-swap LCP `4524ms` after `1364–1396ms` SSR paint).

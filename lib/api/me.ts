@@ -219,9 +219,7 @@ export function buildMeResponse(input: {
     ...extraKeys.sort(),
   ];
 
-  const recentByDay = new Map(
-    (input.recentDays ?? []).map((row) => [row.day, row]),
-  );
+  const recentByDay = new Map((input.recentDays ?? []).map((row) => [row.day, row]));
   const recentDays: MeRecentDay[] = [];
   for (let offset = -89; offset <= 0; offset += 1) {
     const day = addCivilDays(input.today, offset);

@@ -42,6 +42,8 @@ describe("private leagues pure validation and invite builders", () => {
     expect(text).toContain("MDK48P9R");
     expect(text).toContain("utm_source=league_invite");
     expect(buildWhatsAppLeagueInviteUrl(text)).toMatch(/^https:\/\/wa\.me\/\?text=/);
-    expect(buildXLeagueInviteUrl(text)).toMatch(/^https:\/\/x\.com\/intent\/tweet\?text=/);
+    expect(buildXLeagueInviteUrl(text)).toMatch(
+      /^https:\/\/x\.com\/intent\/tweet\?text=/,
+    );
   });
 });

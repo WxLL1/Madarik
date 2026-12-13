@@ -361,3 +361,33 @@ export const logicBankItemSchema = z
 
 export type LogicContent = z.infer<typeof logicPuzzleContentSchema>;
 export type LogicBankItem = z.infer<typeof logicBankItemSchema>;
+
+/** Counts direct `"is"` clues in a Logic Grid puzzle payload. */
+export function countDirectLogicClues(
+  clues: readonly { readonly relation: LogicRelation }[],
+): number {
+  return clues.filter((clue) => clue.relation.kind === "is").length;
+}
+
+/**
+ * Selects the daily Logic Grid candidate bucket matching `difficulty` by
+ * sorting 3×3 puzzles by descending direct-clue count (`id` ascending tiebreak).
+ */
+export function selectDailyLogicPoolByDirectness<
+  T extends { readonly id: number; readonly directClues: number },
+>(
+  rows: readonly T[],
+  size: LogicGridSize,
+  difficulty: "easy" | "medium" | "hard",
+): readonly T[] {
+  if (size !== 3 || rows.length < 2) {
+    return rows;
+  }
+  const byDirectness = [...rows].sort(
+    (left, right) => right.directClues - left.directClues || left.id - right.id,
+  );
+  const midpoint = Math.ceil(byDirectness.length / 2);
+  return difficulty === "easy"
+    ? byDirectness.slice(0, midpoint)
+    : byDirectness.slice(Math.floor(byDirectness.length / 2));
+}

@@ -32,7 +32,9 @@ describe("app/sitemap.ts", () => {
     expect(entries.some((entry) => entry.url.endsWith("/roots"))).toBe(true);
     expect(entries.some((entry) => entry.url.endsWith("/logic-grid/1"))).toBe(true);
     expect(entries.some((entry) => entry.url.endsWith("/logic-grid/60"))).toBe(true);
-    expect(entries.find((entry) => entry.url.endsWith("/daily"))?.lastModified).toBeUndefined();
+    expect(
+      entries.find((entry) => entry.url.endsWith("/daily"))?.lastModified,
+    ).toBeUndefined();
   });
 
   it("falls back cleanly to the 11 core public routes if catalog lookup fails", async () => {

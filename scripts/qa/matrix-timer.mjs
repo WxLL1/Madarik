@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// M10.5 timer QA: background-tab throttling behaviour of the matrix reveal
-// timer, against a production server (next start).
+// E10.3 timer QA: background-tab throttling and timer-drift verification across
+// Matrix, N-Back, Reverse Sequence Recall, and Speed Blitz against a production
+// server (next start).
 //
 //   node scripts/qa/matrix-timer.mjs [baseUrl]
 //
@@ -144,9 +145,47 @@ const INSTRUMENT = (revealMs, extraDelay) => {
 
 const PHASE_SNAPSHOT = () => ({
   timers: window.__timerLog.filter((e) => e.delay === 2000),
+  allTimers: window.__timerLog,
   phases: window.__phases,
   text: document.body.innerText.slice(0, 120).replace(/\s+/g, " "),
 });
+
+const GENERIC_TIMER_INSTRUMENT = (targetDelayMs, extraDelayMs) => {
+  window.__timerLog = [];
+  const nativeSet = window.setTimeout.bind(window);
+  const nativeClear = window.clearTimeout.bind(window);
+  window.setTimeout = (fn, delay, ...rest) => {
+    const scheduled = performance.now();
+    const isTarget = delay === targetDelayMs;
+    const entry = {
+      kind: "schedule",
+      delay,
+      at: Math.round(scheduled),
+      extra: isTarget ? extraDelayMs : 0,
+    };
+    window.__timerLog.push(entry);
+    const wrapped = (...args) => {
+      entry.kind = "fire";
+      entry.firedAt = Math.round(performance.now());
+      entry.delta = Math.round(performance.now() - scheduled);
+      return fn(...args);
+    };
+    const effective = isTarget ? delay + extraDelayMs : delay;
+    const handle = nativeSet(wrapped, effective, ...rest);
+    entry.handle = handle;
+    return handle;
+  };
+  window.clearTimeout = (handle) => {
+    const entry = window.__timerLog.find(
+      (e) => e.kind === "schedule" && e.handle === handle,
+    );
+    if (entry) {
+      entry.kind = "clear";
+      entry.clearedAt = Math.round(performance.now());
+    }
+    return nativeClear(handle);
+  };
+};
 
 async function startGame(page) {
   await page.goto(BASE + "/matrix", { waitUntil: "networkidle2", timeout: 90000 });
@@ -384,6 +423,279 @@ async function main() {
       }
     } catch (e) {
       note("FAIL", "freeze", freezeSupported ? e.message : e.message);
+    }
+    await close();
+  }
+
+  // ---------- Pass 4: N-Back cadence & mid-step decision lock ----------
+  console.log("\n== Pass 4: N-Back step cadence (2000ms) + late-fire hold ==");
+  {
+    const { page, errors, close } = await newPage(browser);
+    await page.evaluateOnNewDocument(GENERIC_TIMER_INSTRUMENT, 2000, 0);
+    try {
+      await page.goto(BASE + "/n-back", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            (b.textContent ?? "").includes("ابدأ الجلسة"),
+          ),
+        { timeout: 30000 },
+      );
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").includes("ابدأ الجلسة"))
+          .click();
+      });
+      await page.waitForFunction(
+        () => /الخطوة\s+3\s+من\s+24/.test(document.body.innerText),
+        { timeout: 15000 },
+      );
+      // Answer immediately on decision step 3 and confirm the step locks without
+      // cutting the 2-second cadence short.
+      await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("button")].find((b) =>
+          (b.textContent ?? "").includes("متطابق"),
+        );
+        if (!btn) throw new Error('N-Back button "متطابق" not found');
+        btn.click();
+      });
+      await sleep(150);
+      const lockedOnStep3 = await page.evaluate(() => ({
+        stillStep3: /الخطوة\s+3\s+من\s+24/.test(document.body.innerText),
+        hasStatus: Boolean(document.querySelector('p[role="status"]')),
+      }));
+      await page.waitForFunction(
+        () => /الخطوة\s+4\s+من\s+24/.test(document.body.innerText),
+        { timeout: 10000 },
+      );
+      const fires = await page.evaluate(() =>
+        window.__timerLog.filter((e) => e.delay === 2000 && e.kind === "fire"),
+      );
+      const early = fires.filter((f) => f.delta < 1950);
+      if (
+        lockedOnStep3.stillStep3 &&
+        lockedOnStep3.hasStatus &&
+        fires.length >= 3 &&
+        early.length === 0
+      ) {
+        pass(
+          "n-back cadence",
+          `${fires.length} steps fired >= 2000ms; answering step 3 locked UI without skipping window`,
+        );
+      } else {
+        note(
+          "FAIL",
+          "n-back cadence",
+          `locked=${JSON.stringify(lockedOnStep3)} fires=${fires.length} early=${early.length}`,
+        );
+      }
+      if (errors.length) note("FAIL", "n-back cadence errors", errors.join(" | "));
+    } catch (e) {
+      note("FAIL", "n-back cadence", e.message);
+    }
+    await close();
+  }
+  {
+    const { page, close } = await newPage(browser);
+    await page.evaluateOnNewDocument(GENERIC_TIMER_INSTRUMENT, 2000, 1500);
+    try {
+      await page.goto(BASE + "/n-back", { waitUntil: "networkidle2", timeout: 90000 });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            (b.textContent ?? "").includes("ابدأ الجلسة"),
+          ),
+        { timeout: 30000 },
+      );
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").includes("ابدأ الجلسة"))
+          .click();
+      });
+      await page.waitForFunction(
+        () => /الخطوة\s+1\s+من\s+24/.test(document.body.innerText),
+        { timeout: 10000 },
+      );
+      await sleep(2600);
+      const holdingStep1 = await page.evaluate(() =>
+        /الخطوة\s+1\s+من\s+24/.test(document.body.innerText),
+      );
+      await page.waitForFunction(
+        () => /الخطوة\s+2\s+من\s+24/.test(document.body.innerText),
+        { timeout: 10000 },
+      );
+      const firstFire = await page.evaluate(() =>
+        window.__timerLog.find((e) => e.delay === 2000 && e.kind === "fire"),
+      );
+      if (holdingStep1 && firstFire && firstFire.delta >= 3400) {
+        pass(
+          "n-back late-fire",
+          `step 1 held under +1500ms throttle; fired at ${firstFire.delta}ms`,
+        );
+      } else {
+        note(
+          "FAIL",
+          "n-back late-fire",
+          `holdingStep1=${holdingStep1} fire=${JSON.stringify(firstFire)}`,
+        );
+      }
+    } catch (e) {
+      note("FAIL", "n-back late-fire", e.message);
+    }
+    await close();
+  }
+
+  // ---------- Pass 5: Reverse Recall display hold + length advancement ----------
+  console.log("\n== Pass 5: Reverse Recall display timer (1800ms) + late-fire hold ==");
+  {
+    const { page, errors, close } = await newPage(browser);
+    await page.evaluateOnNewDocument(GENERIC_TIMER_INSTRUMENT, 1800, 2000);
+    try {
+      await page.goto(BASE + "/reverse-recall", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            (b.textContent ?? "").includes("ابدأ الجلسة"),
+          ),
+        { timeout: 30000 },
+      );
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").includes("ابدأ الجلسة"))
+          .click();
+      });
+      await page.waitForFunction(
+        () => /تسلسل من 3 أرقام:\s*[\d،\s]+/.test(document.body.textContent ?? ""),
+        { timeout: 15000 },
+      );
+      const sequenceDigits = await page.evaluate(() => {
+        const match = (document.body.textContent ?? "").match(
+          /تسلسل من 3 أرقام:\s*([\d،\s]+)/,
+        );
+        return match ? match[1].match(/\d/g) : null;
+      });
+      await sleep(2300);
+      const stillHolding = await page.evaluate(
+        () =>
+          !document.querySelector(
+            'div[role="group"][aria-label="خانات الإدخال العكسي"]',
+          ),
+      );
+      await page.waitForSelector(
+        'div[role="group"][aria-label="خانات الإدخال العكسي"]',
+        {
+          timeout: 10000,
+        },
+      );
+      const displayFire = await page.evaluate(() =>
+        window.__timerLog.find((e) => e.delay === 1800 && e.kind === "fire"),
+      );
+      if (!sequenceDigits || sequenceDigits.length !== 3) {
+        throw new Error(
+          `failed to capture sequence digits: ${JSON.stringify(sequenceDigits)}`,
+        );
+      }
+      for (const digit of [...sequenceDigits].reverse()) {
+        await page.evaluate((d) => {
+          document.querySelector(`button[aria-label="إدخال الرقم ${d}"]`).click();
+        }, digit);
+        await sleep(100);
+      }
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").trim() === "إرسال")
+          .click();
+      });
+      await page.waitForFunction(
+        () => document.body.innerText.includes("ارتفع الطول إلى 4 أرقام"),
+        { timeout: 10000 },
+      );
+      if (stillHolding && displayFire && displayFire.delta >= 3700) {
+        pass(
+          "reverse-recall late-fire",
+          `3-digit display held under +2000ms throttle (fired at ${displayFire.delta}ms) and accepted reversed input -> length 4`,
+        );
+      } else {
+        note(
+          "FAIL",
+          "reverse-recall late-fire",
+          `stillHolding=${stillHolding} fire=${JSON.stringify(displayFire)}`,
+        );
+      }
+      if (errors.length)
+        note("FAIL", "reverse-recall timer errors", errors.join(" | "));
+    } catch (e) {
+      note("FAIL", "reverse-recall timer", e.message);
+    }
+    await close();
+  }
+
+  // ---------- Pass 6: Speed Blitz 90s wall-clock sync after freeze/visibility ----------
+  console.log("\n== Pass 6: Speed Blitz countdown wall-clock catch-up after freeze ==");
+  {
+    const { page, errors, close } = await newPage(browser);
+    const cdp = await page.createCDPSession();
+    try {
+      await page.goto(BASE + "/speed-blitz", {
+        waitUntil: "networkidle2",
+        timeout: 90000,
+      });
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll("button")].some((b) =>
+            (b.textContent ?? "").includes("ابدأ التحدّي"),
+          ),
+        { timeout: 30000 },
+      );
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")]
+          .find((b) => (b.textContent ?? "").includes("ابدأ التحدّي"))
+          .click();
+      });
+      await page.waitForSelector('[role="timer"]', { timeout: 20000 });
+      const readSeconds = () =>
+        page.evaluate(() => {
+          const text =
+            document.querySelector('[role="timer"]')?.getAttribute("aria-label") ?? "";
+          const match = text.match(/(\d+):(\d{2})/);
+          if (!match) return null;
+          return Number(match[1]) * 60 + Number(match[2]);
+        });
+      const before = await readSeconds();
+      let froze = true;
+      try {
+        await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+      } catch {
+        froze = false;
+      }
+      await sleep(3100);
+      if (froze) {
+        await cdp.send("Page.setWebLifecycleState", { state: "active" });
+      }
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await sleep(300);
+      const after = await readSeconds();
+      const drop = before !== null && after !== null ? before - after : null;
+      if (drop !== null && drop >= 2 && drop <= 8) {
+        pass(
+          "speed-blitz wall-clock sync",
+          `countdown caught up ${before}s -> ${after}s (delta=${drop}s, frozen=${froze})`,
+        );
+      } else {
+        note(
+          "FAIL",
+          "speed-blitz wall-clock sync",
+          `unexpected timer delta: before=${before}s after=${after}s drop=${drop}s`,
+        );
+      }
+      if (errors.length) note("FAIL", "speed-blitz timer errors", errors.join(" | "));
+    } catch (e) {
+      note("FAIL", "speed-blitz timer", e.message);
     }
     await close();
   }

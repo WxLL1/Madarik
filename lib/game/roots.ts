@@ -327,10 +327,7 @@ export function verifyRootsSubmission(input: {
     return null;
   }
 
-  if (
-    input.stages.length === 0 ||
-    input.stages.length > ROOTS_STAGES_PER_SESSION
-  ) {
+  if (input.stages.length === 0 || input.stages.length > ROOTS_STAGES_PER_SESSION) {
     return null;
   }
 
@@ -371,10 +368,7 @@ export function verifyRootsSubmission(input: {
     }
 
     // If neither stage cleared nor run lost cleanly after exhausting picks on the last submitted stage, reject incomplete payload.
-    if (
-      i < input.stages.length - 1 &&
-      state.stageIndex !== i + 1
-    ) {
+    if (i < input.stages.length - 1 && state.stageIndex !== i + 1) {
       return null;
     }
   }

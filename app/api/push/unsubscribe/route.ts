@@ -14,7 +14,11 @@ import { DistributedRateLimiter } from "@/lib/api/ip-rate-limit";
 import { unsubscribePushRequestSchema } from "@/lib/push/push-schemas";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase.server";
 
-const unsubscribePushLimiter = new DistributedRateLimiter("push_unsubscribe", 20, 60_000);
+const unsubscribePushLimiter = new DistributedRateLimiter(
+  "push_unsubscribe",
+  20,
+  60_000,
+);
 
 const deleteResponseSchema = z.strictObject({
   removedCount: z.number().int().min(0),

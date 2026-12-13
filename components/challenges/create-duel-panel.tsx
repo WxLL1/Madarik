@@ -20,11 +20,7 @@ import {
   type CreateFriendChallengeRequest,
   type CreateFriendChallengeResponse,
 } from "@/lib/api/friend-challenges-schemas";
-import {
-  GamePostError,
-  getGamePostMessage,
-  postGameJson,
-} from "@/lib/api/game-post";
+import { GamePostError, getGamePostMessage, postGameJson } from "@/lib/api/game-post";
 
 interface CreateDuelPanelProps {
   readonly payload: CreateFriendChallengeRequest;

@@ -335,7 +335,10 @@ export function buildRootsShareText({
   if (safeStages > 3) {
     throw new RangeError("stagesPassed must be between 0 and 3.");
   }
-  const safeCorrect = assertNonNegativeInteger(correctDerivations, "correctDerivations");
+  const safeCorrect = assertNonNegativeInteger(
+    correctDerivations,
+    "correctDerivations",
+  );
   const safeMistakes = assertNonNegativeInteger(mistakes, "mistakes");
   const bars = [0, 1, 2].map((index) => (index < safeStages ? "🟩" : "🟥")).join("");
 

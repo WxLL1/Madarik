@@ -67,7 +67,10 @@ export function dailyStateDraftToRecord(
     status: "in_progress",
     currentStageIndex: draft.currentStageIndex,
     completedStages: draft.completedStages,
-    totalMistakes: draft.completedStages.reduce((sum, stage) => sum + stage.mistakes, 0),
+    totalMistakes: draft.completedStages.reduce(
+      (sum, stage) => sum + stage.mistakes,
+      0,
+    ),
     timeMs: draft.completedStages.reduce((sum, stage) => sum + stage.timeMs, 0),
   };
 }

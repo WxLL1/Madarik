@@ -86,7 +86,10 @@ export async function fetchWordConnectionsNext({
   try {
     body = await response.json();
   } catch {
-    throw new WordConnectionsFetchError("INTERNAL_ERROR", "استجابة غير صالحة من الخادم.");
+    throw new WordConnectionsFetchError(
+      "INTERNAL_ERROR",
+      "استجابة غير صالحة من الخادم.",
+    );
   }
 
   if (!response.ok) {

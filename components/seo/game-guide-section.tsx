@@ -71,7 +71,10 @@ export function GameGuideSection({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-8">
           <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-            <h2 id={headingId} className="text-xl font-bold leading-snug text-foreground">
+            <h2
+              id={headingId}
+              className="text-xl font-bold leading-snug text-foreground"
+            >
               دليل لعب {guide.titleBidi ? <bdi>{guide.title}</bdi> : guide.title}
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">

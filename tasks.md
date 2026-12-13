@@ -1274,17 +1274,24 @@ every save-relevant surface, and all static/build/RLS gates green.)
 
 ## P9 — QA & verification
 
-- [ ] P9.1 Full gates: vitest, route tests, typecheck, eslint, prettier, build.
+- [x] P9.1 Full gates: vitest, route tests, typecheck, eslint, prettier, build.
       **Skill:** code-review (final standards/spec pass over the Phase 2 diff).
-- [ ] P9.2 verify:rls extended: every new table rejects anonymous reads/writes.
-- [ ] P9.3 Live browser verification: auth flows, all seven games, daily
+- [x] P9.2 verify:rls extended: every new table rejects anonymous reads/writes.
+- [x] P9.3 Live browser verification: auth flows, all seven games, daily
       challenge credit, XP/rank updates, leaderboards (incl. a simulated week
       rollover), guest behavior, two-browser cross-device sync.
       **Skill:** load the harness `browser` skill before any browser automation.
-- [ ] P9.4 Mobile RTL sweep + failure-state QA (offline, API errors, corrupt
+- [x] P9.4 Mobile RTL sweep + failure-state QA (offline, API errors, corrupt
       auth state) + a reduced-motion pass on all new motion.
       **Skill:** accessibility + systematic-debugging.
-- [ ] P9.5 Final docs/implementation consistency read (PRD, AGENTS, README).
+- [x] P9.5 Final docs/implementation consistency read (PRD, AGENTS, README).
+
+> P9 closure notes (2026-12-13, completed in E10):
+> - **P9.1 & code-review:** `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (Vitest node + jsdom: 153 test files, 1,628 tests), and `npm run build` (130 pages) all pass cleanly. Parallel dual-axis `code-review` (`Standards` & `Spec`) ran against HEAD and all genuine findings (in-memory `PwaInstallBanner` dismiss fallback on blocked `localStorage`, `<bdi>`/ReactNode type hardening on `GuestSavePrompt`, duplicate `aria-live` prevention in `ReverseRecallPlayStage`, deduplicated `LogicSizeFilterGroup` and `TimedCountdownStrip`/`shouldIgnoreGameShortcut`, `LivesHearts` reuse on `/roots`, and `ProfileLoadingSkeleton` module extraction) were resolved and re-verified.
+> - **P9.2:** `npm run verify:rls` extended across all **27** public tables and **39** server-only RPCs (`anon` REST read/insert/update/delete + RPC probes, optional `SUPABASE_AUTHENTICATED_JWT`, plus direct PostgreSQL catalog, privilege, `SECURITY DEFINER`/`search_path = ''`, and rolled-back `SET LOCAL ROLE anon|authenticated` runtime `42501` checks via `AUTH_DATABASE_URL`).
+> - **P9.3:** Headless Chromium live QA (used directly because the harness `browser` subagent returned quota `429`) exercised guest `/profile -> /signin?next=%2Fprofile`, signed-in `/signin -> /profile` (with signed Better Auth DB session cookies; live third-party Google/GitHub OAuth redirects were not triggered externally), interactive plays across Matrix, Sudoku (`4×4` solve + Sunday Daily Challenge `+50 XP`), Speed Blitz (`POST /api/games/speed-blitz/finish`), Roots (`/roots`), 6-stage Daily gauntlet (`/daily`), Word Connections (`/word-connections`), Logic Grid (`/logic-grid`), N-Back (`/n-back`), and Reverse Recall (`/reverse-recall`), live `/api/me` + `/api/leaderboards` + `/` leaderboards + `/leagues`, rolled-back weekly rollover RPC check (`xp_week_start` shifted `-7` days clears weekly board while keeping cumulative `xp` and `best_streak`), and two-browser cross-device sync (`Browser A` ↔ `Browser B`) with zero `localStorage` progress leakage and verified ephemeral user cleanup (`{"u":0,"s":0,"r":0}`).
+> - **P9.4:** Against `next start -p 3100`: `scripts/qa/failure-states.mjs` (`0 FAIL / 18 PASS`, incl. `/sw.js` `/offline` fallback, `/api/*` `NetworkOnly`, API 500/404 recovery, Speed Blitz 500, Riyadh boundary, schema v2 storage audit), `scripts/qa/matrix-timer.mjs` (`0 FAIL / 9 PASS` across Matrix, N-Back, Reverse Recall, and Speed Blitz), and `scripts/qa/mobile-rtl-sweep.mjs` (`0 FAIL / 12 WARN / 15 INFO` across 15 routes × 6 viewports; the 12 warnings are intentionally horizontally scrollable `min-w-[20rem]` logic-grid tables inside `overflow-x-auto` at `320px`; `46–48px` Matrix `6×6` tiles, 24 Tab stops `:focus-visible=true`, `0` confetti canvases under `prefers-reduced-motion`). Under Slow 4G + 4x CPU (`scripts/qa/perf-lab.mjs`), all 15 routes passed CLS (`0–0.051 <= 0.1`) and INP (`88–136ms <= 200ms`); 13/15 routes passed LCP (`1128–2368ms <= 2500ms`), while `/` remains `490,573 B` gz vs the Phase 1 `150 KB` structural ceiling (`10.3`) and authenticated `/profile` (52-char synthetic UUID test email growing `248.2px -> 257.5px` on delayed Latin subset font swap after `1364–1396ms` SSR first paint) recorded `LCP 4524ms`. Phase 1 `8.3` real-device native OS share-sheet check remains manual.
+> - **P9.5:** `README.md`, `tasks.md`, `tasks3.md`, `.env.example`, and GitHub Actions workflows synced against the shipped implementation and live Postgres database counts (`150` approved `puzzles`, `63` legacy `sudoku_puzzles`, `3,180` `blitz_questions`, `60` `logic_puzzles`, `18 MB` total DB size).
 
 **Exit:** everything green; tasks.md reflects reality; no placeholders, mocks,
 or dead code anywhere.

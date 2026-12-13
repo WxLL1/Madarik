@@ -2,12 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  BellIcon,
-  BellOffIcon,
-  CheckIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { BellIcon, BellOffIcon, CheckIcon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "cn";
 import { toast } from "sonner";
 
@@ -187,8 +182,8 @@ export function PushRemindersCard() {
       </div>
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        نُرسل تنبيهًا لطيفًا فقط إذا لم تُنهِ أي تحدٍّ في يومك الحالي، مع تذكير إضافي
-        لانطلاق تحدّي الجمعة السريع.
+        نُرسل تنبيهًا لطيفًا فقط إذا لم تُنهِ أي تحدٍّ في يومك الحالي، مع تذكير إضافي لانطلاق
+        تحدّي الجمعة السريع.
       </p>
 
       {prefsQuery.isPending ? (
